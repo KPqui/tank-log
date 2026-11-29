@@ -116,6 +116,18 @@
     });
     return out;
   }
+  /* v63: what the nutrients do to pH: feeds with pH before (log.before.ph or feed.phBefore) and pH after (this log or the
+     next within 2 h, no pH Up/Down in this log) → pH change per ml/L of all nutrient parts. */
+  function nutPh(logs, p){
+    const L = mine(logs, p), out = [];
+    L.forEach((l, i) => { const f = l.feed; if (!f || !f.ml || !f.vol || l.phfix) return;
+      const b = (l.before && l.before.ph != null) ? +l.before.ph : f.phBefore != null ? +f.phBefore : null; if (b == null) return;
+      const ml = Object.values(f.ml).reduce((s, x) => s + (+x || 0), 0); if (!ml) return;
+      let after = l.ph != null ? +l.ph : null;
+      if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j]; if (hours(l.at, n.at) > 2 || n.phfix || isFeed(n) || isWC(n)) break; if (n.ph != null){ after = +n.ph; break; } }
+      if (after != null) out.push((after - b) / (ml / f.vol)); });
+    return out.length ? {k: Math.round(out.reduce((s, x) => s + x, 0) / out.length * 100) / 100, n: out.length} : null;
+  }
   function phSuggest(p, logs, o){
     const vol = +o.vol || (lastFeed(logs, p) || {}).vol || (p.setup && +p.setup.volume) || (p.doseRef && p.doseRef.l);
     if (!vol || o.from == null || o.to == null || Math.abs(o.to - o.from) < 0.05) return null;
@@ -160,7 +172,7 @@
     if (d > r.every * 1.6) return "watered later than usual (" + d.toFixed(1) + " vs ~" + r.every + " days)";
     return null;
   }
-  const api = {points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, rhythm, nextWater, oddWater};
+  const api = {points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, rhythm, nextWater, oddWater};
   if (typeof window !== "undefined") window.Feed = api;
   if (typeof module !== "undefined") module.exports = api;
 })();

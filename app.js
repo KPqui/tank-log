@@ -2021,6 +2021,7 @@ function learnedLines(p){
   if (!p || !window.Feed) return [];
   const out = [], pa = d => phaseOn(p, d), d = Feed.drink(S.logs, p, pa, phaseOf(p)), k = Feed.points(S.logs, p);
   if (d) out.push("Drinking ~" + d.perDay + " L/day (" + d.n + " top-off" + (d.n > 1 ? "s" : "") + (d.phaseOnly ? ", this stage" : "") + ")");
+  const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
   if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(k.reduce((s, x) => s + x.k, 0) / k.length * 100) / 100) + " (" + k.length + " feeds measured)");
   return out;
 }
@@ -2296,24 +2297,25 @@ function renderFeedBox(p){
   const fed = S.actions.has("Fed") || S.actions.has("Water change") || S.actions.has("Top-dressed"), top = S.actions.has("Topped off"), phx = S.actions.has("pH adjusted");
   if (!fed && !top && !phx || !["grow","bloom"].includes(phaseOf(p))) return;
   const inp = (k, label, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: keep[k] || null}));
+  // v63: pH and EC "before" are always part of the box, next to each other; the main values at the top are the "after".
+  // pH Up/Down sit with the nutrients (any of them moves the pH), so the app learns what every input does to both.
   const box = h("fieldset",{id:"l-feed", class:"panel fr", "data-soak":"0.1"}, h("legend",null, fed || phx ? "What went in" : "Top-off"));
+  const ls = p.medium === "living-soil", mineL = mine(S.logs), lp = mineL.find(l => l.ph != null), le = mineL.find(l => l.ec != null);
+  const lastVol = () => (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol || (p.setup && p.setup.volume);
+  if (!ls){ const wc = S.actions.has("Water change");
+    box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Before"), " · right before you started" + (wc ? " (the fresh water)" : "")),
+      h("div",{class:"fields"}, inp("phBefore", "pH before", wc ? null : lp ? String(lp.ph) : null), inp("ecBefore", "EC before", wc ? String((p.setup && p.setup.waterEc) || 0) : le ? String(le.ec) : null))); }
   const grid = h("div",{class:"fields"});
   if (top){ const ex = window.Feed ? Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString()) : null;
     grid.append(inp("top_l", "Topped off L", ex ? String(ex.l) : null)); if (ex) box.append(h("p",{class:"sub", style:"margin:0"}, ex.text)); }
-  if (fed){ const vol = (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol || (p.setup && p.setup.volume);
-    grid.append(inp("vol", "Litres now", vol ? String(vol) : null), inp("ecBefore", "EC before", S.actions.has("Water change") ? String((p.setup && p.setup.waterEc) || 0) : null));
-    for (const n of feedProducts(p)) grid.append(inp("ml:" + n, n + " ml"));
-    box.append(grid, h("p",{class:"sub", style:"margin:0"}, "Measure the EC ~15–30 min after mixing (in this log or the next one): the app learns how much your nutrients move it."));
-    const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
-    box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add")));
-    for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
-  } else box.append(grid);
-  if (phx){   // v56: pH Up/Down amounts, so the app learns how much moves your pH
-    const lp = mine(S.logs).find(l => l.ph != null), g2 = h("div",{class:"fields"});
-    if (!fed){ const v = (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol || (p.setup && p.setup.volume); g2.append(inp("vol", "Litres now", v ? String(v) : null)); }
-    g2.append(inp("phBefore", "pH before", lp ? String(lp.ph) : null), inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
-    box.append(g2, h("p",{class:"sub", style:"margin:0"}, "Log the pH again 10–15 min later (here or in the next log)."));
-  }
+  if (fed || phx){ const vol = lastVol(); grid.append(inp("vol", "Litres now", vol ? String(vol) : null)); }
+  if (fed) for (const n of feedProducts(p)) grid.append(inp("ml:" + n, n + " ml"));
+  if (fed) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
+  if (!ls) grid.append(inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
+  box.append(grid);
+  if (fed){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
+    box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add"))); }
+  if (!ls) box.append(h("p",{class:"sub", style:"margin:0"}, "After = the pH and EC at the top of this log, measured ~15 min after mixing (or in the next log). The app learns what your nutrients, top-offs and pH Up/Down do to both."));
   $("#chips").closest("fieldset").after(box); decorateSoon();
 }
 function readFeedBox(){
@@ -2321,9 +2323,10 @@ function readFeedBox(){
   const v = {}; b.querySelectorAll("input[data-k]").forEach(i => { const n = num(i.value); if (n != null) v[i.dataset.k] = n; });
   const ml = {}; for (const k of Object.keys(v)) if (k.startsWith("ml:")) ml[k.slice(3)] = v[k];
   const out = {}; if (v.top_l != null) out.top_l = v.top_l;
+  if (v.phBefore != null || v.ecBefore != null) out.before = Object.assign({}, v.phBefore != null ? {ph: v.phBefore} : {}, v.ecBefore != null ? {ec: v.ecBefore} : {});
   if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {});
+  if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
   delete v.phUp; delete v.phDown; delete v.phBefore;
-  if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {});
   return out;
 }
 /* v54: photos are Side (default), Top or Close-up; only side shots become the "real one" behind the drawing */
