@@ -101,5 +101,69 @@
   ],
   "status": "unreviewed",
   "updated": "2026-11-22"
+ },
+ {
+  "id": "manifold-mainlining",
+  "title": "Manifolding and mainlining",
+  "area": "technique",
+  "phase": [
+   "grow"
+  ],
+  "summary": "Manifolding (also called mainlining) turns one stem into 4 or 8 even main shoots by topping low, removing the lower growth and topping again. It is a grower technique with no direct study behind it; research on pruning and light explains why an even canopy can help.",
+  "sections": [
+   {
+    "h": "What it is",
+    "text": "Topping means cutting off the growing tip so the two shoots below it take over. A manifold (or 'mainline') starts with one low topping, strips everything below it, and then tops each new main again, so the plant ends up as a symmetrical hub of 4 or 8 equal tops (colas, the main flower clusters). Because every top sits at the same height and gets similar light, the flowers tend to come out more even in size."
+   },
+   {
+    "h": "The usual steps (grower practice)",
+    "text": "1) When the plant has 5 to 6 nodes (leaf pairs), top it just above node 3. 2) Remove the shoots and most leaves at nodes 1 and 2, so all growth goes into the two shoots at node 3. 3) Bend those two mains outward and tie them flat, like a T. 4) When each main has grown about 3 to 5 new nodes, top each one above its first or second new node: now there are 4 tops. Repeat once more for 8. 5) Keep the tops level with ties and clear small shoots under the hub before the flip. The app's how-to shows these steps."
+   },
+   {
+    "h": "Timing and recovery",
+    "text": "There is no measured recovery time; growers disagree. One widely read guide says to wait at least 5 to 7 days between cuts, another treats 10 to 20 days as standard. A practical sign is the plant, not the calendar: new shoots growing well from the last cut and tips turned back up after bending. Each extra round of topping adds veg days, so a 4-top manifold costs less time than an 8-top one. Most guides advise against manifolding autoflowers, which bloom on age and have little time to recover."
+   },
+   {
+    "h": "What research says",
+    "text": "No peer-reviewed study has tested manifolding itself. In a German indoor trial, plants topped at the 10th node made more flower biomass than unpruned plants or plants with the lowest branches removed, but total CBD per plant did not differ significantly. Israeli studies found that flowers low on the plant, where light is weakest, held up to 40 % fewer cannabinoids than higher ones, and in denser plantings up to 90 % fewer; most pruning treatments made the plant more uniform. That supports the idea behind a manifold (few, evenly lit tops), but evidence for higher yield from it is thin."
+   },
+   {
+    "h": "Common mistakes",
+    "text": "Cutting again before the plant has recovered, which stalls growth. Leaving the node-1 and node-2 shoots, which then compete with the mains. Letting one main grow taller than the others, so it shades them; bend or tie it down early while stems are soft. Training too hard in a small space: fewer, well-placed tops often fill it better than 8 crowded ones."
+   }
+  ],
+  "howto": "manifold",
+  "related": [
+   "stretch-after-flip"
+  ],
+  "sources": [
+   {
+    "t": "Crispim Massuela et al. 2022, Impact of Harvest Time and Pruning Technique on Total CBD Concentration and Yield of Medicinal Cannabis (Plants 11:140)",
+    "u": "https://www.mdpi.com/2223-7747/11/1/140",
+    "d": "2026-11-29"
+   },
+   {
+    "t": "Danziger & Bernstein 2021, Shape Matters: Plant Architecture Affects Chemical Uniformity in Large-Size Medical Cannabis Plants (Plants 10:1834)",
+    "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8468686/",
+    "d": "2026-11-29"
+   },
+   {
+    "t": "Danziger & Bernstein 2022, Too Dense or Not Too Dense: Higher Planting Density Reduces Cannabinoid Uniformity but Increases Yield/Area (Front. Plant Sci. 13:713481)",
+    "u": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2022.713481/pdf",
+    "d": "2026-11-29"
+   },
+   {
+    "t": "Sensi Seeds blog: Mainlining cannabis (grower guide, lore)",
+    "u": "https://sensiseeds.com/en/blog/mainlining-cannabis-how-to-get-the-most-out-of-a-single-plant",
+    "d": "2026-11-29"
+   },
+   {
+    "t": "Zamnesia: Mainlining cannabis, step-by-step manifolding (grower guide, lore)",
+    "u": "https://www.zamnesia.com/us/grow-weed/426-main-lining",
+    "d": "2026-11-29"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-11-29"
  }
 ]
