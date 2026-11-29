@@ -74,6 +74,26 @@ function stageText(p){
   if (ph === "grow" && p.sprout) return "Veg · day " + (daysBetween(p.sprout, T) + 1);
   return PHASES[ph] || "";
 }
+/* v63 rest: "· resting until Mon · leaf removal" (the last resting day) */
+function restOf(p){ return window.Rules && Rules.restOf ? Rules.restOf(p, today()) : null; }
+function restText(p){ const r = restOf(p); return r ? " · resting until " + wdShort(r.until) : ""; }
+async function setRest(p, until, reason){
+  const T = today(), r = until ? {from: T, until, reason: reason || "", pause: ["feed", "light", "stress"], src: "you", at: new Date().toISOString()} : null;
+  S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {rest: r}) : x), r ? "rest until " + until : "rest ended");
+  try { S.changes = (await mutate("changes.json", list => (list || []).concat({id: "c-" + T.replace(/-/g, "") + "-r" + Math.random().toString(36).slice(2, 6), run: p.id, date: T, src: "you",
+    text: r ? "You set a rest until " + until.slice(5) + (reason ? " (" + reason + ")" : "") + ": no feed, light or stress steps meanwhile." : "You ended the rest."}), "rest")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
+  S.planRan = null; cache(); renderAll(); keepPlans();
+}
+function restBox(p){
+  const r = restOf(p), T = today(), box = h("div",{class:"restbox", style:"margin:10px 0"});
+  if (r){ box.append(bar("Resting", "until " + wdShort(r.until) + (r.reason ? " · " + r.reason : ""), "No feed, light or stress steps until then; such steps move to the day after. Checks, top-offs and urgent alerts carry on." + (p.kind === "auto" ? " Autoflowers have little time to recover, so rests stay short." : "")),
+    h("button",{type:"button", class:"btn ghost sm", style:"margin-top:6px", onclick:() => setRest(p, null)}, "End the rest")); return box; }
+  const d = h("input",{type:"date", value: addDays(T, 2), min: T, max: addDays(T, p.kind === "auto" ? 2 : 10)}), why = h("input",{type:"text", autocomplete:"off", placeholder:"Why (optional)"});
+  const form = h("div",{class:"fields", hidden: true}, h("label",{class:"f"}, "Until (last resting day)", d), h("label",{class:"f"}, "Reason", why),
+    h("button",{type:"button", class:"btn primary sm", onclick:() => d.value && setRest(p, d.value, why.value.trim())}, "Start the rest"));
+  box.append(h("button",{type:"button", class:"btn ghost sm", onclick:e => { form.hidden = !form.hidden; }}, "Let her rest until…"), form);
+  return box;
+}
 function flipOf(p){ return p.flip || (p.phases && p.phases.bloom) || (p.stage === "flower" ? p.flipEst : null); }
 
 function fieldsFor(p){
@@ -1101,7 +1121,7 @@ function ruleCtx(p){ const ph = phaseOf(p), ls = latestSensor(), ta = (targetsOf
 async function applyRules(byPlant, label){
   const add = [], mv = [], ch = [], T = today();
   const cl = [];
-  for (const [pid, r] of byPlant){ const moves = r.moves || [], closes = r.close || []; if (!r.tasks.length && !moves.length && !closes.length) continue;
+  for (const [pid, r0] of byPlant){ const pl = S.plants.find(x => x.id === pid), r = pl && window.Rules && Rules.guard ? Rules.guard(pl, r0, ruleCtx(pl)) : r0; const moves = r.moves || [], closes = r.close || []; if (!r.tasks.length && !moves.length && !closes.length) continue;
     add.push(...r.tasks); mv.push(...moves); cl.push(...closes);
     const cid = () => "c-" + T.replace(/-/g, "") + "-a" + Math.random().toString(36).slice(2, 6);
     if (r.tasks.length) ch.push({id:cid(), run:pid, date:T, src:"app",
@@ -1584,7 +1604,7 @@ function renderToday(){
   const si = ph === "germ" ? 0 : ph === "bloom" ? 4 : ph === "grow" ? Math.min(3, stageIndex(p)) : 5;
   const st = $("#t-stage"); st.replaceChildren(
     raw('<svg aria-hidden="true" width="22" height="25" viewBox="0 0 30 34"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' + GLYPHS[si] + '</g></svg>'),
-    document.createTextNode(growing ? stageText(p) : PHASES[ph] + (psd && ph !== "done" ? " · since " + short(psd) : "")));
+    document.createTextNode(growing ? stageText(p) + restText(p) : PHASES[ph] + (psd && ph !== "done" ? " · since " + short(psd) : "")));
   const li = lampInfo(p);
   $("#t-medium").textContent = (MEDIA[p.medium]||MEDIA.hydro).label + " · " + (SYSTEMS[p.system] || "") + " · " + (WHERE[p.where] || "");
   const sx = strainOf(p); $("#t-strain").replaceChildren(sx ? h("a",{href:"#strain"}, "About " + sx.name + " →") : document.createTextNode(""));
@@ -2123,6 +2143,7 @@ function renderPhase(p){
   const rows = runRows(p);
   if (p.summary && p.summary.length) box.append(h("details",null, h("summary",{class:"small"},"Story of this run"), h("ul",{class:"notes", style:"margin-top:8px"}, p.summary.map(t => h("li",null,t)))));
   if (rows.length) box.append(h("div",{class:"runrows"}, rows.map(r => h("div",{class:"row"}, h("span",null,r[0]), h("span",{class:"lead"}), h("span",{class:"when num"}, r[1])))));
+  if ((ph === "grow" || ph === "bloom") && p.status !== "done") box.append(restBox(p));
   const nx = NEXT[ph]; if (!nx){ if (ph === "done") box.append(learningsPanel(p)); return; }
   const form = h("form",{class:"phaseform", hidden: true});
   const date = h("input",{type:"date", value:T, max:T});
@@ -2373,7 +2394,7 @@ async function delLog(l){
 }
 $("#logform").addEventListener("submit", async e => {
   e.preventDefault();
-  const p = sel(); if (!p) return;
+  let p = sel(); if (!p) return;
   const st = $("#f-status"), btn = $("#f-save");
   const at = new Date().toISOString();
   const vals = {}; let any = false;
@@ -2424,6 +2445,10 @@ $("#logform").addEventListener("submit", async e => {
       // tier 0: the app reacts and says so, quietly (the line is stored with the log)
       let r = {tasks:[], moves:[], why:[]};
       const hit = window.Steps ? Steps.detect(entry, openTasks()) : null;
+      // v63: a stressful step starts a rest (only ever longer); the rules below already see it
+      const nr = hit && Steps.rest && window.Rules ? Rules.mergeRest(p, Steps.rest(hit.step, entry, p, today()), today()) : null;
+      if (nr){ p = Object.assign({}, p, {rest: nr}); try { S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {rest: nr}) : x), "rest until " + nr.until);
+        S.changes = (await mutate("changes.json", list => (list || []).concat({id: "c-" + today().replace(/-/g, "") + "-r" + Math.random().toString(36).slice(2, 6), run: p.id, date: today(), src: "app", text: "Resting until " + nr.until.slice(5) + " after the " + nr.reason + ": no feed, light or stress steps meanwhile."}), "app: rest")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){} }
       if (window.Rules){ const ctx = Object.assign(ruleCtx(p), {targets: targetsOf(p)}); r = Rules.afterLog(p, entry, ctx);
         if (hit && hit.task) ctx.tasks = ctx.tasks.filter(t => t.id !== hit.task.id);
         entry.ack = Rules.ack(p, entry, ctx, r); }
@@ -2817,14 +2842,15 @@ async function aiApply(p){
   try {
     if (its.some(x => x.type.startsWith("task-"))) S.tasks = await mutate("tasks.json", list => {
       list = list || [];
-      for (const x of of("task-add")) list.push(Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), run: p.id, title: x.data.title, detail: x.data.detail || "", trigger: "From your AI: " + x.why, due: x.data.due, status: "open", src: "ai"}, x.data.big ? {size: "big"} : {}, x.data.howto ? {howto: x.data.howto} : {}));
+      for (const x of of("task-add")) list.push(Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), run: p.id, title: x.data.title, detail: x.data.detail || "", trigger: "From your AI: " + x.why, due: x.data.due, status: "open", src: "ai", pin: {by: "ai", at: T}}, x.data.big ? {size: "big"} : {}, x.data.howto ? {howto: x.data.howto} : {}));
       for (const x of its) if (["task-move","task-done","task-drop"].includes(x.type)){ const t = list.find(y => y.id === x.data.id); if (!t) continue;
-        if (x.type === "task-move"){ t.was = t.was || t.due; t.due = x.data.due; t.moved = T; t.whyMoved = shortWhy(x.why); } else { t.status = "done"; t.doneAt = now; t.auto = "ai"; if (x.type === "task-drop") t.dropped = true; } }
+        if (x.type === "task-move"){ t.was = t.was || t.due; t.due = x.data.due; t.moved = T; t.pin = {by: "ai", at: T}; t.whyMoved = shortWhy(x.why); } else { t.status = "done"; t.doneAt = now; t.auto = "ai"; if (x.type === "task-drop") t.dropped = true; } }
       return list; }, "ai: check-in steps");
     S.plants = await mutate("plants.json", list => (list || []).map(x => {
       if (x.id !== p.id) return x;
       const y = Object.assign({}, x, st.step ? {updated: now} : {aiAt: now, aiNote: res.note || "", updated: now});
       if (res.history){ y.aiHistory = res.history; y.aiHistoryAt = now; }
+      for (const r of of("rest")) y.rest = r.data.until ? Object.assign({from: T, src: "ai", at: now}, r.data) : null;
       if (of("target").length){ y.targets = Object.assign({}, x.targets); for (const t of of("target")) y.targets[t.data.key] = t.data.range; }
       if (of("flag-add").length || of("flag-remove").length){ const rm = of("flag-remove").map(f => f.data.k);
         y.flags = (x.flags || []).filter(f => !rm.includes(f.k)).concat(of("flag-add").map(f => ({lvl: f.data.lvl, k: "ai-" + rid(), text: f.data.text, src: "ai"}))); }

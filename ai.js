@@ -64,6 +64,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
   "drop": [{"id": "<step id>", "why": "reason"}]
  },
  "targets": [{"key": "ph", "range": [6.0, 6.5], "why": "reason"}],
+ "rest": {"until": "YYYY-MM-DD (last resting day; null ends a rest)", "reason": "leaf removal", "pause": ["feed", "light", "stress"], "why": "reason"},
  "flags": {"add": [{"lvl": "warn", "text": "What to watch for", "why": "reason"}], "remove": [{"k": "<flag key>", "why": "reason"}]},
  "screen": {
   "tiles": {"keys": ["watered", "pot_kg", "height"], "why": "reason"},
@@ -77,6 +78,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
 \`\`\`
 - Tile and field keys: use the keys listed in the check-in, or define a custom field first (key: lowercase letters, digits, underscore; up to 16 characters). Tiles show up to three values; "watered" and "fed" show days since.
 - Dates: from yesterday up to 90 days ahead.
+- Steps you add or move keep their date: the app never moves them back (only urgent values add a separate alert). After a stressor, set "rest" instead of moving each step: the app holds feed, light and stress steps until the day after.
 - Plain JSON: double quotes, no comments, no trailing commas.
 
 ## Safety
@@ -180,6 +182,10 @@ First your short assessment in normal text. Then exactly one fenced block like t
       push("task-move", "Move: " + o.title + " · " + (o.due ? fmt(o.due) + " → " : "") + fmt(x.due), x.why, {id: o.id, due: x.due}); });
     arr(t.done).forEach(x => { const o = open.get(x.id); if (!o){ errors.push("Couldn't find step " + x.id + "."); return; } push("task-done", "Mark done: " + o.title, x.why, {id: o.id}); });
     arr(t.drop).forEach(x => { const o = open.get(x.id); if (!o){ errors.push("Couldn't find step " + x.id + "."); return; } push("task-drop", "Drop: " + o.title, x.why, {id: o.id}); });
+    if (u.rest && typeof u.rest === "object"){ const r = u.rest, ok = r.until === null || (isDay(r.until) && r.until >= T && r.until <= add(T, p.kind === "auto" ? 2 : 14));
+      const pause = arr(r.pause).filter(x => ["feed", "light", "stress"].includes(x));
+      if (!ok) errors.push("The rest needs a date from today up to " + (p.kind === "auto" ? 2 : 14) + " days ahead; skipped.");
+      else push("rest", r.until ? "Rest until " + fmt(r.until) + (r.reason ? " · " + str(r.reason, 40) : "") : "End the rest", r.why || r.reason, r.until ? {until: r.until, reason: str(r.reason, 40), pause: pause.length ? pause : ["feed", "light", "stress"]} : {until: null}); }
     arr(u.targets).forEach(x => {
       const k = str(x.key, 16), r = Array.isArray(x.range) ? x.range.map(Number) : null, b = BOUNDS[k];
       if (!k || !r || r.length !== 2 || !r.every(Number.isFinite) || r[0] >= r[1]){ errors.push("A target for \"" + (k || "?") + "\" wasn't a usable range."); return; }
