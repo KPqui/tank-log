@@ -3789,5 +3789,69 @@
   "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
   "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
   "confidence": "low"
+ },
+ {
+  "id": "royal-bluematic-royal-queen-seeds",
+  "name": "Royal Bluematic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (about 60 % indica, 10 % sativa, 30 % ruderalis per Seedfinder); Blueberry x ruderalis",
+  "flowering": "56–63 days from seed (breeder listing); one vendor data sheet says 77–84 days",
+  "height": "60–100 cm indoors (listings vary)",
+  "yield": "up to ~500 g/m² indoors, ~70 g per plant (vendor listings)",
+  "thc": "~15 % (vendor listing, breeder claim)",
+  "cbd": "'medium' (vendor listing, breeder claim)",
+  "climate": "Mainly indoors; outdoors in a warm summer",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "blueberry",
+   "sweet",
+   "berry",
+   "sour"
+  ],
+  "effects": [
+   "relaxing",
+   "calm",
+   "heavy"
+  ],
+  "lineage": {
+   "name": "Royal Bluematic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Blueberry"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "An autoflowering version of the classic Blueberry, made by Royal Queen Seeds by crossing Blueberry genetics (with Afghan and Thai roots) into ruderalis. It aims to keep the sweet berry aroma of the original in a quick, compact plant. It is one of the older autos in the breeder's range.",
+  "growNotes": [
+   "Listed flowering times vary from about 56 to 84 days from seed; plan for the longer end.",
+   "Medium height for an auto; leave headroom.",
+   "Growers describe it as easy but not tolerant of neglect."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Royal Bluematic (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/124-royal-queen-seeds-bluematic-autoflowering.html",
+    "d": "2026-11-29"
+   },
+   {
+    "t": "Seedfinder: Royal Bluematic (Royal Queen Seeds)",
+    "u": "https://seedfinder.eu/en/strain-info/royal-bluematic/royal-queen-seeds",
+    "d": "2026-11-29"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-11-29"
  }
 ]

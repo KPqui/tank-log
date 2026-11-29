@@ -800,5 +800,51 @@
   ],
   "status": "unreviewed",
   "updated": "2026-11-22"
+ },
+ {
+  "id": "k-20261129-1",
+  "kind": "fact",
+  "topic": "Chemistry",
+  "text": "Flowers at the top of a plant tend to be the strongest: in a 2022 German trial, total CBD was 9.9 % in the top third of the plant, 8.2 % in the middle and 7.7 % in the bottom third.",
+  "src": {
+   "t": "Crispim Massuela et al. 2022, Impact of Harvest Time and Pruning Technique on Total CBD Concentration and Yield of Medicinal Cannabis (Plants 11:140)",
+   "u": "https://www.mdpi.com/2223-7747/11/1/140"
+  },
+  "phase": [
+   "bloom"
+  ],
+  "status": "unreviewed",
+  "updated": "2026-11-29"
+ },
+ {
+  "id": "k-20261129-2",
+  "kind": "fact",
+  "topic": "Botany",
+  "text": "The very top cola isn't always the most potent: in a 2021 Israeli study, flowers just below the top often matched or beat it, while the lowest, most shaded flowers had up to 40 % fewer cannabinoids.",
+  "src": {
+   "t": "Danziger & Bernstein 2021, Shape Matters: Plant Architecture Affects Chemical Uniformity in Large-Size Medical Cannabis Plants (Plants 10:1834)",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8468686/"
+  },
+  "phase": [
+   "bloom"
+  ],
+  "status": "unreviewed",
+  "updated": "2026-11-29"
+ },
+ {
+  "id": "k-20261129-3",
+  "kind": "fact",
+  "topic": "Good to know",
+  "text": "Packing plants closer raises the harvest per square metre but makes it less even: in a 2022 study, going from 1 to 2 plants/m² left the lowest buds with up to 90 % fewer cannabinoids than the top.",
+  "src": {
+   "t": "Danziger & Bernstein 2022, Too Dense or Not Too Dense: Higher Planting Density Reduces Cannabinoid Uniformity but Increases Yield/Area (Front. Plant Sci. 13:713481)",
+   "u": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2022.713481/pdf"
+  },
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "status": "unreviewed",
+  "updated": "2026-11-29"
  }
 ]
