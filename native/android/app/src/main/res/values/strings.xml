@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Flowerphile</string>
+    <string name="title_activity_main">Flowerphile</string>
+    <string name="package_name">app.flowerphile</string>
+    <string name="custom_url_scheme">app.flowerphile</string>
+</resources>

@@ -1,0 +1,18 @@
+{
+  "name": "flowerphile-native",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "www": "sh ./make-www.sh",
+    "sync": "sh ./make-www.sh && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

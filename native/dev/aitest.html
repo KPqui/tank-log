@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>On-device AI test</title>
+<style>
+  :root { color-scheme: light dark; --bg:#F0E6CC; --fg:#2a2418; --mut:#6b6250; --card:#fffaf0; --line:#d8ccae; --ok:#3d7a3a; --bad:#a2402e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1d1a14; --fg:#efe6cf; --mut:#a89e86; --card:#28241b; --line:#40392b; } }
+  body { margin:0; padding:calc(env(safe-area-inset-top) + 12px) 14px 40px; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; }
+  h1 { font-size:19px; margin:0 0 2px; } .mut { color:var(--mut); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
+  button, label.btn { display:inline-block; font:inherit; padding:9px 13px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--fg); margin:4px 6px 4px 0; }
+  button.main { background:#3d5a2e; color:#fff; border-color:#3d5a2e; font-weight:600; }
+  input[type=number] { width:70px; font:inherit; padding:6px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  img.thumb { max-width:72px; max-height:72px; border-radius:8px; vertical-align:middle; margin-left:6px; }
+  pre { white-space:pre-wrap; font:12px/1.35 ui-monospace, monospace; margin:6px 0 0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .rate button { padding:4px 10px; margin:2px; }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+<a href="index.html" class="mut">← back to Flowerphile</a>
+<h1>On-device AI test</h1>
+<div class="mut">Developer build only. Nothing leaves the phone; the log is shared only when you tap Share.</div>
+
+<div class="card" id="status">Checking the on-device model…</div>
+
+<div class="card">
+  <b>Photos</b> <span class="mut">(downscaled to 1024 px before the model sees them)</span><br>
+  <label class="btn">Leaf photo<input type="file" accept="image/*" id="leaf" hidden></label><span id="leafT"></span><br>
+  <label class="btn">Hygrometer photo<input type="file" accept="image/*" id="hygro" hidden></label><span id="hygroT"></span><br>
+  <span class="mut">What the display really shows (for the score):</span>
+  <input type="number" step="0.1" id="tTrue" placeholder="°C"> <input type="number" step="1" id="hTrue" placeholder="% RH">
+</div>
+
+<button class="main" id="run">Run all 3 tests</button>
+<button id="dl">Download model (Android)</button>
+<button id="share">Share log</button>
+
+<div id="results"></div>
+<script src="aitest.js"></script>
+</body>
+</html>
