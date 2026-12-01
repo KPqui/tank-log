@@ -1,6 +1,6 @@
 // App shell cache: network first, cache as fallback. Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v63";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=63", "./bgart.js?v=63","./stylize.js?v=63","./rules.js?v=63","./feed.js?v=63","./chart.js?v=63","./bridge.js?v=63","./howto.js?v=63","./quiz.js?v=63","./branches.js?v=63","./ai.js?v=63","./steps.js?v=63", "./app.js?v=63", "./icons/icon-192.png", "./icons/icon-512.png"];
+const CACHE = "flowerphile-v64";
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=64", "./bgart.js?v=64","./stylize.js?v=64","./rules.js?v=64","./feed.js?v=64","./chart.js?v=64","./bridge.js?v=64","./howto.js?v=64","./quiz.js?v=64","./branches.js?v=64","./ai.js?v=64","./steps.js?v=64", "./app.js?v=64", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));

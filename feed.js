@@ -128,6 +128,49 @@
       if (after != null) out.push((after - b) / (ml / f.vol)); });
     return out.length ? {k: Math.round(out.reduce((s, x) => s + x, 0) / out.length * 100) / 100, n: out.length} : null;
   }
+  /* v64: values the grower keeps writing into notes become field suggestions. Candidates are general (any setup):
+     a water-level gauge (hydro/Autopot/reservoir), pot weight (soil), runoff (coco/soil), fan %, humidifier %, moisture.
+     noteFields → [{key, label, short, unit, d, before, n, hint}] for candidates mentioned with a number in ≥ 2 notes in 14 days. */
+  const WORDN = {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, half: 0.5};
+  const NOTE_FIELDS = [
+    {key: "gauge", label: "Water gauge (marks)", short: "Gauge", unit: "", d: 1, before: true, re: /\b(gauge|water ?level|level (indicator|gauge)|float|drops? icon|icons?)\b|\blevel\b[^.]{0,30}\bdrops?\b/i, hint: "Before and after each top-off: the app learns how many litres one mark is, and when the water runs low."},
+    {key: "pot_kg", label: "Pot weight kg", short: "Pot", unit: " kg", d: 1, before: true, re: /\b(pot weigh(s|t|ed)?|weigh(s|ed)? the pot|pot (is|at) \d)/i, hint: "Before and after watering: the app learns how fast the pot dries."},
+    {key: "runoff_ec", label: "Runoff EC", short: "Runoff EC", unit: "", d: 1, re: /\brun-?off\b[^.]{0,20}\bec\b|\bec\b[^.]{0,12}\brun-?off/i, hint: "Runoff EC shows salt build-up in the medium."},
+    {key: "fan_pct", label: "Fan %", short: "Fan", unit: " %", d: 0, re: /\bfan\b[^.]{0,20}\d+\s*%/i, hint: "Fan settings next to the climate tiles show what each change did."},
+    {key: "hum_pct", label: "Humidifier %", short: "Humidifier", unit: " %", d: 0, re: /\bhumidifier\b[^.]{0,25}\d+\s*%/i, hint: "Humidifier settings next to the RH tile show what each change did."}];
+  // numbers in a stretch of text: digits, "4/6", number words, "almost the fifth" (−0.2), "just past/over" (+0.2), "between 2 and 3" (2.5)
+  function numIn(t){
+    const bt = /between (?:the )?(?:drops? |marks? |icons? )?(\w+) and (?:the )?(\w+)/i.exec(t); if (bt){ const a = val(bt[1]), b = val(bt[2]); if (a != null && b != null) return (a + b) / 2; }
+    const m = /(almost|nearly|just under|just below|just past|just over|about|around|~)?\s*(?:the |at |at the |drop |mark |icon )*(\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|first|second|third|fourth|fifth|sixth|seventh|eighth)(?:st|nd|rd|th)?\b/i.exec(t);
+    if (!m) return null; let v = val(m[2]); if (v == null) return null;
+    if (/almost|nearly|just under|just below/i.test(m[1] || "")) v -= 0.2; if (/just past|just over/i.test(m[1] || "")) v += 0.2;
+    return Math.round(v * 10) / 10;
+  }
+  function val(x){ x = String(x).toLowerCase().replace(",", "."); return WORDN[x] != null ? WORDN[x] : isFinite(+x) ? +x : null; }
+  /* a gauge-like note → {before, after}: the text around "before" and after "after"; one number alone = after */
+  function parseNote(note, key){
+    const c = NOTE_FIELDS.find(x => x.key === key); if (!c || !note || !c.re.test(note)) return null;
+    const t = note.replace(/\d+[.,]?\d*\s*(l|ml|litres?|liters?)\b/gi, " ");      // litres added are not gauge readings
+    // clause by clause (". ; ,"): a clause with "before" gives the before reading, one with "after" the after reading
+    let before = null, after = null, plain = null;
+    for (const cl of t.split(/[.;,]\s|[.;,]$/)){ const n = numIn(cl); if (n == null) continue;
+      if (/\bbefore\b/i.test(cl)) before = before ?? n; else if (/\bafter\b|\bto (just |about )?(past|the)\b/i.test(cl)) after = after ?? n; else if (c.re.test(cl)) plain = plain ?? n; }
+    if (before == null && after == null){ if (plain == null) return null;   // a lone reading next to litres added = the before
+      if (/\d\s*(l|litres?|liters?)\b/i.test(note)) before = plain; else after = plain; }
+    if (before == null && after == null) return null;
+    return {before, after};
+  }
+  function noteFields(logs, p, T){
+    const have = new Set([...((p.ui && p.ui.custom) || []).map(c => c.key), ...Object.keys(p.fieldNo || {})]);
+    const L = mine(logs, p).filter(l => l.note && l.date && (!T || (Date.parse(T) - Date.parse(l.date)) <= 14 * 864e5));
+    return NOTE_FIELDS.filter(c => !have.has(c.key)).map(c => Object.assign({}, c, {n: L.filter(l => parseNote(l.note, c.key)).length})).filter(c => c.n >= 2).map(c => { const o = Object.assign({}, c); delete o.re; return o; });
+  }
+  /* litres per gauge mark from top-offs with a before and after reading (median; ≥ 2 points) */
+  function gaugeRate(logs, p, key){
+    key = key || "gauge"; const pts = [];
+    for (const l of mine(logs, p)){ const b = l.before && l.before[key], a = l[key]; if (b == null || a == null || !(+l.top_l > 0) || a - b < 0.3) continue; pts.push(+l.top_l / (a - b)); }
+    if (pts.length < 2) return null; pts.sort((x, y) => x - y); return {lPer: Math.round(pts[pts.length >> 1] * 100) / 100, n: pts.length};
+  }
   function phSuggest(p, logs, o){
     const vol = +o.vol || (lastFeed(logs, p) || {}).vol || (p.setup && +p.setup.volume) || (p.doseRef && p.doseRef.l);
     if (!vol || o.from == null || o.to == null || Math.abs(o.to - o.from) < 0.05) return null;
@@ -172,7 +215,7 @@
     if (d > r.every * 1.6) return "watered later than usual (" + d.toFixed(1) + " vs ~" + r.every + " days)";
     return null;
   }
-  const api = {points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, rhythm, nextWater, oddWater};
+  const api = {points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
   if (typeof window !== "undefined") window.Feed = api;
   if (typeof module !== "undefined") module.exports = api;
 })();

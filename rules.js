@@ -142,15 +142,19 @@
       if (feed){ if (!feed.due || feed.due > when){ moves.push({id: feed.id, due: when, why: reason + " \"" + feed.title + "\" moved to " + (when === T ? "today" : "tomorrow") + "."}); why.push(reason); } }
       else if (!openSoon(ctx, p, FEED, 2)){
         const aim = Math.round(hi * 10) / 10;
-        out.push(task(p, "feed-" + T, when, "Feed step to EC " + aim.toFixed(1), "EC " + ec + " is below " + lo + "–" + hi + ". " + dose(ec, aim) + " Wait 15 minutes, measure. Skip if leaf tips are burnt" + (warm ? "; cool the water first" : "") + ".", "EC below target", {kind: "feed"}));
+        out.push(task(p, "feed-" + T, when, "Feed to EC " + aim.toFixed(1), "EC " + ec + " is below " + lo + "–" + hi + ". " + dose(ec, aim) + " Wait 15 minutes, measure. Skip if leaf tips are burnt" + (warm ? "; cool the water first" : "") + ".", "EC below target", {kind: "feed"}));
         why.push(reason);
       }
     };
     const sl = slope(series(ctx, p, "ec", log, 72));
     // v63: hysteresis (two readings below, or a falling trend) and no feed nags within 24 h of a feed (12 h when below and falling)
     const fedAt = lastFeedAt(p, ctx, log.at || (T + "T23:59")), fedH = fedAt ? (Date.parse(log.at || (T + "T12:00:00")) - Date.parse(fedAt)) / 36e5 : 999;
-    const prevLow = prev && prev.ec < lo, falling = sl != null && sl < -0.02;
-    if (ec < lo && (prevLow || falling) && fedH >= (falling ? 12 : 24)) pull(T, "EC fell to " + ec + ", below " + lo + "–" + hi + ": the plant is eating.");
+    const prevLow = prev && prev.ec < lo, falling = sl != null && sl < -0.02, clearlyLow = ec < lo - 0.15;
+    // v64: a grower who feeds on a rhythm (≥ 3 feeds, every ≤ 2 days) gets no feed task while the next routine feed isn't overdue:
+    // the dip between feeds is the plant eating, and the ack says when the routine feed is due instead
+    const rh = feedRhythm(p, ctx, log.at || (T + "T23:59"));
+    if (ec < lo && rh && fedH < rh * 1.5 && !clearlyLow){ why.push("EC " + ec + ": the plant ate; your next top-up + feed is due " + (fedH >= rh ? "now" : "in ~" + Math.max(1, Math.round(rh - fedH)) + " h") + " (you feed every ~" + Math.round(rh) + " h)"); return; }
+    if (ec < lo && (prevLow || falling) && fedH >= (falling && clearlyLow ? 12 : 24)) pull(T, "EC fell to " + ec + ", below " + lo + "–" + hi + ": the plant is eating.");
     else if (ec < lo + 0.05 && sl != null && sl <= -0.08 && (ec - lo) / -sl <= 2 && fedH >= 24) pull(tomorrow, "EC falling ~" + Math.abs(sl).toFixed(2) + "/day; it reaches " + lo + " within 2 days.");
     else if (ec < lo && fedH < 24) why.push("EC " + ec + " a little low, " + Math.round(fedH) + " h after a feed: waiting");
     // v63: no "top up nutrients" while EC is in range (top-ups that just replace uptake never raise targets)
@@ -220,6 +224,12 @@
     const base = unbuf ? 0.3 : 0.15;
     return {unbuf, n, back, band: Math.min(0.6, back >= 2 ? Math.max(base, Math.round(far * 100) / 100) : base)};
   }
+  /* the grower's own feeding rhythm: median hours between feeds over the last 10 days (≥ 3 feeds, ≤ 48 h) or null */
+  function feedRhythm(p, ctx, before){
+    const ts = (ctx.logs || []).filter(l => l.run === p.id && l.at && l.at <= before && Date.parse(before) - Date.parse(l.at) <= 10 * 864e5 && ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed"))).map(l => Date.parse(l.at)).sort((a, b) => a - b);
+    if (ts.length < 3) return null; const gaps = ts.slice(1).map((t, i) => (t - ts[i]) / 36e5).filter(h => h > 4).sort((a, b) => a - b);
+    if (gaps.length < 2) return null; const m = gaps[Math.floor(gaps.length / 2)]; return m <= 48 ? m : null;
+  }
   function lastFeedAt(p, ctx, before){
     const ls = (ctx.logs || []).filter(l => l.run === p.id && l.at && l.at <= before && ((l.feed && (l.feed.ml || l.feed.vol)) || (l.actions || []).some(a => /^(fed|water change)$/i.test(a))));
     const ts = ls.map(l => l.at).concat((ctx.tasks || []).filter(t => t.run === p.id && t.status === "done" && t.auto !== "skipped" && kindOf(t) === "feed" && t.doneAt && t.doneAt <= before).map(t => t.doneAt));
@@ -274,6 +284,13 @@
           out.push(task(p, "water-trend-" + T, tomorrow, "Cool the water", "Water is warming ~" + ws.toFixed(1) + " °C/day (now " + log.water + " °C). Swap the ice packs or the tray before it passes 23.", "Water trend", {kind: "cool"})); why.push("water +" + ws.toFixed(1) + " °C/day"); }
       }
     }
+    // v64: a water-level gauge (a field the grower added) at half or lower → top off today, with litres if learned
+    if (log.gauge != null && (ph === "grow" || ph === "bloom")){
+      const G = (ctx.logs || []).filter(l => l.run === p.id && l.gauge != null).map(l => +l.gauge), top = Math.max(6, ...G);
+      if (+log.gauge <= top * 0.5 && !openSoon(ctx, p, /plain water|top off|top-?off/i, 1)){
+        const gr = window.Feed && window.Feed.gaugeRate ? window.Feed.gaugeRate(ctx.logs || [], p, "gauge") : null, need = gr ? Math.round((top - log.gauge) * gr.lPer * 10) / 10 : null;
+        out.push(task(p, "topoff-" + T, T, "Top off" + (need ? " ~" + need + " L" : "") + " (gauge at " + log.gauge + ")", "The water is at " + log.gauge + " of " + top + " marks. Top off with your top-off water" + (need ? " (about " + need + " L, 1 mark ≈ " + gr.lPer + " L)" : "") + " and note the gauge before and after.", "Water gauge low", {kind: "topoff"}));
+        why.push("water low (gauge " + log.gauge + ")"); } }
     return guard(p, {tasks: out, moves, why}, ctx);
   }
   // a non-urgent "too warm" needs two warm readings or a warming trend (hysteresis)
@@ -395,6 +412,18 @@
     for (const t of open.filter(t => Array.isArray(t.aim) && kindOf(t) === "feed")){ const l = logs.find(l => l.ec != null && l.at && ((l.feed && (l.feed.ml || l.feed.vol)) || (l.actions || []).includes("Fed")));
       const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
       if (l && l.date >= made && l.ec >= t.aim[0] - 0.05) close.push({id: t.id, at: l.at, done: true, why: "\"" + t.title + "\" done: your feed reached EC " + l.ec + " (" + l.date.slice(5) + ")."}); }
+    // v64: a plain feed task (no ramp aim) closes with the next feed logged on or after its day
+    for (const t of open.filter(t => !Array.isArray(t.aim) && kindOf(t) === "feed" && !pinned(t))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
+      const l = logs.find(l => l.at && l.date >= made && ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed")));
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you fed (" + l.date.slice(5) + ")."}); }
+    // v64: a top-off step closes with the next top-off logged on or after its day
+    for (const t of open.filter(t => kindOf(t) === "topoff" && !pinned(t))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
+      const l = logs.find(l => l.at && l.date >= made && (+l.top_l > 0 || (l.actions || []).includes("Topped off")));
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: topped off (" + l.date.slice(5) + ")."}); }
+    // v64: a PPFD log at or above an open light step's aim (or the PPFD in its title) closes it
+    for (const t of open.filter(t => kindOf(t) === "light")){ const aim = t.aim || +((/~?(\d{3})\s*PPFD/i.exec(t.title) || [])[1] || 0); if (!aim) continue;
+      const l = logs.find(l => l.ppfd != null && l.at && +l.ppfd >= aim - 20);
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you logged " + l.ppfd + " PPFD (" + l.date.slice(5) + ")."}); }
     // v63 twins: an app-made step closes when a pinned step of the same kind is open within ±7 days (the plan wins)
     for (const t of open.filter(t => !pinned(t) && t.src === "app" && TWIN[kindOf(t)])){ const k = kindOf(t);
       const pin = open.find(o => o !== t && pinned(o) && kindOf(o) === k && o.due && t.due && Math.abs(diff(o.due, t.due)) <= TWIN[k]);
