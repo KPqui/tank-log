@@ -79,13 +79,18 @@
       if (l.top_l != null && last){ const d = Math.max(0.25, hours(last, l.at) / 24); out.push({at: l.at, perDay: +l.top_l / d, phase: phaseAt ? phaseAt(l.date) : null}); }
       if (l.top_l != null || isWC(l)) last = l.at;
     }
+    // v65: a water gauge (custom field) with a known litres-per-mark also measures the stretch since the last fill:
+    // the newest reading at least 12 h after it gives a point before the next top-off happens
+    const gr = gaugeRate(logs, p, "gauge"), fill = L.filter(l => l.top_l != null || isWC(l)).pop();
+    if (gr && fill && fill.gauge != null){ const g = L.filter(l => l.at > fill.at && l.gauge != null).pop();
+      if (g && hours(fill.at, g.at) >= 12 && +fill.gauge > +g.gauge) out.push({at: g.at, perDay: (fill.gauge - g.gauge) * gr.lPer / (hours(fill.at, g.at) / 24), phase: phaseAt ? phaseAt(g.date) : null, gauge: true}); }
     return out;
   }
   function drink(logs, p, phaseAt, phase){
     const pts = drinkPoints(logs, p, phaseAt), same = pts.filter(x => !phase || x.phase === phase).slice(-6), use = same.length >= 2 ? same : pts.slice(-6);
     if (!use.length) return null;
     const avg = use.reduce((s, x) => s + x.perDay, 0) / use.length, last = mine(logs, p).filter(l => l.top_l != null || isWC(l)).pop();
-    return {perDay: r2(avg), n: use.length, phaseOnly: use === same, since: last ? last.at : null};
+    return {perDay: r2(avg), n: use.length, phaseOnly: use === same, since: last ? last.at : null, gauge: use.some(x => x.gauge)};
   }
   function expectTop(logs, p, phaseAt, phase, nowIso){
     const d = drink(logs, p, phaseAt, phase); if (!d || !d.since) return null;

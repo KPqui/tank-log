@@ -58,7 +58,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
  "history": "The story of this plant so far, in your words (replaces the last one).",
  "feedback": {"good": {"line": "Even X, hub open to light", "more": "Why, in 2–4 sentences."}, "watch": {"line": "Droop should lift by tomorrow", "more": "…"}, "change": {"line": "No stress until Thursday", "more": "…"}},
  "tasks": {
-  "add":  [{"title": "Short imperative title", "detail": "How, in 1–3 sentences", "due": "YYYY-MM-DD", "big": false, "howto": "<how-to id, optional>", "why": "reason"}],
+  "add":  [{"title": "Short imperative title", "detail": "How, in 1–3 sentences", "due": "YYYY-MM-DD", "big": false, "howto": "<how-to id, optional>", "until": {"key": "rh", "op": ">=", "value": 50, "hours": 24}, "why": "reason"}],
   "move": [{"id": "<step id>", "due": "YYYY-MM-DD", "why": "reason"}],
   "done": [{"id": "<step id>", "why": "reason"}],
   "drop": [{"id": "<step id>", "why": "reason"}]
@@ -78,6 +78,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
 \`\`\`
 - Tile and field keys: use the keys listed in the check-in, or define a custom field first (key: lowercase letters, digits, underscore; up to 16 characters). Tiles show up to three values; "watered" and "fed" show days since.
 - Dates: from yesterday up to 90 days ahead.
+- A step that fixes a problem can carry a condition the app re-checks on every log and sensor reading: "until" (done once it holds, e.g. RH ≥ 50 for 24 h) or "when" (only needed while it holds, e.g. {"key": "water", "op": ">", "value": 23}). op: < <= > >= in out (in/out take [lo, hi]); key: ph, ec, water, air, rh, jar_rh, gauge or any field of this plant; "hours" optional.
 - Steps you add or move keep their date: the app never moves them back (only urgent values add a separate alert). After a stressor, set "rest" instead of moving each step: the app holds feed, light and stress steps until the day after.
 - Plain JSON: double quotes, no comments, no trailing commas.
 
@@ -169,11 +170,15 @@ First your short assessment in normal text. Then exactly one fenced block like t
     if (u.v != null && +u.v > 1) errors.push("This answer uses a newer format (v" + u.v + "); some parts may be skipped.");
     if (u.plant && u.plant !== p.id) errors.push("Your AI addressed plant \"" + u.plant + "\"; showing it for " + (p.name || p.id) + ".");
     const t = u.tasks || {};
+    // v65: a condition the app re-checks (see the manual); anything malformed is dropped silently
+    const cond = c => { if (!c || typeof c !== "object" || typeof c.key !== "string" || !["<","<=",">",">=","in","out"].includes(c.op)) return null;
+      const v = ["in","out"].includes(c.op) ? (Array.isArray(c.value) && c.value.length === 2 && c.value.every(n => isFinite(+n)) ? c.value.map(Number) : null) : isFinite(+c.value) ? +c.value : null;
+      if (v == null) return null; const o = {key: c.key.slice(0, 20), op: c.op, value: v}; if (+c.hours > 0 && +c.hours <= 168) o.hours = +c.hours; return o; };
     arr(t.add).slice(0, 8).forEach(x => {
       const title = str(x.title, 80); if (!title){ errors.push("A new step without a title was skipped."); return; }
       let due = isDay(x.due) ? x.due : T; if (due < min) due = T; if (due > max){ errors.push("\"" + title + "\": date too far ahead, skipped."); return; }
       if ([...open.values()].some(o => o.title.toLowerCase() === title.toLowerCase())){ errors.push("\"" + title + "\" is already planned, skipped."); return; }
-      push("task-add", "New step: " + title + " · " + fmt(due), x.why, {title, detail: str(x.detail, 500), due, big: !!x.big, howto: str(x.howto, 30) || null});
+      push("task-add", "New step: " + title + " · " + fmt(due), x.why, Object.assign({title, detail: str(x.detail, 500), due, big: !!x.big, howto: str(x.howto, 30) || null}, cond(x.when) ? {when: cond(x.when)} : {}, cond(x.until) ? {until: cond(x.until)} : {}));
     });
     if (arr(t.add).length > 8) errors.push("Only the first 8 new steps are shown.");
     arr(t.move).forEach(x => { const o = open.get(x.id); if (!o){ errors.push("Couldn't find step " + x.id + " to move."); return; }

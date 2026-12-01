@@ -144,7 +144,7 @@ function actionsFor(p){
   if (m === "hydro") a = ["Fed","Topped off","Water change","pH adjusted","Trimmed","Trained"];
   else if (m === "living-soil") a = [auto ? "Reservoir refilled" : "Watered","Top-fed","Tea / amended","Trimmed","Trained","Pest check"];
   else a = [auto ? "Reservoir refilled" : "Watered","Fed","Flushed","Trimmed","Trained","Pest check"];
-  if (indoor) a.push("Light changed","Sensor moved"); else a.push("Sheltered");
+  if (indoor) a.push("Light changed","Climate changed","Sensor moved"); else a.push("Sheltered");
   return a;
 }
 
@@ -738,7 +738,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v64";
+const APP_V = "v65";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1143,11 +1143,13 @@ function askCard(p){
 /* ---------- the app's own plan keeping (rules.js) ---------- */
 function ruleCtx(p){ const ph = phaseOf(p), ls = latestSensor(), ta = (targetsOf(p).air || [0, 99])[1];
   const dose = window.Feed ? (from, to) => { const r = Feed.suggest(p, S.logs, {from, to}); return r ? r.text : null; } : null;
-  return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile) : null, jar: liveJarFor(p)}; }
+  return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile) : null, jar: liveJarFor(p), live: liveFor(p)}; }
 async function applyRules(byPlant, label){
   const add = [], mv = [], ch = [], T = today();
-  const cl = [];
-  for (const [pid, r0] of byPlant){ const pl = S.plants.find(x => x.id === pid), r = pl && window.Rules && Rules.guard ? Rules.guard(pl, r0, ruleCtx(pl)) : r0; const moves = r.moves || [], closes = r.close || []; if (!r.tasks.length && !moves.length && !closes.length) continue;
+  const cl = [], tg = [];
+  for (const [pid, r0] of byPlant){ const pl = S.plants.find(x => x.id === pid), r = pl && window.Rules && Rules.guard ? Rules.guard(pl, r0, ruleCtx(pl)) : r0; const moves = r.moves || [], closes = r.close || [];
+    if (r.targets && pl) tg.push([pl, r.targets]);
+    if (!r.tasks.length && !moves.length && !closes.length) continue;
     add.push(...r.tasks); mv.push(...moves); cl.push(...closes);
     const cid = () => "c-" + T.replace(/-/g, "") + "-a" + Math.random().toString(36).slice(2, 6);
     if (r.tasks.length) ch.push({id:cid(), run:pid, date:T, src:"app",
@@ -1158,7 +1160,8 @@ async function applyRules(byPlant, label){
                              : "Added right after your log (" + r.why.join("; ") + ")."});
     for (const m of moves) ch.push({id:cid(), run:pid, date:T, src:"app", text:m.why});
     for (const c of closes) ch.push({id:cid(), run:pid, date:T, src:"app", text:c.why}); }
-  if (!add.length && !mv.length && !cl.length) return 0;
+  if (tg.length) await moveTargets(tg);
+  if (!add.length && !mv.length && !cl.length) return tg.length;
   S.tasks = await mutate("tasks.json", list => { const L = (list || []).map(t => { const m = mv.find(x => x.id === t.id); const c = cl.find(x => x.id === t.id);
       if (c && t.status !== "done") return Object.assign({}, t, {status:"done", doneAt:c.at || new Date().toISOString(), auto: c.skipped ? "skipped" : "log"});
       return m && t.status !== "done" ? Object.assign({}, t, {due:m.due, moved:T, was: t.was || t.due, whyMoved: shortWhy(m.why)}) : t; });
@@ -1166,6 +1169,13 @@ async function applyRules(byPlant, label){
     return L.concat(add.filter(t => !ids.has(t.id) && !gens.has(t.run + "|" + t.gen))); }, label === "plan" ? "app: keep plans going" : "app: react to log");
   try { S.changes = (await mutate("changes.json", list => (list || []).concat(ch), "app: why things moved")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
   cache(); return add.length + mv.length + cl.length;
+}
+/* v65: done steps move the targets they reached (EC after a ramp feed, PPFD after a light step), with a changes entry */
+async function moveTargets(list){
+  const T = today(), ch = [];
+  for (const [p, g] of list) for (const k of Object.keys(g)){ const was = (p.targets || {})[k]; ch.push({id:"c-" + T.replace(/-/g, "") + "-t" + Math.random().toString(36).slice(2, 6), run:p.id, date:T, src:"app", text:(k === "ec" ? "EC" : k === "ppfd" ? "PPFD" : k) + " target " + (was ? was.join("–") + " → " : "") + g[k].join("–") + " after the " + (k === "ec" ? "feed" : "light") + " step."}); }
+  try { S.plants = await mutate("plants.json", L => (L || []).map(x => { const m = list.find(([p]) => p.id === x.id); return m ? Object.assign({}, x, {targets: Object.assign({}, x.targets, m[1])}) : x; }), "app: targets follow steps");
+    S.changes = (await mutate("changes.json", L => (L || []).concat(ch), "app: target")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
 }
 /* B3: one short reason line for a moved date ("was 5 Dec → now 6 Dec · topping was a day late") */
 function shortWhy(w){ if (!w) return ""; let t = String(w).replace(/^"[^"]*"\s*/, "").replace(/^Your AI:\s*/, "").split(/(?<=[.;])\s/)[0].replace(/[.;]$/, ""); return t.length > 90 ? t.slice(0, 88) + "…" : t; }
@@ -1201,6 +1211,20 @@ async function keepPlans(){
   }
   try { localStorage.setItem(REACTED_KEY, JSON.stringify(seen.slice(-50))); } catch(e){}
   try { const n = await applyRules(by, "plan"); if (n){ renderAll(); setSync("Plan updated · " + n + " change" + (n === 1 ? "" : "s")); } } catch(e){ S.planRan = null; }
+}
+/* v65: an edited log (a typo fixed: pH 5 → 5.9) gets the reactions again. Steps it made that it no longer calls for are
+   dropped (pinned ones stay), new ones are added, conditions are re-checked; the ack says what closed. */
+async function rerunEdited(p, ed, at){
+  const made = S.tasks.filter(t => t.run === p.id && t.status === "open" && t.from === ed.id);
+  const ctx = Object.assign(ruleCtx(p), {targets: targetsOf(p)}); ctx.tasks = S.tasks.filter(t => !made.includes(t));
+  const r = Rules.afterLog(p, ed, ctx), keep = new Set(r.tasks.map(t => t.gen));
+  const stale = made.filter(t => !Rules.pinned(t) && !keep.has(t.gen));
+  r.tasks = r.tasks.filter(t => !made.some(o => o.gen === t.gen));
+  r.close = (r.close || []).concat(stale.map(t => ({id: t.id, at, skipped: true, why: "\"" + t.title + "\" dropped: your corrected log no longer calls for it."})));
+  if (!r.tasks.length && !r.close.length && !(r.moves || []).length) return;
+  ctx.tasks = S.tasks; const line = Rules.ack(p, ed, ctx, r);
+  S.logs = sortLogs(await mutate("logs.json", L => (L || []).map(x => x.id !== ed.id ? x : Object.assign({}, x, {ack: x.step && x.ack ? x.ack.replace(/ · closed by your log: .*$/, "") + " · " + (line.match(/closed by your log: [^·]*/) || [""])[0].trim() : line})), "ack " + ed.id));
+  S.editAck = line; await applyRules([[p.id, r]], "log");
 }
 async function reactToLog(p, entry, pre){
   if (!window.Rules) return;
@@ -1257,6 +1281,7 @@ function renderTabs(){
 }
 /* ---------- specimen ---------- */
 function seedOf(p){ return [...(p.id || "x")].reduce((a, c) => a * 31 + c.charCodeAt(0) & 0xffff, 7) + 1; }
+function topCut(p){ const l = mine(S.logs).find(l => l.step && ["topping","manifold","fim"].includes(l.step.id) && !l.notStep); return l ? {at: l.at, date: l.date, name: l.step.name} : null; }
 function nodesEstimate(p, ref){ const sd = p.sprout ? daysBetween(p.sprout, ref) : 0; return Math.max(0, Math.floor((sd - 3) / 3.3)); }
 function specState(p){
   const ph = phaseOf(p), T = today();
@@ -1269,7 +1294,11 @@ function specState(p){
   if (ph === "cure" || ph === "done") return st;
   const ref = ph === "dry" ? (phaseStart(p, "dry") || T) : T, flip = flipOf(p);
   st.sproutDays = p.sprout ? daysBetween(p.sprout, ref) : 0;
-  const logged = mine(S.logs).filter(l => num(l.nodes) != null && l.date <= ref);
+  let logged = mine(S.logs).filter(l => num(l.nodes) != null && l.date <= ref);
+  // v65: after a topping/manifold/FIM the grower counts the new nodes on the tallest main: add them to the count at the cut
+  const cut = topCut(p);
+  if (cut){ const pre = logged.find(l => l.at < cut.at), base = pre ? num(pre.nodes) : nodesEstimate(p, cut.date);
+    logged = logged.map(l => l.at > cut.at ? Object.assign({}, l, {nodes: base + num(l.nodes)}) : l); }
   const fromLog = logged.length ? num(logged[0].nodes) + Math.floor(daysBetween(logged[0].date, ref) / 4) : null;
   if (flip && ref >= flip){
     st.flowerDays = daysBetween(flip, ref);
@@ -1299,17 +1328,18 @@ function drawSpecimen(p){
 S.photoOn = {}; S.styl = {};
 function latestPhoto(p){
   // v54: side shots only (log.view "top"/"close" or a photo marked in log.notSide are skipped); the newest one wins
-  const card = resultPic(p), ok = (x, ph) => !(card && x.photos.includes(card.path)) && !x.view && !(x.notSide || []).includes(ph);
   const c = photoCands(p); if (c.length) return c[0];
   return p && p.plate && !card ? {path: p.plate, at: phaseStart(p, "dry"), plate: true} : null;
 }
 function beforeFields(p){ return ((p.ui && p.ui.custom) || []).filter(c => c.before && fieldsFor(p).includes(c.key)); }
 function photoCands(p){
-  const card = resultPic(p), ok = (x, ph) => !(card && x.photos.includes(card.path)) && !x.view && !(x.notSide || []).includes(ph), out = [];
+  // v65: the type is set per photo (log.pview {path: "top"|"close"}); older logs: log.view for all of them, log.notSide
+  const card = resultPic(p), ok = (x, ph) => !(card && x.photos.includes(card.path)) && photoView(x, ph) === "side", out = [];
   for (const x of mine(S.logs)){ if (!x.photos || !x.photos.length) continue;
     for (let i = x.photos.length - 1; i >= 0; i--) if (ok(x, x.photos[i])) out.push({path: x.photos[i], at: x.at, log: x.id}); if (out.length >= 6) break; }
   return out;
 }
+function photoView(l, ph){ return (l.pview && l.pview[ph]) || ((l.notSide || []).includes(ph) ? "top" : l.view) || "side"; }
 /* the run's result picture (shown once, in the run card on Today): the harvest plate, else the newest "Result photo" log */
 function resultPic(p){
   if (!p || ["germ","grow","bloom"].includes(phaseOf(p))) return null;
@@ -1424,9 +1454,9 @@ function coreTiles(p){
    Logged values (pH, EC, water, height, weight, jar RH …) come from the logs; air, humidity and VPD from the
    sensor CSVs attached to logs (fetched once, merged, cached), falling back to the 24 h summaries. */
 const RANGES = [["1 d", 1], ["3 d", 3], ["7 d", 7], ["14 d", 14], ["30 d", 30], ["Run", 0]];
-const EVENT_MARK = {"Fed":"F", "Water change":"W", "Topped off":"T", "pH adjusted":"pH", "Light changed":"L", "Trained":"Tr", "Trimmed":"Tm", "Burped":"B", "Humidity pack in":"HP", "Sensor moved":"S"};
-const EVENTS_FOR = {ph:["Fed","Water change","Topped off","pH adjusted"], ec:["Fed","Water change","Topped off"], water:["Water change","Topped off"], height:["Trained","Trimmed","Light changed"],
-  air:["Light changed","Sensor moved"], rh:["Sensor moved","Humidity pack in"], vpd:["Light changed","Sensor moved"], jar_rh:["Burped","Humidity pack in"], weight:[], lost:[]};
+const EVENT_MARK = {"Fed":"F", "Water change":"W", "Topped off":"T", "pH adjusted":"pH", "Light changed":"L", "Trained":"Tr", "Trimmed":"Tm", "Burped":"B", "Humidity pack in":"HP", "Sensor moved":"S", "Climate changed":"C"};
+const EVENTS_FOR = {ph:["Fed","Water change","Topped off","pH adjusted"], ec:["Fed","Water change","Topped off"], water:["Water change","Topped off","Climate changed"], height:["Trained","Trimmed","Light changed"],
+  air:["Light changed","Sensor moved","Climate changed"], rh:["Sensor moved","Humidity pack in","Climate changed"], vpd:["Light changed","Sensor moved","Climate changed"], gauge:["Topped off","Water change"], jar_rh:["Burped","Humidity pack in"], weight:[], lost:[]};
 const textCache = new Map();
 function fetchText(path){ if (!textCache.has(path)) textCache.set(path, isLocal() ? lget(path).then(b => b instanceof Blob ? b.text() : null).catch(() => null) : api(path, null, "application/vnd.github.raw").then(r => r.ok ? r.text() : null).catch(() => null)); return textCache.get(path); }
 S.chartRange = (() => { try { return +(localStorage.getItem("ff-chart-range") ?? 7); } catch(e){ return 7; } })();
@@ -1453,6 +1483,10 @@ async function sensorPoints(p, from, kinds){
   return [...slot.values()].map(a => ({at:a.at, t:avg(a.ts), r:avg(a.rs)})).sort((a, b) => a.at - b.at);
 }
 async function chartData(p, key, from){
+  // v65: fields with a "before" reading (water gauge, pot weight …) chart both, so every top-off shows as a jump
+  if (!["ph","ec"].includes(key) && mine(S.logs).some(l => l.before && l.before[key] != null)){ const pts = [];
+    for (const l of mine(S.logs)){ const t = Date.parse(l.at); if (l.before && num(l.before[key]) != null) pts.push({t: t - 6e4, v: num(l.before[key])}); if (num(l[key]) != null) pts.push({t, v: num(l[key])}); }
+    return {pts: pts.sort((a, b) => a.t - b.t), dots: true, src: "log"}; }
   if (key === "jar_rh" && S.smeta){ const rows = await sensorPoints(p, from, ["jar"]); const pts = rows.map(x => ({t:+x.at, v:x.r})).filter(x => x.v != null);
     const logged = mine(S.logs).map(l => ({t:Date.parse(l.at), v:num(l.jar_rh)})).filter(x => x.v != null).reverse();
     if (pts.length) return {pts: pts.concat(logged.filter(x => x.t < pts[0].t)).sort((a, b) => a.t - b.t), dots:false, src:"sensor"}; }
@@ -1700,9 +1734,10 @@ function renderToday(){
     grid.append(tile(labelFor(p,k,true), l ? fmtv(k, l.v) : "–", statusOf(k, l && l.v), {soak:0.22, warm, frost, key:k}));
   });
   if (ph !== "done") env.tiles.forEach(t => grid.append(tile(t[0], t[1], t[2], {soak:0.55, key:t[3]})));
-  const extra = (ct ? [] : fields.filter(k => !core.slice(0,3).includes(k))).map(k => { const l = latest(k); return l ? labelFor(p,k,true) + " " + fmtv(k, l.v) : null; }).filter(Boolean);
+  // v65: the other logged values under the tiles open their chart too (the water gauge, height, nodes, custom fields)
+  const extra = (ct ? [] : fields.filter(k => !core.slice(0,3).includes(k))).map(k => { const l = latest(k); return l ? h("button",{type:"button", class:"lnk", onclick:() => openChart(k, labelFor(p,k,true))}, labelFor(p,k,true) + " " + fmtv(k, l.v)) : null; }).filter(Boolean);
   if (env.more) extra.push(env.more);
-  $("#t-more").textContent = extra.join(" · ");
+  $("#t-more").replaceChildren(...extra.flatMap((x, i) => i ? [" · ", x] : [x]));
   $("#t-envage").textContent = (newest ? "entered " + hm(newest) : "no entries yet") + (env.age ? " · " + env.age : "");
 
   const next = openTasks().filter(t => !t.due || t.due > T).sort(sortTasks).slice(0,4);
@@ -1846,7 +1881,21 @@ function taskRow(t){
     open ? h("span",{class:"d"}, detailOf(t, sel()), t.trigger ? (t.detail ? " · " : "") + "Trigger: " + t.trigger : "") : null,
     open && howtoFor(t) ? howtoToggle("t-" + t.id, howtoFor(t), renderToday) : null,
     open && howtoFor(t) && S.openHow.has("t-" + t.id) ? howtoCard(howtoFor(t)) : null,
+    open ? dueEditor(t) : null,
     ask ? h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start;margin-top:4px", onclick:() => openCheckin(t)}, "Copy check-in & open chat") : null));
+}
+/* v65: move a step to another day yourself. It gets a pin: the app's rules never pull it back or twin it. */
+function dueEditor(t){
+  const inp = h("input",{type:"date", value: t.due || "", min: today(), "aria-label":"New day for " + t.title});
+  return h("div",{class:"daynote", style:"margin-top:6px"}, h("span",{class:"sub"}, "Move to"), inp,
+    h("button",{type:"button", class:"btn ghost sm", onclick:() => { if (inp.value && inp.value !== t.due) setDue(t, inp.value); }}, "Move"));
+}
+async function setDue(t, d){
+  const T = today(), was = t.due;
+  try { S.tasks = await mutate("tasks.json", L => (L || []).map(x => x.id !== t.id ? x : Object.assign({}, x, {due: d, pin: {by: "you", at: T}, moved: T, was: x.was || x.due || null, whyMoved: "moved by you"})), "move: " + t.title);
+    S.changes = (await mutate("changes.json", L => (L || []).concat({id:"c-" + T.replace(/-/g, "") + "-u" + Math.random().toString(36).slice(2, 6), run:t.run, date:T, src:"you", text:"\"" + t.title + "\" moved by you" + (was ? " from " + was.slice(5) : "") + " to " + d.slice(5) + ". The app keeps this date."}), "you: moved")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    cache(); renderAll(); setSync("Moved to " + short(d) + " · the app keeps this date"); }
+  catch(e){ setSync("Couldn't save · tap to retry", true); }
 }
 /* check-in: copy a short summary of the plant to the clipboard, then open the plant's Claude chat (link set in the plant form) */
 function checkinText(t){
@@ -1876,11 +1925,9 @@ async function toggleTask(t, on){
   t.status = on ? "done" : "open"; t.doneAt = on ? new Date().toISOString() : null; renderAll();
   try {
     S.tasks = await mutate("tasks.json", list => (list||[]).map(x => x.id === t.id ? Object.assign({}, x, {status:t.status, doneAt:t.doneAt}) : x), (on ? "done: " : "reopen: ") + t.title);
-    if (on && t.aim && t.aim.length === 2){                 // a ramp feed step moves the EC target with it
-      const T = today(), was = ((S.plants.find(x => x.id === t.run) || {}).targets || {}).ec;
-      S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === t.run ? Object.assign({}, x, {targets: Object.assign({}, x.targets, {ec: t.aim})}) : x), "target EC");
-      try { S.changes = (await mutate("changes.json", list => (list || []).concat({id:"c-" + T.replace(/-/g, "") + "-t" + Math.random().toString(36).slice(2, 6), run:t.run, date:T, src:"app", text:"EC target " + (was ? was.join("–") + " → " : "") + t.aim.join("–") + " after the feed step."}), "app: target")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
-    }
+    // a ramp feed step moves the EC target with it, a light step the PPFD target (v65)
+    const pl = S.plants.find(x => x.id === t.run), g = on && pl && window.Rules && Rules.targetFor ? Rules.targetFor(t, pl) : null;
+    if (g) await moveTargets([[pl, g]]);
     cache(); renderAll();
   } catch(e){ Object.assign(t, prev); renderAll(); setSync("Couldn't save · tap to retry", true); }
 }
@@ -2045,7 +2092,7 @@ function learnPanel(p){
     mine(S.logs).slice().reverse().forEach(l => { if (l.top_l != null && last) pts.push(short(l.date) + ": +" + l.top_l + " L after " + ((new Date(l.at) - new Date(last.at)) / 864e5).toFixed(1) + " days"); if (l.top_l != null || (l.actions || []).includes("Water change")) last = l; });
     const wk = Math.round(d.perDay * 7 * 10) / 10, ex = Feed.expectTop(S.logs, p, pa, ph, now);
     items.push(bar("Drinking", "about " + d.perDay + " L a day" + (d.n < 3 ? " (early guess, " + d.n + " top-off" + (d.n > 1 ? "s" : "") + ")" : ""),
-      ["From the litres you top off and the time between top-offs (" + d.n + " so far" + (d.phaseOnly ? ", this stage" : "") + "). It assumes you fill back to the same mark each time.",
+      ["From the litres you top off and the time between top-offs (" + d.n + " so far" + (d.phaseOnly ? ", this stage" : "") + "). It assumes you fill back to the same mark each time." + (d.gauge ? " The newest point comes from your water gauge since the last fill." : ""),
        "At this rate: ~" + wk + " L of water a week." + (ex && ex.l > 0 ? " Since the last fill: about " + ex.l + " L gone." : ""),
        "It grows with the plant: bigger leaves and warmer, drier air mean more drinking. A sudden drop can be an early sign of root trouble or a cooler spell; a jump, heat or a leak.",
        ...(pts.length ? [h("ul",{class:"notes"}, pts.slice(-6).map(x => h("li",null,x)))] : [])])); }
@@ -2313,24 +2360,38 @@ function renderLogForm(){
   const ph = phaseOf(p), fl = fieldsFor(p).slice();
   if ((ph === "grow" || ph === "bloom") && S.actions.has("Light changed")) fl.push("lamp");
   $("#l-hint").textContent = ph === "germ" ? "Tap the steps you did. A photo is plenty." : ph === "dry" ? "Weigh the same sample each time. Upload the drying sensor's CSV." : ph === "cure" ? "Jar RH from the hygrometer inside the jar." : ph === "done" ? "This run is closed. You can still add notes and photos." : "Fill what you measured, skip the rest. Grey numbers are your last values.";
+  const cut = fl.includes("nodes") ? topCut(p) : null;
   for (const k of fl){
-    const l = latest(k), ph0 = k === "lamp" && !l && p.lamp != null ? {v: p.lamp} : l;
-    box.append(h("label",{class:"f"}, labelFor(p,k), h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph0 ? String(ph0.v) : "–", value: keep[k] || null})));
+    const l = k === "nodes" && cut ? latestSince("nodes", cut.date) : latest(k), ph0 = k === "lamp" && !l && p.lamp != null ? {v: p.lamp} : l;
+    box.append(h("label",{class:"f"}, k === "nodes" && cut ? "New nodes since the " + cut.name.toLowerCase() : labelFor(p,k), h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph0 ? String(ph0.v) : "–", value: keep[k] || null})));
   }
   const chips = $("#chips"); chips.replaceChildren();
   for (const a of actionsFor(p)){
     chips.append(h("button",{type:"button", class:"chip", "aria-pressed": S.actions.has(a) ? "true" : "false", onclick:e => {
       const on = !S.actions.has(a); on ? S.actions.add(a) : S.actions.delete(a);
       e.currentTarget.setAttribute("aria-pressed", on ? "true" : "false");
-      if (a === "Light changed" || a === "Sensor moved") renderLogForm(); else renderFeedBox(p);
-    }}, a));
+      if (a === "Light changed" || a === "Sensor moved") renderLogForm(); else if (a === "Climate changed") renderClimateBox(p); else renderFeedBox(p);
+    }}, CHIP_LABEL[a] || a));
   }
   // a sensor file fits any phase: outdoor plants still dry and cure indoors, and jars get sensors too
   $("#l-sensordrop").hidden = false;   // A3: generic "Other data" for everyone (sensor CSV, notes, text…)
-  renderMoveBox(p); renderFeedBox(p); renderViewBox(p);
+  renderMoveBox(p); renderFeedBox(p); renderPhotoTypes(); renderClimateBox(p);
   if (!S.edit) $("#l-title").textContent = p.name;
 }
 
+/* v65: chip labels that can't be mixed up (the saved action keeps its old name), the cutting steps that get a
+   "Did you cut the plant?" before their follow-ups, and what a "Climate changed" chip can mean */
+const CHIP_LABEL = {"Topped off": "Water: topped off", "Reservoir refilled": "Water: reservoir refilled"};
+const CUTS = ["topping", "fim", "manifold", "supercrop"];
+const CLIMATE = [["fan","Fan / exhaust"],["light","Light dimmed / hours"],["humidifier","Humidifier"],["tray","Water tray / basin"],["heater","Heater / cooler"],["door","Door / vents"]];
+function renderClimateBox(p){
+  const old = $("#l-climate"); if (old) old.remove();
+  if (!S.actions.has("Climate changed")) return;
+  const box = h("fieldset",{id:"l-climate", class:"panel fr", "data-soak":"0.1"}, h("legend",null,"What changed?"),
+    h("div",{class:"chips"}, CLIMATE.map(([k, l]) => h("button",{type:"button", class:"chip", "aria-pressed": S.climate.has(k) ? "true" : "false", onclick:() => { S.climate.has(k) ? S.climate.delete(k) : S.climate.add(k); renderClimateBox(p); }}, l))),
+    h("p",{class:"sub", style:"margin:0"}, "Marked as C on the air, RH, VPD and water charts, so you can see what each change did. Settings go in the note (e.g. fan 40 %)."));
+  $("#chips").closest("fieldset").after(box); decorateSoon();
+}
 /* v54: what went in. Water change / Fed / Topped off open a small box: litres now, ml per product, EC before (optional),
    litres topped off. Saved as log.feed {vol, ml, ecBefore} and log.top_l; feed.js learns the dose and the drinking from them. */
 function feedProducts(p){
@@ -2381,14 +2442,21 @@ function readFeedBox(){
   delete v.phUp; delete v.phDown; delete v.phBefore;
   return out;
 }
-/* v54: photos are Side (default), Top or Close-up; only side shots become the "real one" behind the drawing */
-function renderViewBox(p){
-  const old = $("#l-view"); if (old) old.remove();
-  if (!["germ","grow","bloom"].includes(phaseOf(p))) return;
-  S.view = S.view || "side";
-  const box = h("div",{id:"l-view", class:"chips", role:"group", "aria-label":"The photos show"}, h("span",{class:"sub", style:"align-self:center"}, "Photos:"),
-    ...[["side","Side"],["top","Top-down"],["close","Close-up"]].map(([k, l]) => h("button",{type:"button", class:"chip", "aria-pressed": S.view === k ? "true" : "false", onclick:() => { S.view = k; renderViewBox(p); }}, l)));
-  $(".drops").after(box);
+/* v65: each photo is Side (default), Top-down or Close-up, picked per photo under the drop zone (new photos, and the
+   photos of a log being edited). Only side shots become the real plant behind the drawing; top-down ones feed the flip check. */
+const PVIEWS = [["side","Side"],["top","Top-down"],["close","Close-up"]];
+S.newView = []; S.pview = {}; S.climate = new Set();
+function renderPhotoTypes(){
+  const old = $("#l-view"); if (old) old.remove(); const p = sel();
+  if (!p || !["germ","grow","bloom"].includes(phaseOf(p))) return;
+  const files = [...(($("#f-photo") || {}).files || [])], had = S.edit ? (S.edit.photos || []) : [];
+  if (!files.length && !had.length) return;
+  const box = h("div",{id:"l-view", class:"panel fr ptypes", "data-soak":"0.1", role:"group", "aria-label":"What each photo shows"}, h("p",{class:"sub", style:"margin:0"}, "What does each photo show? Side shots become the real plant behind the drawing."));
+  const row = (img, cur, set, n) => h("div",{class:"prow"}, img, h("div",{class:"chips", role:"group", "aria-label":"Photo " + n}, PVIEWS.map(([k, l]) => h("button",{type:"button", class:"chip", "aria-pressed": cur === k ? "true" : "false", onclick:() => { set(k); renderPhotoTypes(); }}, l))));
+  files.forEach((f, i) => { const img = h("img",{alt:"", src: URL.createObjectURL(f)}); box.append(row(img, S.newView[i] || "side", v => { S.newView[i] = v; }, i + 1)); });
+  had.forEach((path, i) => { const img = h("img",{alt:""}); mediaUrl(path).then(u => { if (u) img.src = u; }).catch(() => {});
+    box.append(row(img, S.pview[path] || photoView(S.edit, path), v => { S.pview[path] = v; }, files.length + i + 1)); });
+  $(".drops").after(box); decorateSoon();
 }
 
 /* "Sensor moved": pick the sensor(s) by the number on the case, then where they are now. Saved with the log as
@@ -2421,11 +2489,11 @@ async function saveMoves(p, at){
   S.move = {ids:new Set(), where:null}; bridgeLive(); return moved;
 }
 const countLabel = (n, none) => n ? n + " selected" : none;
-$("#f-photo").addEventListener("change", e => { $("#f-photo-n").textContent = countLabel(e.target.files.length, "camera or gallery"); });
+$("#f-photo").addEventListener("change", e => { $("#f-photo-n").textContent = countLabel(e.target.files.length, "camera or gallery"); S.newView = []; renderPhotoTypes(); });
 $("#f-file").addEventListener("change", e => { $("#f-file-n").textContent = countLabel(e.target.files.length, "file"); });
 function lnow(){ const d = new Date(); $("#l-now").textContent = d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}) + ", " + hm(d.toISOString()); }
 function startEdit(l){
-  S.edit = l; S.armDel = null; S.actions = new Set(l.actions || []);
+  S.edit = l; S.armDel = null; S.actions = new Set(l.actions || []); S.pview = {}; S.climate = new Set(l.climate || []);
   location.hash = "#log"; renderLogForm();
   document.querySelectorAll("#l-fields input").forEach(i => { const v = num(l[i.dataset.k]); i.value = v != null ? String(v) : ""; });
   $("#f-note").value = l.note || "";
@@ -2433,7 +2501,7 @@ function startEdit(l){
   $("#f-save").textContent = "Save changes"; $("#f-cancel").hidden = false;
 }
 function endEdit(){
-  S.edit = null; $("#logform").reset(); S.actions.clear();
+  S.edit = null; S.pview = {}; S.newView = []; renderPhotoTypes(); $("#logform").reset(); S.actions.clear();
   document.querySelectorAll("#l-fields input").forEach(i => i.value = "");
   document.querySelectorAll("#chips .chip").forEach(c => c.setAttribute("aria-pressed","false"));
   const p = sel(); $("#l-title").textContent = p ? p.name : "Quick log"; lnow();
@@ -2465,6 +2533,15 @@ $("#logform").addEventListener("submit", async e => {
   const actions = [...S.actions], note = $("#f-note").value.trim();
   const photos = [...$("#f-photo").files], files = [...$("#f-file").files];
   if (!S.edit && !any && !actions.length && !note && !photos.length && !files.length){ st.textContent = "Nothing to save yet. Enter a value, tap an action, or add a file."; return; }
+  /* v65: a note that reads like a cut (topping, FIM, manifold, supercrop) is confirmed before the follow-ups start, unless a
+     planned step of that kind is due (then the log closes it) */
+  if (!S.edit && window.Steps && S.cutAsk !== note){ const hit = Steps.detect({note, actions, date: today()}, openTasks());
+    if (hit && CUTS.includes(hit.step.id) && !hit.task){ S.cutAsk = note; S.notCut = false;
+      st.replaceChildren(h("span",{style:"display:block;margin-bottom:6px"}, "Did you cut the plant (" + hit.step.name.toLowerCase() + ")? Then the app plans the follow-up check and a rest."),
+        h("span",{style:"display:flex;gap:8px;flex-wrap:wrap"},
+          h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.notCut = false; $("#logform").requestSubmit(); }}, "Yes, I cut it"),
+          h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.notCut = true; $("#logform").requestSubmit(); }}, "No, nothing was cut")));
+      st.scrollIntoView({block: "center"}); return; } }
   btn.disabled = true; st.textContent = (photos.length || files.length) ? "Uploading…" : "Saving…";
   try {
     let sensor = null;
@@ -2486,20 +2563,27 @@ $("#logform").addEventListener("submit", async e => {
         if (x.id !== id) return x;
         const y = Object.assign({}, x, {actions, note, edited:at, photos:[...(x.photos||[]), ...newPhotos], files:[...(x.files||[]), ...newFiles]});
         if (sensor) y.sensor = sensor;
+        if (actions.includes("Climate changed") && S.climate.size) y.climate = [...S.climate]; else delete y.climate;
         for (const k of shown){ if (k in vals) y[k] = vals[k]; else delete y[k]; }
+        if (S.pview && Object.keys(S.pview).length){ y.pview = Object.assign({}, x.pview); for (const [k, v] of Object.entries(S.pview)){ if (v === "side") delete y.pview[k]; else y.pview[k] = v; } }
         return y;
       }), "edit log " + id));
+      // v65: a corrected value re-runs the reactions; steps it no longer calls for are dropped ("closed by your log")
+      const ed = S.logs.find(x => x.id === id); S.editAck = null;
+      if (ed && window.Rules && ["grow","bloom","dry","cure"].includes(phaseOf(p))) try { await rerunEdited(p, ed, at); } catch(e){}
     } else {
       const fb = readFeedBox();
       const entry = Object.assign({id:"l-" + Date.now(), run:p.id, at, date:today(), source:"app", actions, note, photos:newPhotos, files:newFiles}, vals, fb);
-      if (newPhotos.length && S.view && S.view !== "side") entry.view = S.view;
+      if (newPhotos.length){ const pv = {}; newPhotos.forEach((path, i) => { const v = (S.newView || [])[i]; if (v && v !== "side") pv[path] = v; }); if (Object.keys(pv).length) entry.pview = pv; }
+      if (S.climate.size && actions.includes("Climate changed")) entry.climate = [...S.climate];
+      if (S.notCut) entry.notStep = true;
       const dr = window.Feed ? (Feed.odd(S.logs, p, entry, d => phaseOn(p, d)) || Feed.oddWater(S.logs, p, entry, d => phaseOn(p, d), phaseOf(p))) : null;
       if (sensor) entry.sensor = sensor;
       if (moved.length) entry.moved = moved;
       if (ljar && ljar.rh != null && ["cure","done"].includes(phaseOf(p)) && entry.jar_rh == null) entry.jar_rh = ljar.rh;
       // tier 0: the app reacts and says so, quietly (the line is stored with the log)
       let r = {tasks:[], moves:[], why:[]};
-      const hit = window.Steps ? Steps.detect(entry, openTasks()) : null;
+      const hit = window.Steps && !entry.notStep ? Steps.detect(entry, openTasks()) : null;
       // v63: a stressful step starts a rest (only ever longer); the rules below already see it
       const nr = hit && Steps.rest && window.Rules ? Rules.mergeRest(p, Steps.rest(hit.step, entry, p, today()), today()) : null;
       if (nr){ p = Object.assign({}, p, {rest: nr}); try { S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {rest: nr}) : x), "rest until " + nr.until);
@@ -2516,13 +2600,13 @@ $("#logform").addEventListener("submit", async e => {
         if (Steps.question(entry.note)){ entry.asks = true; entry.ack = (entry.ack || "Noted") + " · question noted: ask your AI on this log"; } }
       if (dr) entry.ack = (entry.ack || "Noted") + " · " + dr;
       S.logs = sortLogs(await mutate("logs.json", list => [...(list||[]), entry], "log " + entry.date));
-      S.extraProducts = []; S.view = "side";
+      S.extraProducts = []; S.newView = []; S.climate = new Set(); S.notCut = false; S.cutAsk = null;
       S.lastAck = {id: entry.id, text: entry.ack};
       reactToLog(p, entry, r);
     }
     cache(); endEdit(); renderAll();
-    st.textContent = !wasEdit && S.lastAck && S.lastAck.text ? S.lastAck.text : sensor && !sensor.src ? "Saved. Sensor data up to " + fmtTime(sensor.at) + "." : "Saved.";
-    setTimeout(() => { st.textContent = ""; if (wasEdit) S.planSeg = "book"; location.hash = wasEdit ? "#plan" : "#today"; }, wasEdit ? 800 : 1800);
+    st.textContent = wasEdit && S.editAck ? S.editAck : !wasEdit && S.lastAck && S.lastAck.text ? S.lastAck.text : sensor && !sensor.src ? "Saved. Sensor data up to " + fmtTime(sensor.at) + "." : "Saved.";
+    setTimeout(() => { st.textContent = ""; if (wasEdit) S.planSeg = "book"; location.hash = wasEdit ? "#plan" : "#today"; }, wasEdit ? (S.editAck ? 1800 : 800) : 1800);
   } catch(err){
     st.textContent = err.code === "auth" ? "The access key was rejected. Open Settings and paste a new one."
       : err.code === "too_large" ? "A file is too big. Pick a smaller one and save again."
@@ -2705,7 +2789,7 @@ async function addNoteField(p, c, st){
     ui.fields = {add: [...new Set((fl.add || []).concat(c.key))], hide: (fl.hide || []).filter(k => k !== c.key)}; return Object.assign({}, x, {ui}); }), "field " + c.key);
   registerCustom(); let n = 0;
   S.logs = await mutate("logs.json", list => (list || []).map(l => { if (l.run !== p.id || !l.note) return l; const v = Feed.parseNote(l.note, c.key); if (!v) return l;
-    const y = Object.assign({}, l); if (v.after != null && y[c.key] == null) y[c.key] = v.after; if (v.before != null) y.before = Object.assign({}, y.before, {[c.key]: v.before}); n++; return y; }), "field " + c.key + " from notes");
+    const y = Object.assign({}, l); if (v.after != null && y[c.key] == null) y[c.key] = v.after; if (v.before != null) y.before = Object.assign({}, y.before, {[c.key]: v.before}); n++; return y; }), "field " + c.key + " from notes"); S.logs = sortLogs(S.logs);   // v65: keep newest-first (last values were wrong until a reload)
   try { S.changes = (await mutate("changes.json", list => (list || []).concat({id: "c-" + today().replace(/-/g, "") + "-f" + Math.random().toString(36).slice(2, 6), run: p.id, date: today(), src: "you", text: "New field \"" + c.label + "\" (from your notes; " + n + " filled in)."}), "field")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
   cache(); renderAll();
 }
@@ -2924,7 +3008,7 @@ async function aiApply(p){
   try {
     if (its.some(x => x.type.startsWith("task-"))) S.tasks = await mutate("tasks.json", list => {
       list = list || [];
-      for (const x of of("task-add")) list.push(Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), run: p.id, title: x.data.title, detail: x.data.detail || "", trigger: "From your AI: " + x.why, due: x.data.due, status: "open", src: "ai", pin: {by: "ai", at: T}}, x.data.big ? {size: "big"} : {}, x.data.howto ? {howto: x.data.howto} : {}));
+      for (const x of of("task-add")) list.push(Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), run: p.id, title: x.data.title, detail: x.data.detail || "", trigger: "From your AI: " + x.why, due: x.data.due, status: "open", src: "ai", pin: {by: "ai", at: T}}, x.data.big ? {size: "big"} : {}, x.data.howto ? {howto: x.data.howto} : {}, x.data.when ? {when: x.data.when} : {}, x.data.until ? {until: x.data.until} : {}));
       for (const x of its) if (["task-move","task-done","task-drop"].includes(x.type)){ const t = list.find(y => y.id === x.data.id); if (!t) continue;
         if (x.type === "task-move"){ t.was = t.was || t.due; t.due = x.data.due; t.moved = T; t.pin = {by: "ai", at: T}; t.whyMoved = shortWhy(x.why); } else { t.status = "done"; t.doneAt = now; t.auto = "ai"; if (x.type === "task-drop") t.dropped = true; } }
       return list; }, "ai: check-in steps");
