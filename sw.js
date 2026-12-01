@@ -1,5 +1,5 @@
 // App shell cache: network first, cache as fallback. Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v65";
+const CACHE = "flowerphile-v65b";
 const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=65", "./bgart.js?v=65","./stylize.js?v=65","./rules.js?v=65","./feed.js?v=65","./chart.js?v=65","./bridge.js?v=65","./howto.js?v=65","./quiz.js?v=65","./branches.js?v=65","./ai.js?v=65","./steps.js?v=65", "./app.js?v=65", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

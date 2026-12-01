@@ -1329,6 +1329,7 @@ S.photoOn = {}; S.styl = {};
 function latestPhoto(p){
   // v54: side shots only (log.view "top"/"close" or a photo marked in log.notSide are skipped); the newest one wins
   const c = photoCands(p); if (c.length) return c[0];
+  const card = resultPic(p);
   return p && p.plate && !card ? {path: p.plate, at: phaseStart(p, "dry"), plate: true} : null;
 }
 function beforeFields(p){ return ((p.ui && p.ui.custom) || []).filter(c => c.before && fieldsFor(p).includes(c.key)); }
