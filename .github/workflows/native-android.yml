@@ -1,0 +1,33 @@
+# S1: developer APK of the Capacitor shell (incl. the on-device AI test screen).
+# Result: a GitHub pre-release "android-dev" with flowerphile-dev.apk, downloadable straight on the phone.
+name: Native Android (dev APK)
+on:
+  push:
+    branches: [store-s1]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: native-android, cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Web files + native sync (dev build)
+        working-directory: native
+        run: npm ci --no-audit --no-fund && FF_DEV=1 sh make-www.sh && npx cap sync android
+      - name: Build debug APK
+        working-directory: native/android
+        run: ./gradlew assembleDebug --no-daemon -q
+      - name: Publish as pre-release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp native/android/app/build/outputs/apk/debug/app-debug.apk flowerphile-dev.apk
+          gh release delete android-dev -y --cleanup-tag || true
+          gh release create android-dev flowerphile-dev.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Flowerphile dev APK (S1)" --notes "Developer build with the on-device AI test (button 'AI test', bottom left). Build ${{ github.run_number }}."

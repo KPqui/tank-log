@@ -1,0 +1,7 @@
+{
+  "appId": "app.flowerphile",
+  "appName": "Flowerphile",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
