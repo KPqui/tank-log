@@ -132,6 +132,15 @@
     for (let i = 1; i < sizes.length; i++) if (sizes[i] > sizes[big] * 0.04) keep[i] = 1;
     // stem pieces broken by glare: keep corridor fragments too
     for (let i = 0; i < N; i++) if (m[i] && !keep[lab[i]]){ const x = i % w, y = (i / w) | 0; if (Math.abs(x - cx) <= half && y > sy1 - 2 && y <= yEnd) keep[lab[i]] = 1; }
+    // v64: only the main cluster: drop kept pieces whose box lies outside the biggest piece's box grown by 15 %
+    //      (a green cable or a leaf on the floor made the box huge, so a good cut-out was judged "sparse")
+    { const bx = new Int32Array(sizes.length * 4).fill(-1);
+      for (let i = 0; i < N; i++){ const L = lab[i]; if (!m[i] || !keep[L]) continue; const x = i % w, y = (i / w) | 0, o = L * 4;
+        if (bx[o] < 0){ bx[o] = x; bx[o + 1] = y; bx[o + 2] = x; bx[o + 3] = y; } else { if (x < bx[o]) bx[o] = x; if (y < bx[o + 1]) bx[o + 1] = y; if (x > bx[o + 2]) bx[o + 2] = x; if (y > bx[o + 3]) bx[o + 3] = y; } }
+      const o = big * 4, gx = (bx[o + 2] - bx[o]) * 0.15, gy = (bx[o + 3] - bx[o + 1]) * 0.15, stemY = yEnd;
+      for (let L = 1; L < sizes.length; L++){ if (!keep[L] || L === big) continue; const q = L * 4;
+        const inside = bx[q + 2] >= bx[o] - gx && bx[q] <= bx[o + 2] + gx && bx[q + 3] >= bx[o + 1] - gy && bx[q + 1] <= Math.max(bx[o + 3] + gy, Math.abs((bx[q] + bx[q + 2]) / 2 - cx) <= half * 2 ? stemY : 0);
+        if (!inside) keep[L] = 0; } }
     let x0 = w, y0 = h, x1 = 0, y1 = 0;
     for (let i = 0; i < N; i++){ m[i] = keep[lab[i]]; if (m[i]){ const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
     // only the main cluster: drop kept pieces far from the biggest one's box
@@ -148,7 +157,7 @@
     const boxA = Math.max(1, (x1 - x0 + 1) * (y1 - y0 + 1)), edges = (x0 <= 1) + (y0 <= 1) + (x1 >= w - 2) + (y1 >= h - 2);
     let perim = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ const i = y * w + x; if (m[i] && (!m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w])) perim++; }
     const rag = perim / Math.sqrt(area);                     // ~3.5 for a disc; leafy plants 15–40; noise far above
-    const messy = opts.mode === "vignette" || (opts.mode !== "cut" && (area > N * 0.5 || area / boxA < 0.16 || kept > 8 || edges >= 2 || rag > 60));
+    const messy = opts.mode === "vignette" || (opts.mode !== "cut" && (area > N * 0.5 || area / boxA < 0.16 || kept > 8 || edges >= 3 || (edges === 2 && area > N * 0.3) || rag > 60));
 
     // 2. tone: grey levels of the plant pulled to a fixed mean/contrast
     const gray = new Float32Array(N); let sum = 0, sum2 = 0, n = 0;

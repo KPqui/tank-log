@@ -738,7 +738,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v62";
+const APP_V = "v64";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -899,6 +899,26 @@ function feelOf(e){
   const down = (w.match(/relax|sedat|couch|body|calm|heavy|sleep|insomnia|warming/g) || []).length;
   return 0.5 + 0.5 * Math.tanh((up - down) / 2);
 }
+/* v64: the four character bars of the strain sheets (Calm–Energetic, Body–Head, Fruity–Gassy, Gentle–Potent) for every
+   library entry: from the sheet's spectra where there is one, else estimated from effects, taste/terpenes and THC
+   (estimates get a hollow dot). Used as sortable columns in the overview and in Compare. */
+const SPEC4 = [{l:"Calm", r:"Energetic", i:"moon", s:"Energy"}, {l:"Body", r:"Head", i:"body", s:"Head"}, {l:"Fruity", r:"Gassy", i:"drop", s:"Gas"}, {l:"Gentle", r:"Potent", i:"spark", s:"Potent"}];
+function specOf(e){
+  const sp = (e.sh && e.sh.spectra) || [], words = s => (s || []).join(" ").toLowerCase(), eff = words(e.effects), tt = words(e.taste) + " " + words(e.terps);
+  const lean = (a, b) => { const x = a.length, y = b.length; return x + y ? 0.5 + 0.5 * Math.tanh((y - x) / 2) : null; };
+  const m = (t, re) => t.match(re) || [];
+  const est = [
+    lean(m(eff, /relax|sedat|couch|calm|heavy|sleep|insomnia|stone/g), m(eff, /energ|uplift|creativ|giggl|function|happy|focus|active|euphor/g)),
+    lean(m(eff, /body|couch|physical|heavy|pain|limbs|melt/g), m(eff, /cerebral|head|creativ|focus|clear|psyched|trippy|euphor/g)),
+    lean(m(tt, /fruit|berry|berries|citrus|lemon|lime|orange|grape|tropical|mango|sweet|candy|limonene|cherry|melon|peach|blueberr/g), m(tt, /gas|diesel|fuel|kush|earth|pine|skunk|pepper|spice|cheese|hash|wood|caryophyllene|chem/g)),
+    e.thcMax ? Math.max(0, Math.min(1, (e.thcMax - 12) / 16)) : null];
+  return SPEC4.map((d, k) => { const x = sp.find(v => v.l === d.l); return x ? {l:d.l, r:d.r, i:d.i, v:x.v} : est[k] == null ? null : {l:d.l, r:d.r, i:d.i, v:est[k], est:true}; });
+}
+function specMini(v){
+  if (!v) return h("span",{class:"muted"},"–");
+  return h("span",{class:"mini m4", role:"img", "aria-label": v.l + " to " + v.r + ": " + Math.round(v.v * 10) + " of 10" + (v.est ? ", estimated" : "")}, h("span",{class:"dot" + (v.est ? " est" : ""), style:"left:calc(" + Math.round(v.v * 100) + "% - 4px)"}));
+}
+const specIcon = (i, sz) => raw('<svg aria-hidden="true" viewBox="0 0 24 24" width="' + (sz || 18) + '" height="' + (sz || 18) + '" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + (SPEC_ICONS[i] || "") + '</svg>');
 function feelBar(v){
   if (v == null) return h("span",{class:"muted"},"–");
   return h("span",{class:"mini", role:"img", "aria-label": v < 0.4 ? "calming" : v > 0.6 ? "lifting" : "balanced"}, h("span",{class:"dot", style:"left:calc(" + Math.round(v * 100) + "% - 4px)"}));
@@ -911,8 +931,10 @@ function renderLibList(){
   if (S.libCompare && S.libPick && S.libPick.size >= 2){ renderCompare(list); return; }
   let L = libFiltered();
   if (!F.like){
-    const key = {flower: e => e.flower || 999, thc: e => -(e.thcMax || 0), feel: e => feelOf(e) == null ? 9 : feelOf(e), seeds: e => -(e.seeds || 0)}[F.sort];
-    if (key){ L = L.slice().sort((a, b) => key(a) - key(b)); if (F.dir < 0) L.reverse(); }
+    const sk = k => e => { const v = specOf(e)[k]; return v == null ? 9 : v.v; };
+    const key = {flower: e => e.flower || 999, thc: e => -(e.thcMax || 0), feel: sk(0), s0: sk(0), s1: sk(1), s2: sk(2), s3: sk(3), seeds: e => -(e.seeds || 0)}[F.sort];
+    if (key){ L = L.slice().sort((a, b) => key(a) - key(b)); if (F.dir < 0) L.reverse();
+      if (/^s\d$/.test(F.sort)) L = L.filter(e => key(e) !== 9).concat(L.filter(e => key(e) === 9)); }   // unknown bars last either way
     else if (F.dir < 0) L = L.slice().reverse();
   }
   if (F.scope === "all" && !L.length){
@@ -930,7 +952,11 @@ function renderLibList(){
     if (picking) list.append(h("p",{class:"sub", style:"margin:0"}, "Tap up to 3 strains to compare."));
     else list.append(h("p",{class:"sub", style:"margin:0"}, L.length + (L.length === 1 ? " strain" : " strains") + (F.like ? " · most similar first" : "")));
     const th = (k, label, cls) => h("th",{class:cls || "", scope:"col"}, k ? h("button",{type:"button", class:"sortb" + (F.sort === k && !F.like ? " on" : ""), onclick:() => { if (F.sort === k){ F.dir = -(F.dir || 1); } else { F.sort = k; F.dir = 1; } F.like = null; renderLibList(); }}, label, F.sort === k && !F.like ? (F.dir < 0 ? " ↑" : " ↓") : "") : label);
-    const tbl = h("table",{class:"lib"}, h("thead",null, h("tr",null, th("name","Strain"), th("flower","Bloom","n"), th("thc","THC","n"), th("feel","Feel","c"), F.scope === "stash" ? th("seeds","#","n") : th(null,"","n"))));
+    // v64: four sortable character bars instead of THC + "Feel" (THC is the Potent bar; the number stays in the row's detail)
+    const sth = k => h("th",{class:"c s4", scope:"col"}, h("button",{type:"button", class:"sortb" + (F.sort === "s" + k && !F.like ? " on" : ""), "aria-label": "Sort by " + SPEC4[k].l + " to " + SPEC4[k].r, onclick:() => { if (F.sort === "s" + k){ F.dir = -(F.dir || 1); } else { F.sort = "s" + k; F.dir = -1; } F.like = null; renderLibList(); }},
+      specIcon(SPEC4[k].i, 18), F.sort === "s" + k && !F.like ? h("span",{class:"s4l"}, F.dir < 0 ? "↓" : "↑") : null));
+    list.append(h("p",{class:"sub", style:"margin:0"}, "Bars: ☾ calm → energetic · body → head · drop: fruity → gassy · spark: gentle → potent. Tap an icon to sort. Hollow dot = estimated from effects, taste and THC."));
+    const tbl = h("table",{class:"lib"}, h("thead",null, h("tr",null, th("name","Strain"), th("flower","Bloom","n"), sth(0), sth(1), sth(2), sth(3), F.scope === "stash" ? th("seeds","#","n") : th(null,"","n"))));
     // groups keep the current sort inside them
     const gk = e => S.libGroup === "breeder" ? (e.breeder || "Unknown breeder") : S.libGroup === "kind" ? (e.kind === "auto" ? "Autoflower" : e.kind === "photo" ? "Photoperiod" : "Type unknown") : "";
     const groups = [];
@@ -942,7 +968,7 @@ function renderLibList(){
       if (S.libGroup !== "none"){
         const seeds = g.items.reduce((t, e) => t + (e.seeds || 0), 0);
         tb.append(h("tr",{class:"lgrp", tabindex:"0", "aria-expanded": shut ? "false" : "true", onclick:() => { const id = S.libGroup + ":" + g.k; S.libGrpOpen.has(id) ? S.libGrpOpen.delete(id) : S.libGrpOpen.add(id); renderLibList(); }},
-          h("td",{colspan:"5"}, h("span",{class:"chev", "aria-hidden":"true"}, shut ? "+ " : "– "), h("b",null, g.k), h("span",{class:"muted"}, " · " + g.items.length + (g.items.length === 1 ? " strain" : " strains") + (F.scope === "stash" && seeds ? " · " + seeds + (seeds === 1 ? " seed" : " seeds") : "")))));
+          h("td",{colspan:"7"}, h("span",{class:"chev", "aria-hidden":"true"}, shut ? "+ " : "– "), h("b",null, g.k), h("span",{class:"muted"}, " · " + g.items.length + (g.items.length === 1 ? " strain" : " strains") + (F.scope === "stash" && seeds ? " · " + seeds + (seeds === 1 ? " seed" : " seeds") : "")))));
       }
       if (!shut) for (const e of g.items) libRow(tb, e, F);
       tbl.append(tb);
@@ -964,8 +990,7 @@ function libRow(tb, e, F){
     h("td",null, picking ? h("span",{class:"pick", "aria-hidden":"true"}, picked ? "●" : "○") : null, h("b",null, e.name), tag ? h("span",{class:"muted", title: tag.includes("✓") ? "grown before" : "research requested"}, tag) : null,
       h("div",{class:"by"}, [S.libGroup === "breeder" ? null : e.breeder, S.libGroup === "kind" ? null : e.kind === "auto" ? "auto" : e.kind === "photo" ? "photo" : null].filter(Boolean).join(" · "))),
     h("td",{class:"n"}, e.flower ? e.flower + "d" : "–"),
-    h("td",{class:"n"}, e.thcMax ? Math.round(e.thcMax) + "%" : "–"),
-    h("td",{class:"c"}, feelBar(fv)),
+    ...specOf(e).map(v => h("td",{class:"c s4"}, specMini(v))),
     h("td",{class:"n"}, F.scope === "stash" ? String(e.seeds || "–") : "")));
   if (open){
     const d = h("div",{class:"libdet"});
@@ -973,7 +998,8 @@ function libRow(tb, e, F){
       if (fx.length) d.append(h("dl",{class:"facts", style:"margin:0 0 6px"}, fx.flatMap(f => [h("dt",null,f[0]), h("dd",{class:"num"},f[1])])));
       if (e.sh.spectra && e.sh.spectra.length) d.append(h("div",{style:"display:flex;flex-direction:column;gap:4px;margin:4px 0 8px"}, ...specRows(e.sh.spectra)));
       if (e.sh.story) d.append(h("p",{class:"prose", style:"margin:0 0 6px"}, e.sh.story.split(/(?<=\.)\s/)[0])); }
-    else d.append(h("p",{class:"sub", style:"margin:0 0 6px"}, "No researched sheet yet: the weekly strain run fills these in (or tap Research now)."));
+    else { d.append(h("p",{class:"sub", style:"margin:0 0 6px"}, "No researched sheet yet: the weekly strain run fills these in (or tap Research now)."));
+      const es = specOf(e).filter(Boolean); if (es.length) d.append(h("div",{style:"display:flex;flex-direction:column;gap:4px;margin:4px 0 8px"}, ...specRows(es), h("span",{class:"sub", style:"font-size:13px"}, "Estimated from the effects, taste and THC."))); }
     if (e.effects.length) d.append(h("p",null, h("span",{class:"muted"},"Effect "), e.effects.join(", ")));
     if (e.taste.length) d.append(h("p",null, h("span",{class:"muted"},"Taste "), e.taste.join(", ")));
     if (e.terps.length) d.append(h("p",null, h("span",{class:"muted"},"Terpenes "), e.terps.join(", ")));
@@ -985,14 +1011,14 @@ function libRow(tb, e, F){
       acts.append(h("button",{type:"button", class:"btn ghost sm", disabled: e.request ? "" : null, onclick:ev => { ev.stopPropagation(); requestResearch(e); }}, e.request ? "In tonight's review" : "Add to tonight's review")); }
     acts.append(h("button",{type:"button", class:"btn ghost sm", onclick:ev => { ev.stopPropagation(); F.like = e.id; F.scope = "all"; S.libOpen = null; renderLibrary(); window.scrollTo(0, 0); }}, "Find similar"));
     d.append(acts, h("p",{class:"sub", style:"font-size:13px"}, e.sh ? "Sourced sheet" : "From " + (e.src || "your list") + "."));
-    tb.append(h("tr",{class:"ldet"}, h("td",{colspan:"5"}, d)));
+    tb.append(h("tr",{class:"ldet"}, h("td",{colspan:"7"}, d)));
   }
 }
 /* side by side: one column per strain, one row per property */
 function renderCompare(list){
   const E = libEntries().filter(e => S.libPick.has(e.id));
   const rows = [["Breeder", e => e.breeder], ["Type", e => e.kind === "auto" ? "Autoflower" : e.kind === "photo" ? "Photoperiod" : null], ["Genetics", e => e.genetics],
-    ["Bloom", e => e.flower ? e.flower + " days" : null], ["THC", e => e.thc || (e.thcMax ? e.thcMax + " %" : null)], ["Feel", e => feelBar(feelOf(e))],
+    ["Bloom", e => e.flower ? e.flower + " days" : null], ["THC", e => e.thc || (e.thcMax ? e.thcMax + " %" : null)], ["Character", e => h("div",{style:"display:flex;flex-direction:column;gap:2px"}, ...specOf(e).filter(Boolean).map(v => h("span",{style:"display:flex;align-items:center;gap:6px"}, specIcon(v.i, 14), specMini(v))))],
     ["Terpenes", e => e.terps.join(", ")], ["Taste", e => e.taste.join(", ")], ["Effect", e => e.effects.join(", ")], ["Seeds", e => e.seeds != null ? String(e.seeds) : null], ["Your runs", e => runsText(e)]];
   list.append(h("div",{style:"display:flex;justify-content:space-between;align-items:center"}, h("h2",{style:"margin:0"}, "Compare"),
     h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.libCompare = false; renderLibList(); }}, "← Back to the list")));
@@ -1274,9 +1300,15 @@ S.photoOn = {}; S.styl = {};
 function latestPhoto(p){
   // v54: side shots only (log.view "top"/"close" or a photo marked in log.notSide are skipped); the newest one wins
   const card = resultPic(p), ok = (x, ph) => !(card && x.photos.includes(card.path)) && !x.view && !(x.notSide || []).includes(ph);
-  for (const x of mine(S.logs)){ if (!x.photos || !x.photos.length) continue;
-    for (let i = x.photos.length - 1; i >= 0; i--) if (ok(x, x.photos[i])) return {path: x.photos[i], at: x.at, log: x.id}; }
+  const c = photoCands(p); if (c.length) return c[0];
   return p && p.plate && !card ? {path: p.plate, at: phaseStart(p, "dry"), plate: true} : null;
+}
+function beforeFields(p){ return ((p.ui && p.ui.custom) || []).filter(c => c.before && fieldsFor(p).includes(c.key)); }
+function photoCands(p){
+  const card = resultPic(p), ok = (x, ph) => !(card && x.photos.includes(card.path)) && !x.view && !(x.notSide || []).includes(ph), out = [];
+  for (const x of mine(S.logs)){ if (!x.photos || !x.photos.length) continue;
+    for (let i = x.photos.length - 1; i >= 0; i--) if (ok(x, x.photos[i])) out.push({path: x.photos[i], at: x.at, log: x.id}); if (out.length >= 6) break; }
+  return out;
 }
 /* the run's result picture (shown once, in the run card on Today): the harvest plate, else the newest "Result photo" log */
 function resultPic(p){
@@ -1287,14 +1319,22 @@ function resultPic(p){
 }
 async function stylized(p, ph){
   if (ph.plate) return mediaUrl(ph.path);                     // harvest plates are already made
-  const key = "flowerphile-styl3-" + p.id;   // v53: new mask check, old cut-outs are redrawn
+  const key = "flowerphile-styl4-" + p.id;   // v64: main-cluster fix + best of the recent photos; old cut-outs are redrawn
   if (S.styl[ph.path]) return S.styl[ph.path];
   try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.path === ph.path) return S.styl[ph.path] = c.url; } catch(e){}
-  const u = await mediaUrl(ph.path); if (!u) return null;
-  const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
-  let out = null;
-  try { const cv = im && window.Stylize ? Stylize.plant(im, {photo: 0.75}) : null; out = cv ? cv.toDataURL("image/webp", 0.85) : null; } catch(e){ out = null; }
-  if (!out) return S.styl[ph.path] = u;                       // no plant found: show the plain photo
+  // v64: the newest photo often is a close-up or top-down shot; try up to 5 recent side-shot candidates and use the
+  //      first that really cuts out; only if none does, the newest one's soft vignette (or the plain photo)
+  const cands = [ph].concat(photoCands(p).filter(x => x.path !== ph.path)).slice(0, 5);
+  let out = null, first = null, u0 = null;
+  for (const c of cands){
+    const u = await mediaUrl(c.path); if (!u) continue; if (!u0) u0 = u;
+    const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+    let cv = null; try { cv = im && window.Stylize ? Stylize.plant(im, {photo: 0.75}) : null; } catch(e){ cv = null; }
+    if (cv && cv._mode === "cut"){ out = cv.toDataURL("image/webp", 0.85); if (c !== ph){ const hn = $("#t-spechint"); if (hn && c.at) hn.textContent = "photo · " + short(c.at.slice(0, 10)); } break; }
+    if (cv && !first) first = cv.toDataURL("image/webp", 0.85);
+  }
+  out = out || first;
+  if (!out) return S.styl[ph.path] = u0;                      // no plant found: show the plain photo
   try { localStorage.setItem(key, JSON.stringify({path: ph.path, url: out})); } catch(e){}
   return S.styl[ph.path] = out;
 }
@@ -1694,6 +1734,7 @@ function renderToday(){
   const oa = $("#p-ai"); if (oa) oa.remove();
   const apn = aiPanel(p); if (apn) $("#t-tasks").closest(".panel").after(apn);
   if (S.cfg && !S.fb) loadFbNotes().then(renderFbCard); else renderFbCard();
+  renderFieldAsk(p);
   const ask = askCard(p); if (ask) sb.after(ask);
   decorateSoon();
 }
@@ -2014,6 +2055,11 @@ function learnPanel(p){
     items.push(bar("Feeding", "1 ml per litre raises EC by ~" + (Math.round(avg * 100) / 100) + (k.length < 3 ? " (early guess)" : ""),
       ["Measured from " + k.length + " feed" + (k.length > 1 ? "s" : "") + " with EC before and after. Dose suggestions use this instead of the bottle chart.",
        h("ul",{class:"notes"}, k.slice(-5).map(x => h("li",null, short(x.at.slice(0, 10)) + ": EC " + x.from + " \u2192 " + x.to + " in " + x.vol + " L (~" + (Math.round(x.k * 100) / 100) + ")")))])); }
+  const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null;
+  if (gr) items.push(bar("Water gauge", "1 mark ≈ " + gr.lPer + " L" + (gr.n < 3 ? " (early guess)" : ""), "From " + gr.n + " top-offs with the gauge before and after. A low gauge on a log gives a top-off step with the litres to add."));
+  else if (((p.ui && p.ui.custom) || []).some(c => c.key === "gauge")) items.push(bar("Water gauge", "not known yet: note the gauge before and after a top-off", "With 2 top-offs that have the litres and the gauge before and after, the app knows how many litres one mark is."));
+  const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null;
+  if (np) items.push(bar("pH", "your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L" + (np.n < 3 ? " (early guess)" : ""), "From " + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after (no pH Up/Down in the same log). Useful to pre-correct: mix the nutrients first, then measure, then dose pH."));
   if (!items.length) return null;
   return h("div",{class:"panel fr", "data-soak":"0.12", id:"p-learn"}, h("h2",null,"Learned so far"), h("div",{class:"gbars"}, items));
 }
@@ -2021,6 +2067,7 @@ function learnedLines(p){
   if (!p || !window.Feed) return [];
   const out = [], pa = d => phaseOn(p, d), d = Feed.drink(S.logs, p, pa, phaseOf(p)), k = Feed.points(S.logs, p);
   if (d) out.push("Drinking ~" + d.perDay + " L/day (" + d.n + " top-off" + (d.n > 1 ? "s" : "") + (d.phaseOnly ? ", this stage" : "") + ")");
+  const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null; if (gr) out.push("1 mark on the water gauge ≈ " + gr.lPer + " L (" + gr.n + " top-offs with before and after)");
   const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
   if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(k.reduce((s, x) => s + x.k, 0) / k.length * 100) / 100) + " (" + k.length + " feeds measured)");
   return out;
@@ -2304,7 +2351,11 @@ function renderFeedBox(p){
   const lastVol = () => (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol || (p.setup && p.setup.volume);
   if (!ls){ const wc = S.actions.has("Water change");
     box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Before"), " · right before you started" + (wc ? " (the fresh water)" : "")),
-      h("div",{class:"fields"}, inp("phBefore", "pH before", wc ? null : lp ? String(lp.ph) : null), inp("ecBefore", "EC before", wc ? String((p.setup && p.setup.waterEc) || 0) : le ? String(le.ec) : null))); }
+      h("div",{class:"fields"}, inp("phBefore", "pH before", wc ? null : lp ? String(lp.ph) : null), inp("ecBefore", "EC before", wc ? String((p.setup && p.setup.waterEc) || 0) : le ? String(le.ec) : null),
+        ...beforeFields(p).map(c => { const l = mineL.find(x => x[c.key] != null); return inp("b:" + c.key, c.short + " before", l ? String(l[c.key]) : null); }))); }
+  else if (beforeFields(p).length) box.append(h("div",{class:"fields"}, ...beforeFields(p).map(c => inp("b:" + c.key, c.short + " before"))));
+  { const gr = window.Feed && Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = Math.max(0, ...mineL.map(x => +x.gauge || 0));
+    if (gr && lg && top && top - lg.gauge >= 0.5) box.append(h("p",{class:"sub", style:"margin:0"}, "Gauge at " + lg.gauge + " → about " + (Math.round(Math.max(0, top - lg.gauge) * gr.lPer * 10) / 10) + " L to " + top + " (1 mark ≈ " + gr.lPer + " L, from " + gr.n + " top-offs).")); }
   const grid = h("div",{class:"fields"});
   if (top){ const ex = window.Feed ? Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString()) : null;
     grid.append(inp("top_l", "Topped off L", ex ? String(ex.l) : null)); if (ex) box.append(h("p",{class:"sub", style:"margin:0"}, ex.text)); }
@@ -2324,6 +2375,7 @@ function readFeedBox(){
   const ml = {}; for (const k of Object.keys(v)) if (k.startsWith("ml:")) ml[k.slice(3)] = v[k];
   const out = {}; if (v.top_l != null) out.top_l = v.top_l;
   if (v.phBefore != null || v.ecBefore != null) out.before = Object.assign({}, v.phBefore != null ? {ph: v.phBefore} : {}, v.ecBefore != null ? {ec: v.ecBefore} : {});
+  for (const k of Object.keys(v)) if (k.startsWith("b:")){ out.before = Object.assign({}, out.before, {[k.slice(2)]: v[k]}); delete v[k]; }
   if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {});
   if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
   delete v.phUp; delete v.phDown; delete v.phBefore;
@@ -2629,6 +2681,33 @@ function renderFeedback(){
   $("#s-fb-add").onclick = async () => { const t = $("#s-fb-note").value.trim(); if (!t){ st.textContent = "Write a note first."; return; }
     st.textContent = "Saving…"; try { await saveFbNotes(d => Object.assign({}, d, {notes: [...(d.notes || []), {at: new Date().toISOString(), text: t.slice(0, 1000)}]})); $("#s-fb-note").value = ""; st.textContent = "Collected. Today will offer to send them weekly."; renderFeedbackList(); } catch(e){ st.textContent = "Couldn't save."; } };
   $("#s-fb-send").onclick = () => sendFb("send", st); $("#s-fb-copy").onclick = () => sendFb("copy", st);
+}
+/* v64: values the grower keeps writing into notes ("gauge at 4 before, 6 after") → "Add it as a field?" on Today.
+   Adding it: plant.ui.custom + ui.fields.add (the log form shows it, with a "before" in the What went in box), and the
+   values already in the notes are filled in (log[key], log.before[key]). "No thanks" is kept in plant.fieldNo. */
+function renderFieldAsk(p){
+  const old = $("#t-fieldask"); if (old) old.remove();
+  if (!p || !window.Feed || !Feed.noteFields || !["grow","bloom"].includes(phaseOf(p))) return;
+  const c = Feed.noteFields(S.logs, p, today())[0]; if (!c) return;
+  const st = h("span",{class:"sub"});
+  const card = h("div",{class:"panel fr", id:"t-fieldask", "data-soak":"0.12"},
+    bar("You keep noting", c.short.toLowerCase() + " (" + c.n + " notes). Make it a field?", c.hint + " Values already in your notes are filled in."),
+    h("div",{class:"row", style:"gap:8px;margin-top:6px"},
+      h("button",{type:"button", class:"btn primary sm", onclick:() => addNoteField(p, c, st)}, "Add the field"),
+      h("button",{type:"button", class:"btn ghost sm", onclick:async () => { S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {fieldNo: Object.assign({}, x.fieldNo, {[c.key]: today()})}) : x), "field: no"); renderToday(); }}, "No thanks")), st);
+  const tk = $("#t-tasks"); if (tk) tk.closest(".panel").after(card);
+}
+async function addNoteField(p, c, st){
+  st.textContent = "Adding…";
+  const def = {key: c.key, label: c.label, short: c.short, unit: c.unit, d: c.d, before: !!c.before, src: "notes"};
+  S.plants = await mutate("plants.json", list => (list || []).map(x => { if (x.id !== p.id) return x; const ui = Object.assign({}, x.ui);
+    ui.custom = (ui.custom || []).filter(z => z.key !== c.key).concat(def); const fl = ui.fields || {add: [], hide: []};
+    ui.fields = {add: [...new Set((fl.add || []).concat(c.key))], hide: (fl.hide || []).filter(k => k !== c.key)}; return Object.assign({}, x, {ui}); }), "field " + c.key);
+  registerCustom(); let n = 0;
+  S.logs = await mutate("logs.json", list => (list || []).map(l => { if (l.run !== p.id || !l.note) return l; const v = Feed.parseNote(l.note, c.key); if (!v) return l;
+    const y = Object.assign({}, l); if (v.after != null && y[c.key] == null) y[c.key] = v.after; if (v.before != null) y.before = Object.assign({}, y.before, {[c.key]: v.before}); n++; return y; }), "field " + c.key + " from notes");
+  try { S.changes = (await mutate("changes.json", list => (list || []).concat({id: "c-" + today().replace(/-/g, "") + "-f" + Math.random().toString(36).slice(2, 6), run: p.id, date: today(), src: "you", text: "New field \"" + c.label + "\" (from your notes; " + n + " filled in)."}), "field")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
+  cache(); renderAll();
 }
 /* the weekly card on Today (testers only: not on the developer's phone) */
 function renderFbCard(){
