@@ -42,7 +42,8 @@
   function plan(p, ctx){
     const T = ctx.today, ph = ctx.phase, start = ctx.phaseStart, out = [];
     if (!ph) return out;
-    const want = (gen, due, title, detail, trigger) => { if (due >= T && diff(T, due) <= HORIZON && !has(ctx, p, gen)) out.push(task(p, gen, due, title, detail, trigger)); };
+    const want = (gen, due, title, detail, trigger, extra) => { if (due >= T && diff(T, due) <= HORIZON && !has(ctx, p, gen)) out.push(task(p, gen, due, title, detail, trigger, extra)); };
+    flipCheck(p, ctx, want); humidityStep(p, ctx, want);
     if (ph === "germ"){
       for (let k = 0; k <= HORIZON; k++) want("germ-check-" + add(T, k), add(T, k), "Check the seed", "Moist, not wet. Look for the tail; plant it once it's 0.5–1 cm.", "Daily until it sprouts");
     }
@@ -102,6 +103,120 @@
     return g;
   }
   function lightGoalDay(p, ctx){ return ctx.phase === "grow" && p.kind !== "auto" ? (p.flip || p.flipEst || null) : null; }
+
+  /* v65 flip check (photoperiod plants only; autos flower by themselves). Indoors the check sits on the planned flip day:
+     trained/flat plants are judged by how much of the floor the canopy covers (~70–80 %, tops even; top-down photo),
+     SCROG by the net (~70 % of the squares hold a top); upright plants by height. Height is always the ceiling.
+     Outdoors photoperiods flip with the day length: a "watch for pistils" check once days fall under ~14.5 h. */
+  const TRAINED_STEPS = ["topping", "manifold", "fim", "supercrop", "training"];
+  function shapeOf(p, ctx){
+    const s = p.setup || {}, L = (ctx.logs || []).filter(l => l.run === p.id);
+    if (/scrog|net/i.test(s.training || "") || s.scrog || L.some(l => /\bscrog\b|\bnet\b/i.test(l.note || ""))) return "scrog";
+    if (s.stretch === "train" || s.stretch === "both" || /lst|manifold|top|mainlin/i.test(s.training || "") ||
+        L.some(l => (l.step && TRAINED_STEPS.includes(l.step.id)) || (l.actions || []).includes("Trained"))) return "flat";
+    return "tall";
+  }
+  function dayLength(lat, s){                      // hours of daylight (simple solar declination model; good to ~10 min)
+    const d = D(s), n = Math.round((d - new Date(d.getFullYear(), 0, 0)) / 864e5), decl = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * Math.PI / 180;
+    const x = -Math.tan(lat * Math.PI / 180) * Math.tan(decl); return x <= -1 ? 24 : x >= 1 ? 0 : 2 * Math.acos(x) * 180 / Math.PI / 15;
+  }
+  function flipCheck(p, ctx, want){
+    const T = ctx.today; if (ctx.phase !== "grow" || p.kind === "auto" || (p.setup || {}).seed === "auto" || p.flip) return;
+    const openFlip = (ctx.tasks || []).some(t => t.run === p.id && t.status === "open" && /flip|12\s*\/\s*12|pistils/i.test(t.title));
+    if (openFlip) return;
+    if ((p.where || "indoor") === "outdoor"){
+      const lat = p.lat != null ? +p.lat : 51, now = dayLength(lat, T); if (D(T).getMonth() < 5 || now >= 14.5) return;
+      const hm = h => Math.floor(h) + " h " + String(Math.round((h % 1) * 60)).padStart(2, "0");
+      want("flip-out-" + T.slice(0, 7), T, "Watch for first pistils", "Outdoors the plant flips by itself when the nights get longer: days are ~" + hm(now) + " now. Look for white hairs at the top nodes every few days; once you see them, move it to bloom in Plan → The run.", "Day length under ~14.5 h", {kind: "check", howto: "flip"});
+      return; }
+    const d = p.flipEst ? (p.flipEst < T ? T : p.flipEst) : null; if (!d) return;
+    const s = p.setup || {}, shape = shapeOf(p, ctx), cm = s.flipAt, lid = (p.medium || "hydro") === "hydro" ? "lid" : "pot rim", floor = s.floor ? " (" + s.floor + " cm)" : "";
+    const ceil = cm ? " Height is only the ceiling: flip anyway once the tops are about " + cm + " cm above the " + lid + ", the stretch needs the rest." : "";
+    const t = shape === "scrog" ? ["Flip check: is the net ~70 % filled?", "Flip when about 70 % of the net's squares hold a top; the stretch fills the rest. Take a top-down photo to judge it." + ceil]
+      : shape === "flat" ? ["Flip check: is the floor covered?", "Flip when the canopy covers about 70–80 % of the floor" + floor + " and the tops sit at an even height. Take a top-down photo to judge it." + ceil]
+      : ["Flip check: height", (cm ? "Flip at about " + cm + " cm above the " + lid + ": the stretch (×1.5–2) fills the room up to the lamp." : "Flip when the plant has about half its final height: it stretches ×1.5–2 in the first days of bloom.") + " A side photo with something for scale helps."];
+    want("flip-check", d, t[0], t[1], "Planned flip ~" + p.flipEst.slice(5), {kind: "check", howto: "flip"});
+  }
+
+  /* v65 humidity per phase: growers with a humidifier (setup.humidifier, or one named in their logs) get a step to set it
+     at each phase change. Veg 60–65 %, bloom 50–55 %, late bloom (day 35+) 45–50 %, drying 55–62 %. */
+  function rhBand(p, ph, d){
+    const flip = p.flip || p.flipEst;
+    if (ph === "grow" && flip && d >= flip && p.kind !== "auto") ph = "bloom";
+    if (ph === "grow") return ["veg", 60, 65];
+    if (ph === "bloom"){ const bd = flip ? diff(flip, d) : 0; return bd >= 35 ? ["late", 45, 50] : ["bloom", 50, 55]; }
+    if (ph === "dry") return ["dry", 55, 62];
+    return null;
+  }
+  function hasHumidifier(p, ctx){
+    if ((p.setup || {}).humidifier) return true;
+    return (ctx.logs || []).some(l => l.run === p.id && ((l.climate || []).includes("humidifier") || /\bhumidifier\b(?! (?:on order|ordered|to buy))/i.test(l.note || "")) && diff(l.date, ctx.today) <= 30);
+  }
+  function humidityStep(p, ctx, want){
+    const T = ctx.today, ph = ctx.phase; if (!["grow", "bloom", "dry"].includes(ph) || !hasHumidifier(p, ctx)) return;
+    let prev = rhBand(p, ph, add(T, -3));
+    for (let k = -2; k <= HORIZON; k++){ const d = add(T, k), b = rhBand(p, ph, d); if (!b) return;
+      if (prev && b[0] !== prev[0]){ const w = (p.setup || {}).water, clean = w === "distilled" || w === "ro";
+        want("hum-" + b[0], d < T ? T : d, "Set the humidifier to ~" + b[1] + "–" + b[2] + " %",
+          {veg: "Vegetative growth likes it moist.", bloom: "Bloom: a bit drier keeps the buds safe from mould.", late: "Late bloom: drier still; dense buds rot first.", dry: "Drying: slow and even, so the buds keep their smell."}[b[0]] +
+          " With a controller, set its target; without, run it a little less each day and watch the RH tile." +
+          (ph !== "dry" ? " In a small space with strong exhaust, humidify the air the intake pulls in rather than the box itself." : "") +
+          (clean ? " Ultrasonic is fine with your distilled/RO water." : " With tap or filtered water use an evaporative (wick) unit: ultrasonic leaves white dust. A cheap DIY: a wick in a water tray with a small fan."),
+          "Phase change", {kind: "check"}); return; }
+      prev = b; }
+  }
+
+  /* v65 a done step moves the target it reaches: a ramp feed → targets.ec = its aim; a light step → targets.ppfd around its level */
+  function targetFor(t, p){
+    if (!t) return null; const k = kindOf(t), tg = (p && p.targets) || {};
+    if (k === "feed" && Array.isArray(t.aim) && t.aim.length === 2) return {ec: t.aim};
+    if (k === "light"){ const a = +t.aim || +((/~?(\d{3})\s*PPFD/i.exec(t.title || "") || [])[1] || 0); if (!a) return null;
+      const cur = tg.ppfd; if (cur && cur[1] >= a - 20) return null; return {ppfd: [a - 50, a + 50]}; }
+    return null;
+  }
+
+  /* v65 conditions on tasks (reviews, chats, AIs and the app write them): {key, op, value, hours?}
+     op: "<" "<=" ">" ">=" "in" "out" (value = [lo, hi] for in/out). until = done once it holds (for `hours` if given);
+     when = only needed while it holds (closes once a newer reading shows it doesn't). key = any logged value (ph, ec,
+     water, gauge, custom fields…) or air/rh/jar_rh, which also read the sensor summaries (24 h min/max) and live readings. */
+  const OPS = {"<": (v, x) => v < x, "<=": (v, x) => v <= x, ">": (v, x) => v > x, ">=": (v, x) => v >= x,
+    in: (v, x) => v >= x[0] && v <= x[1], out: (v, x) => v < x[0] || v > x[1]};
+  const SNS = {air: ["temp", "tmin", "tmax"], rh: ["rh", "hmin", "hmax"], jar_rh: ["rh", "hmin", "hmax"]};
+  function condPoints(p, ctx, key, extra){
+    const L = (ctx.logs || []).filter(l => l.run === p.id && l.at && (!extra || l.id !== extra.id)).concat(extra && extra.at ? [extra] : []), pts = [];
+    for (const l of L){ if (l[key] != null && isFinite(+l[key])) pts.push({t: Date.parse(l.at), v: +l[key]});
+      const s = l.sensor, m = SNS[key]; if (m && s && s[m[0]] != null && key !== "jar_rh") pts.push({t: Date.parse(s.at || l.at), v: +s[m[0]], lo: s[m[1]], hi: s[m[2]], span: 24}); }
+    const lv = key === "jar_rh" ? ctx.jar : ctx.live, m = SNS[key];
+    if (m && lv && lv.at && lv[m[0]] != null) pts.push({t: Date.parse(lv.at), v: +lv[m[0]], lo: lv[m[1]], hi: lv[m[2]], span: lv[m[1]] != null ? 24 : 0});
+    return pts.sort((a, b) => b.t - a.t);
+  }
+  function holds(c, p, ctx, extra){
+    const f = c && OPS[c.op]; if (!f || !c.key) return null;
+    const pts = condPoints(p, ctx, c.key, extra); if (!pts.length) return null;
+    const n = pts[0], ok = v => v == null || f(+v, c.value);
+    if (!c.hours) return {ok: f(n.v, c.value), v: n.v, t: n.t};
+    // the newest sensor summary covers the whole stretch by itself (24 h min/max); otherwise every reading in the stretch counts
+    if (n.span >= c.hours && n.lo != null){ const all = ok(n.v) && ok(n.lo) && ok(n.hi); return {ok: all, no: !all, v: n.v, t: n.t}; }
+    const from = n.t - c.hours * 36e5, win = pts.filter(x => x.t >= from);
+    const all = win.every(x => ok(x.v));
+    const covered = win.length >= 2 && win[win.length - 1].t <= n.t - c.hours * 18e5;
+    return {ok: all && covered, no: !all, v: n.v, t: n.t};
+  }
+  const UNITS = {water: " °C", air: " °C", rh: " %", jar_rh: " %"};
+  function condText(c){ const nm = NAMES[c.key] || c.key, u = UNITS[c.key] || "", op = {"<": "<", "<=": "≤", ">": ">", ">=": "≥"}[c.op];
+    return (op ? nm + " " + op + " " + c.value + u : nm + (c.op === "in" ? " in " : " outside ") + c.value.join("–") + u) + (c.hours ? " for " + c.hours + " h" : ""); }
+  const madeOn = t => (t.pin && t.pin.at) || (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id || "") || [])[1] || null;
+  function condCloses(p, ctx, extra){
+    const out = [];
+    for (const t of (ctx.tasks || []).filter(t => t.run === p.id && t.status === "open" && (t.until || t.when))){
+      if (t.until){ const h = holds(t.until, p, ctx, extra);
+        if (h && h.ok){ out.push({id: t.id, at: new Date(h.t).toISOString(), done: true, why: "\"" + t.title + "\" closed by your log: " + condText(t.until) + " (now " + h.v + (UNITS[t.until.key] || "") + ")."}); continue; } }
+      if (t.when){ const h = holds(t.when, p, ctx, extra), m = madeOn(t);
+        if (h && !h.ok && (!t.when.hours || h.no) && (!m || new Date(h.t).toISOString().slice(0, 10) >= m))
+          out.push({id: t.id, at: new Date(h.t).toISOString(), skipped: true, why: "\"" + t.title + "\" not needed any more: " + (NAMES[t.when.key] || t.when.key) + " " + h.v + (UNITS[t.when.key] || "") + " (needed while " + condText(t.when) + ")."}); }
+    }
+    return out;
+  }
 
   function doseText(p, from, to, ctx){
     if (ctx && ctx.dose){ const t = ctx.dose(from, to); if (t) return t; }
@@ -257,7 +372,7 @@
       const rh = log.jar_rh;
       if (rh != null){
         const prev = ctx.logs.filter(l => l.run === p.id && l.id !== log.id && l.jar_rh != null).sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
-        if (rh > 63 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-moist-" + T, T, "Burp longer", "Jar RH is " + rh + " %, above 58–63 %. Leave the jars open 20–30 minutes today.", "After your log")); why.push("jar RH " + rh + " %"); }
+        if (rh > 63 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-moist-" + T, T, "Burp longer", "Jar RH is " + rh + " %, above 58–63 %. Leave the jars open 20–30 minutes today.", "After your log", {when: {key: "jar_rh", op: ">", value: 63}})); why.push("jar RH " + rh + " %"); }
         if (rh >= 65 && prev && prev.jar_rh >= 65) urgent("Jar RH has stayed at 65 % or more (" + prev.jar_rh + " → " + rh + " %). Risk of mould; consider taking the humidity pack out or a few hours open.");
         const js = slope(series(ctx, p, "jar_rh", log, 96));
         if (rh <= 63 && rh >= 61 && js != null && js >= 0.5 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-rising-" + T, T, "Burp longer", "Jar RH is climbing ~" + js.toFixed(1) + " %/day (now " + rh + " %). Leave the jars open 20–30 minutes.", "Jar RH trend")); why.push("jar RH rising"); }
@@ -266,13 +381,13 @@
     }
     if (ph === "dry" && sn.havg != null){
       if (sn.havg > 65) urgent("The drying space averaged " + sn.havg + " % RH over the last day (aim 55–62 %). Mould risk.");
-      else if (sn.havg < 50 && !openSoon(ctx, p, /slow the dry/i, 2)){ out.push(task(p, "dry-fast-" + T, T, "Slow the dry", "RH averaged " + sn.havg + " %, below 55 %. Raise the humidity or close the vent a bit, or the buds dry too fast.", "After your log")); why.push("dry RH " + sn.havg + " %"); }
+      else if (sn.havg < 50 && !openSoon(ctx, p, /slow the dry/i, 2)){ out.push(task(p, "dry-fast-" + T, T, "Slow the dry", "RH averaged " + sn.havg + " %, below 55 %. Raise the humidity or close the vent a bit, or the buds dry too fast.", "After your log", {until: {key: "rh", op: ">=", value: 55, hours: 24}})); why.push("dry RH " + sn.havg + " %"); }
     }
     if (ph === "grow" || ph === "bloom"){
       const tg = p.targets || {}, hydro = (p.medium || "hydro") === "hydro";
       if (log.water != null && log.water > 25) urgent("Water at " + log.water + " °C (aim 18–23). Warm water holds less oxygen; root rot risk.");
       else if (hydro && log.water != null && log.water > 23.5 && warmTwice(p, log, ctx) && !openSoon(ctx, p, /cool the water/i, 1)){
-        out.push(task(p, "water-warm-" + T, T, "Cool the water", "Water at " + log.water + " °C, above 23. Fresh ice packs in the water bath or the tray, lid shut, check again in a few hours.", "After your log", {kind: "cool"})); why.push("water " + log.water + " °C"); }
+        out.push(task(p, "water-warm-" + T, T, "Cool the water", "Water at " + log.water + " °C, above 23. Fresh ice packs in the water bath or the tray, lid shut, check again in a few hours.", "After your log", {kind: "cool", when: {key: "water", op: ">", value: 23}})); why.push("water " + log.water + " °C"); }
       if (log.ph != null && (log.ph < 5.4 || log.ph > 6.6)) urgent("pH " + log.ph + " is outside 5.4–6.6.");
       else if (hydro && log.ph != null && tg.ph) phReact(p, log, ctx, tg.ph, out, why);
       if (sn.tmax != null && sn.tmax > 30) urgent("Air peaked at " + sn.tmax + " °C in the last day.");
@@ -291,7 +406,10 @@
         const gr = window.Feed && window.Feed.gaugeRate ? window.Feed.gaugeRate(ctx.logs || [], p, "gauge") : null, need = gr ? Math.round((top - log.gauge) * gr.lPer * 10) / 10 : null;
         out.push(task(p, "topoff-" + T, T, "Top off" + (need ? " ~" + need + " L" : "") + " (gauge at " + log.gauge + ")", "The water is at " + log.gauge + " of " + top + " marks. Top off with your top-off water" + (need ? " (about " + need + " L, 1 mark ≈ " + gr.lPer + " L)" : "") + " and note the gauge before and after.", "Water gauge low", {kind: "topoff"}));
         why.push("water low (gauge " + log.gauge + ")"); } }
-    return guard(p, {tasks: out, moves, why}, ctx);
+    // v65: tasks with a condition (when/until) re-checked against this log; every task made here remembers the log
+    const close = condCloses(p, ctx, log);
+    if (log.id && !/^bridge-/.test(log.id)) out.forEach(t => { t.from = log.id; });
+    return guard(p, {tasks: out, moves, why, close}, ctx);
   }
   // a non-urgent "too warm" needs two warm readings or a warming trend (hysteresis)
   function warmTwice(p, log, ctx){
@@ -327,7 +445,7 @@
           why.push("pH " + ph + ": will likely drift back"); }
         return; }
       if (!openSoon(ctx, p, /adjust ph/i, 1)){
-        out.push(task(p, "ph-" + T, T, "Adjust pH", "pH " + ph + " is outside " + lo + "–" + hi + (confirmed ? " and stayed there" : "") + ". Aim for ~" + mid + ". " + doseFor(), "After your log", {kind: "ph"})); why.push("pH " + ph); }
+        out.push(task(p, "ph-" + T, T, "Adjust pH", "pH " + ph + " is outside " + lo + "–" + hi + (confirmed ? " and stayed there" : "") + ". Aim for ~" + mid + ". " + doseFor(), "After your log", {kind: "ph", when: {key: "ph", op: "out", value: [lo, hi]}})); why.push("pH " + ph); }
       return;
     }
     // in range but drifting: projected beyond the band within a day → adjust tomorrow (softly: unbuffered water drifts by nature)
@@ -364,8 +482,10 @@
     for (const m of (r && r.moves) || []){ const t = ctx.tasks.find(x => x.id === m.id); if (t) changed.push(lc(t.title) + " → " + wd(m.due, T)); }
     for (const t of (r && r.tasks) || []) changed.push("+ " + lc(t.title) + " " + wd(t.due, T));
     const rs = restOf(p, T); if (rs) parts.push("resting until " + wd(rs.until, T) + (rs.reason ? " · " + rs.reason : ""));
+    const cl = ((r && r.close) || []).map(c => (ctx.tasks.find(x => x.id === c.id) || {}).title).filter(Boolean);
+    if (cl.length) parts.push("closed by your log: " + cl.map(lc).join(", "));
     if (changed.length) parts.push(changed.join(", "));
-    else {
+    else if (!cl.length){
       const nx = ctx.tasks.filter(t => t.run === p.id && t.status === "open" && t.due && t.due >= T && !/^check\b/i.test(t.title)).sort((a, b) => a.due.localeCompare(b.due))[0];
       parts.push(nx ? "plan unchanged · next: " + lc(nx.title) + " " + wd(nx.due, T) : "plan unchanged");
     }
@@ -423,7 +543,7 @@
     // v64: a PPFD log at or above an open light step's aim (or the PPFD in its title) closes it
     for (const t of open.filter(t => kindOf(t) === "light")){ const aim = t.aim || +((/~?(\d{3})\s*PPFD/i.exec(t.title) || [])[1] || 0); if (!aim) continue;
       const l = logs.find(l => l.ppfd != null && l.at && +l.ppfd >= aim - 20);
-      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you logged " + l.ppfd + " PPFD (" + l.date.slice(5) + ")."}); }
+      if (l) close.push({id: t.id, at: l.at, done: true, why: "\"" + t.title + "\" done: you logged " + l.ppfd + " PPFD (" + l.date.slice(5) + ")."}); }
     // v63 twins: an app-made step closes when a pinned step of the same kind is open within ±7 days (the plan wins)
     for (const t of open.filter(t => !pinned(t) && t.src === "app" && TWIN[kindOf(t)])){ const k = kindOf(t);
       const pin = open.find(o => o !== t && pinned(o) && kindOf(o) === k && o.due && t.due && Math.abs(diff(o.due, t.due)) <= TWIN[k]);
@@ -468,7 +588,16 @@
       if (js) for (const t of open.filter(t => /^cure-burp-\d{4}-\d{2}-\d{2}$/.test(t.gen || "") && t.due && t.due >= T)){
         const cd = diff(ctx.phaseStart, t.due); if (cd < 14 && !burpDay(cd, js))
           close.push({id: t.id, skipped: true, why: "Burp on " + t.due.slice(5) + " dropped: jars " + (js.dry ? "are drying out (" + Math.round(js.lo) + " %), keep them closed" : "steady at " + Math.round(js.lo) + "–" + Math.round(js.hi) + " %, every 3 days is enough") + " (" + js.src + ")."}); } }
-    return guard(p, {tasks, moves, close}, ctx);
+    // v65 conditions (when/until) on any open task, review-made ones included
+    for (const c of condCloses(p, ctx)) if (!close.some(x => x.id === c.id)) close.push(c);
+    // v65 targets follow done steps: a light step done (ticked or reached by a PPFD log) moves targets.ppfd to its level
+    // (ramp feeds already move targets.ec when ticked; a feed that reaches the aim does it here too)
+    const targets = {};
+    for (const t of (ctx.tasks || []).filter(t => t.run === p.id && (t.status === "done" ? t.auto !== "skipped" && t.doneAt && diff(t.doneAt.slice(0, 10), T) <= 14 : close.some(c => c.id === t.id && c.done))).sort((a, b) => (b.doneAt || "~").localeCompare(a.doneAt || "~"))){
+      const g = targetFor(t, p); if (!g) continue; const k = Object.keys(g)[0]; if (k in targets) continue;
+      if (k === "ec" && (tgs.ec || [])[0] >= g.ec[0]) continue; targets[k] = g[k]; }
+    const seen = new Set(), uniq = close.filter(c => !seen.has(c.id) && seen.add(c.id));
+    return guard(p, Object.assign({tasks, moves, close: uniq}, Object.keys(targets).length ? {targets} : {}), ctx);
   }
-  window.Rules = {plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn};
+  window.Rules = {plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn, holds, condCloses, condText, targetFor, shapeOf, dayLength};
 })();

@@ -41,7 +41,7 @@
     else if (b.medium === "living-soil") a = [auto ? "Reservoir refilled" : "Watered", "Top-dressed", "Tea / amended", "Mulch topped up", "Pot felt light", "Pot felt heavy", "Gnats seen", "Trimmed", "Trained", "Pest check"];
     else if (b.medium === "coco") a = [auto ? "Reservoir refilled" : "Watered", "Fed", "Runoff", "Flushed", "Trimmed", "Trained", "Pest check"];
     else a = [auto ? "Reservoir refilled" : "Watered", "Fed", "Flushed", "Pot felt light", "Pot felt heavy", "Trimmed", "Trained", "Pest check"];
-    if (b.where === "indoor") a.push("Light changed", "Sensor moved");
+    if (b.where === "indoor") a.push("Light changed", "Climate changed", "Sensor moved");
     else a.push("Sheltered", "Tied / staked", "Shook off rain", "Caterpillar check");
     return a;
   }
