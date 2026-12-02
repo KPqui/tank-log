@@ -79,6 +79,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
 - Tile and field keys: use the keys listed in the check-in, or define a custom field first (key: lowercase letters, digits, underscore; up to 16 characters). Tiles show up to three values; "watered" and "fed" show days since.
 - Dates: from yesterday up to 90 days ahead.
 - A step that fixes a problem can carry a condition the app re-checks on every log and sensor reading: "until" (done once it holds, e.g. RH ≥ 50 for 24 h) or "when" (only needed while it holds, e.g. {"key": "water", "op": ">", "value": 23}). op: < <= > >= in out (in/out take [lo, hi]); key: ph, ec, water, air, rh, jar_rh, gauge or any field of this plant; "hours" optional.
+- A log with "edited" was changed after it was written: the grower corrected a value or added information, a caveat or a correction to the note. Read it again as new and let it change what you said about that log.
 - Steps you add or move keep their date: the app never moves them back (only urgent values add a separate alert). After a stressor, set "rest" instead of moving each step: the app holds feed, light and stress steps until the day after.
 - Plain JSON: double quotes, no comments, no trailing commas.
 
