@@ -2951,7 +2951,8 @@ if (S.cfg) loadAll();
    and only the ticked ones are applied (tasks, targets, flags, plant.ui, tips, learnings; each with a changes entry). */
 function aiData(p){
   const T = today(), ph = phaseOf(p), since = lastCheck(p);
-  const logs = mine(S.logs).filter(l => !since || (l.at || "") > since);
+  // v67: a log edited since the last check-in counts as new (corrections, caveats, added info); the AI sees `edited`
+  const logs = mine(S.logs).filter(l => !since || (l.at || "") > since || (l.edited || "") > since);
   const pages = (S.kn.pages || []).filter(pg => !pg.phase || [].concat(pg.phase).includes(ph)).slice(0, 3);
   const tl = uiTiles(p) || coreTiles(p);
   const tiles = tl ? tl.map(t => t[3] || t[0].toLowerCase()) : fieldsFor(p).filter(k => k !== "ppfd" && k !== "height").slice(0, 3);
