@@ -56,9 +56,12 @@
   }
 
   /* the routine check (every 3 days in veg/bloom) */
-  function check(p, pr){
+  // v66: auto = sensor readings arrive by themselves (bridge, Bluetooth, import): then the check never asks for a sensor file
+  function check(p, pr, auto){
     const b = of(p), lv = level(pr), out = b.where === "outdoor";
-    if (b.medium === "hydro") return {title: "Check: values, photo, sensor file", detail: "Log pH, EC and water temperature, take a photo" + (meters(pr) === "sensors" ? ", add the sensor file." : ".")};
+    if (b.medium === "hydro") return meters(pr) === "sensors" && !auto
+      ? {title: "Check: values, photo, sensor file", detail: "Log pH, EC and water temperature, take a photo, add the sensor file."}
+      : {title: "Check: values and a photo", detail: "Log pH, EC and water temperature and take a photo." + (auto ? " Air and humidity come in from your sensor by themselves." : "")};
     const lift = "Lift the pot: light means water, heavy means wait. Water until a little runs out (or about 5–10 % of the soil volume in living soil), then let it dry back.";
     if (b.medium === "living-soil") return {title: "Check: pot weight, leaves, photo", detail: lift + " Look under a few leaves for mites and at the soil for gnats. Take a photo." + (lv === "guide" ? " Don't water on a schedule; water when the pot is light." : "")};
     if (b.medium === "coco") return {title: "Check: feed, runoff, photo", detail: "Coco never dries out: water with nutrients every 1–2 days until 10–20 % runs out." + (canEc(pr) ? " Log input pH/EC and runoff EC; runoff climbing above input means flush with plain pH'd water." : "") + " Take a photo."};

@@ -112,7 +112,29 @@ function fieldsFor(p){
   }
   if (indoor) k.push("ppfd");
   k.push("height","nodes");
-  return uiFields(p, window.Branch ? Branch.fields(p, S.profile, k) : k);
+  return fadeFields(p, uiFields(p, window.Branch ? Branch.fields(p, S.profile, k) : k));
+}
+/* v66: fields follow the stage and the grower's use. Nodes only while they help (seedling and early veg, to time a
+   topping): gone after a cut or training step, after veg day 28 (autos 21) and in bloom. The optional extras (height,
+   nodes, pot weight, runoff) step back when the last 6 value logs and 14 days left them empty; the log form says so and
+   brings them back with one tap. Anything the grower or their AI added on purpose (ui.fields.add) always stays. */
+const FADES = ["height","nodes","pot_kg","runoff_ec","runoff_ph"];
+function fadeFields(p, k){
+  S.faded = S.faded || {};
+  if (!p || S.showFaded) { if (p) S.faded[p.id] = []; return k; }
+  const add = (p.ui && p.ui.fields && p.ui.fields.add) || [], ph = phaseOf(p), out = [];
+  const vals = mine(S.logs).filter(l => ["ph","ec","water","water_l","res_l","pot_kg","height","ppfd"].some(x => l[x] != null));
+  for (const x of k){
+    if (add.includes(x) || !FADES.includes(x)){ out.push(x); continue; }
+    if (x === "nodes"){ const vd = ph === "grow" ? daysBetween(phaseStart(p, "grow") || p.sprout || today(), today()) : 99;
+      const trained = mine(S.logs).some(l => l.step && ["topping","manifold","fim","supercrop","training","lst"].includes(l.step.id) && !l.notStep);
+      if (ph !== "grow" || trained || vd > (p.kind === "auto" ? 21 : 28)){ out.push(null); continue; } }
+    const recent = vals.slice(0, 6), used = recent.some(l => l[x] != null) || vals.some(l => l[x] != null && daysBetween(l.date, today()) <= 14);
+    if (recent.length >= 6 && !used){ out.push(null); continue; }
+    out.push(x);
+  }
+  S.faded[p.id] = k.filter((x, i) => out[i] === null);
+  return out.filter(Boolean);
 }
 /* per-plant screen overrides set by the grower's AI (plant.ui = {tiles:[keys], fields:{add, hide}, custom:[{key,label,short,unit,d}], chips:[…]}) */
 function uiFields(p, k){
@@ -738,7 +760,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v65";
+const APP_V = "v66";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1143,12 +1165,13 @@ function askCard(p){
 /* ---------- the app's own plan keeping (rules.js) ---------- */
 function ruleCtx(p){ const ph = phaseOf(p), ls = latestSensor(), ta = (targetsOf(p).air || [0, 99])[1];
   const dose = window.Feed ? (from, to) => { const r = Feed.suggest(p, S.logs, {from, to}); return r ? r.text : null; } : null;
-  return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile) : null, jar: liveJarFor(p), live: liveFor(p)}; }
+  return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile, !!liveFor(p)) : null, jar: liveJarFor(p), live: liveFor(p)}; }
 async function applyRules(byPlant, label){
   const add = [], mv = [], ch = [], T = today();
-  const cl = [], tg = [];
+  const cl = [], tg = [], ed = [];
   for (const [pid, r0] of byPlant){ const pl = S.plants.find(x => x.id === pid), r = pl && window.Rules && Rules.guard ? Rules.guard(pl, r0, ruleCtx(pl)) : r0; const moves = r.moves || [], closes = r.close || [];
     if (r.targets && pl) tg.push([pl, r.targets]);
+    if (r.edits) ed.push(...r.edits);
     if (!r.tasks.length && !moves.length && !closes.length) continue;
     add.push(...r.tasks); mv.push(...moves); cl.push(...closes);
     const cid = () => "c-" + T.replace(/-/g, "") + "-a" + Math.random().toString(36).slice(2, 6);
@@ -1161,9 +1184,10 @@ async function applyRules(byPlant, label){
     for (const m of moves) ch.push({id:cid(), run:pid, date:T, src:"app", text:m.why});
     for (const c of closes) ch.push({id:cid(), run:pid, date:T, src:"app", text:c.why}); }
   if (tg.length) await moveTargets(tg);
-  if (!add.length && !mv.length && !cl.length) return tg.length;
+  if (!add.length && !mv.length && !cl.length && !ed.length) return tg.length;
   S.tasks = await mutate("tasks.json", list => { const L = (list || []).map(t => { const m = mv.find(x => x.id === t.id); const c = cl.find(x => x.id === t.id);
       if (c && t.status !== "done") return Object.assign({}, t, {status:"done", doneAt:c.at || new Date().toISOString(), auto: c.skipped ? "skipped" : "log"});
+      const e = ed.find(x => x.id === t.id); if (e && t.status !== "done") t = Object.assign({}, t, {title: e.title, detail: e.detail});
       return m && t.status !== "done" ? Object.assign({}, t, {due:m.due, moved:T, was: t.was || t.due, whyMoved: shortWhy(m.why)}) : t; });
     const ids = new Set(L.map(t => t.id)), gens = new Set(L.filter(t => t.gen).map(t => t.run + "|" + t.gen));
     return L.concat(add.filter(t => !ids.has(t.id) && !gens.has(t.run + "|" + t.gen))); }, label === "plan" ? "app: keep plans going" : "app: react to log");
@@ -1195,7 +1219,7 @@ async function keepPlans(){
     const w = await loadWeather(p); if (!w) continue; const tasks = Branch.weather(p, w.j, ruleCtx(p));
     if (tasks.length) by.push([p.id, {tasks, why: ["from the weather forecast"], kind: "weather"}]); }
   // upkeep the nightly review used to do: checks done by logs, overdue big tasks, one stressor a day, EC ramp
-  for (const p of S.plants.filter(x => x.status === "active")){ const m = Rules.maintain(p, Object.assign(ruleCtx(p), {targets: targetsOf(p)})); if (m.tasks.length || m.moves.length || m.close.length) by.push([p.id, Object.assign(m, {why: [], kind: "upkeep"})]); }
+  for (const p of S.plants.filter(x => x.status === "active")){ const m = Rules.maintain(p, Object.assign(ruleCtx(p), {targets: targetsOf(p)})); if (m.tasks.length || m.moves.length || m.close.length || m.targets || (m.edits || []).length) by.push([p.id, Object.assign(m, {why: [], kind: "upkeep"})]); }
   // sensor readings react like a log would, once per plant per day (gen keys keep it from repeating)
   // (finished runs too when a jar sensor watches the storage jars)
   for (const p of S.plants.filter(x => x.status === "active" || liveJarFor(x))){ const lv = liveFor(p), lj = liveJarFor(p); if (!lv && !lj) continue;
@@ -1879,6 +1903,7 @@ function taskRow(t){
   const ask = !done && /check in with claude/i.test(t.title);
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
+    !done && checkHint(t, sel()) ? h("span",{class:"dose"}, checkHint(t, sel())) : null,
     open ? h("span",{class:"d"}, detailOf(t, sel()), t.trigger ? (t.detail ? " · " : "") + "Trigger: " + t.trigger : "") : null,
     open && howtoFor(t) ? howtoToggle("t-" + t.id, howtoFor(t), renderToday) : null,
     open && howtoFor(t) && S.openHow.has("t-" + t.id) ? howtoCard(howtoFor(t)) : null,
@@ -2361,7 +2386,9 @@ function renderLogForm(){
   const ph = phaseOf(p), fl = fieldsFor(p).slice();
   if ((ph === "grow" || ph === "bloom") && S.actions.has("Light changed")) fl.push("lamp");
   $("#l-hint").textContent = ph === "germ" ? "Tap the steps you did. A photo is plenty." : ph === "dry" ? "Weigh the same sample each time. Upload the drying sensor's CSV." : ph === "cure" ? "Jar RH from the hygrometer inside the jar." : ph === "done" ? "This run is closed. You can still add notes and photos." : "Fill what you measured, skip the rest. Grey numbers are your last values.";
-  const cut = fl.includes("nodes") ? topCut(p) : null;
+  const cut = fl.includes("nodes") ? topCut(p) : null, faded = ((S.faded || {})[p.id] || []).filter(k => F[k]);
+  if (faded.length) $("#l-hint").textContent += " Not shown while you don't use them: " + faded.map(k => labelFor(p, k, true)).join(", ") + ".";
+  if (faded.length) setTimeout(() => { if (!$("#l-showfaded")) box.append(h("button",{type:"button", id:"l-showfaded", class:"lnk sub", style:"grid-column:1/-1;justify-self:start", onclick:() => { S.showFaded = true; renderLogForm(); }}, "Show " + faded.map(k => labelFor(p, k, true)).join(", ") + " anyway")); }, 0);
   for (const k of fl){
     const l = k === "nodes" && cut ? latestSince("nodes", cut.date) : latest(k), ph0 = k === "lamp" && !l && p.lamp != null ? {v: p.lamp} : l;
     box.append(h("label",{class:"f"}, k === "nodes" && cut ? "New nodes since the " + cut.name.toLowerCase() : labelFor(p,k), h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph0 ? String(ph0.v) : "–", value: keep[k] || null})));
@@ -2957,6 +2984,21 @@ function doseFor(t, p){
   return null;
 }
 /* a step's own text without its old dose sentence when the live (learned) dose line is shown above it */
+/* v66: last night's log shapes this morning's check instead of replacing it. A check due today shows what the newest
+   log from the evening before said: all in range → a quicker look will do; something off → measure that first. A check
+   after a step is about the plant itself, so values never stand in for it. */
+function checkHint(t, p){
+  if (!p || !/^check\b/i.test(t.title || "") || t.due !== today()) return null;
+  const T = today(), L = mine(S.logs).filter(l => l.date < T && Date.now() - Date.parse(l.at) < 20 * 36e5 && !mine(S.logs).some(x => x.date === T && x.at > l.at));
+  const l = L.find(l => ["ph","ec","water","water_l","pot_kg","res_ec","jar_rh"].some(k => l[k] != null)); if (!l) return null;
+  const tg = targetsOf(p) || {}, keys = ["ph","ec","water","res_ec","jar_rh"].filter(k => l[k] != null);
+  const off = keys.filter(k => tg[k] && (num(l[k]) < tg[k][0] || num(l[k]) > tg[k][1]));
+  const when = new Date(l.at).getHours() >= 17 ? "Last night" : "Yesterday";
+  const vals = keys.map(k => labelFor(p, k, true) + " " + fmtv(k, num(l[k]))).join(" · ");
+  if (/^check:/i.test(t.title)) return off.length ? when + ": " + vals + ". " + off.map(k => labelFor(p, k, true)).join(" and ") + " off: measure " + (off.length > 1 ? "them" : "it") + " first this morning."
+    : when + ": " + vals + ", all in range. A quick look and a photo will do this morning; values only if something looks different.";
+  return when + "'s values were " + (off.length ? "off in " + off.map(k => labelFor(p, k, true)).join(", ") + ", keep an eye on it. " : "fine. ") + "This check is about the plant itself: look at it, a photo helps.";
+}
 function detailOf(t, p){ const d = t.detail || ""; return doseFor(t, p) ? d.replace(/\s*(Add|About) about [^.]*\.|\s*About [\d.]+ ml[^.]*\.(\s*Add half[^.]*\.)?|\s*Add about [^.]*\.(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
 function lastCheck(p){ const r = S.logs.filter(l => l.run === p.id).flatMap(l => (l.replies || []).map(x => x.at || "")); return [p.aiAt, p.lastReview, ...r].filter(Boolean).sort().pop() || null; }
 function stepReplies(p){ return S.logs.filter(l => l.run === p.id && (l.replies || []).length).flatMap(l => l.replies.filter(r => r.src === "ai").map(r => ({date: l.date, step: (l.step && l.step.name) || "log", text: r.text}))).slice(0, 3); }

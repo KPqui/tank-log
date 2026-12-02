@@ -51,7 +51,7 @@
       // a check every 3 days unless one is already planned (the nightly review adds its own)
       for (let k = 0; k <= HORIZON; k += 3){ const d = add(T, k);
         if (!ctx.tasks.some(t => t.run === p.id && t.status === "open" && /^check\b/i.test(t.title) && t.due && Math.abs(diff(d, t.due)) <= 1))
-          want("check-" + d, d, (ctx.check || {}).title || "Check: values, photo, sensor file", (ctx.check || {}).detail || "Log pH, EC and water temperature, take a photo, add the sensor file.", "Every 3 days" + (ph === "bloom" ? " (daily on bloom days 15–49)" : "")); }
+          want("check-" + d, d, (ctx.check || {}).title || "Check: values and a photo", (ctx.check || {}).detail || "Log pH, EC and water temperature and take a photo.", "Every 3 days" + (ph === "bloom" ? " (daily on bloom days 15–49)" : "")); }
     }
     // v54 light ramp: small, early steps towards the stage's light goal instead of one jump (indoor only)
     if ((ph === "grow" || ph === "bloom") && (p.where || "indoor") === "indoor" && !ctx.noLight){
@@ -504,9 +504,13 @@
     const T = ctx.today, moves = [], close = [], tasks = [], open = ctx.tasks.filter(t => t.run === p.id && t.status === "open");
     const logs = ctx.logs.filter(l => l.run === p.id).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
     const substantial = l => (l.photos || []).length || ["ph", "ec", "water", "jar_rh", "weight", "height", "res_ec", "water_l", "res_l"].some(k => l[k] != null);
-    // checks done by logs
+    // checks done by logs (v66: only a log on or after the due day; the evening before shapes the check, see app checkHint).
+    // A check after a step (not "Check: …") is about the plant: it needs a photo or a note, values alone don't do it.
+    // Routine checks keep their wording in step with the grower's setup (ctx.check: e.g. no "sensor file" once readings come in by themselves).
+    const edits = [];
     for (const t of open.filter(t => /^check\b/i.test(t.title) && t.due && t.due <= T)){
-      const l = logs.find(l => substantial(l) && l.date >= add(t.due, -1) && l.date <= T);
+      const look = !/^check:/i.test(t.title);
+      const l = logs.find(l => (look ? (l.photos || []).length || (l.note || "").trim() : substantial(l)) && l.date >= t.due && l.date <= T);
       if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done by your log (" + l.date.slice(5) + ")."});
       else if (t.gen && t.due < add(T, -1) && open.some(x => x !== t && /^check\b/i.test(x.title) && x.due && x.due >= T)) close.push({id: t.id, skipped: true, why: "Skipped check from " + t.due.slice(5) + " closed; a newer one is planned."});
     }
@@ -588,6 +592,8 @@
       if (js) for (const t of open.filter(t => /^cure-burp-\d{4}-\d{2}-\d{2}$/.test(t.gen || "") && t.due && t.due >= T)){
         const cd = diff(ctx.phaseStart, t.due); if (cd < 14 && !burpDay(cd, js))
           close.push({id: t.id, skipped: true, why: "Burp on " + t.due.slice(5) + " dropped: jars " + (js.dry ? "are drying out (" + Math.round(js.lo) + " %), keep them closed" : "steady at " + Math.round(js.lo) + "–" + Math.round(js.hi) + " %, every 3 days is enough") + " (" + js.src + ")."}); } }
+    const ck = ctx.check || {}; if (ck.title)
+      for (const t of open.filter(t => /^check-/.test(t.gen || "") && t.src === "app" && !pinned(t) && (t.title !== ck.title || (ck.detail && t.detail !== ck.detail)))) edits.push({id: t.id, title: ck.title, detail: ck.detail || t.detail});
     // v65 conditions (when/until) on any open task, review-made ones included
     for (const c of condCloses(p, ctx)) if (!close.some(x => x.id === c.id)) close.push(c);
     // v65 targets follow done steps: a light step done (ticked or reached by a PPFD log) moves targets.ppfd to its level
@@ -597,7 +603,7 @@
       const g = targetFor(t, p); if (!g) continue; const k = Object.keys(g)[0]; if (k in targets) continue;
       if (k === "ec" && (tgs.ec || [])[0] >= g.ec[0]) continue; targets[k] = g[k]; }
     const seen = new Set(), uniq = close.filter(c => !seen.has(c.id) && seen.add(c.id));
-    return guard(p, Object.assign({tasks, moves, close: uniq}, Object.keys(targets).length ? {targets} : {}), ctx);
+    return guard(p, Object.assign({tasks, moves, close: uniq}, Object.keys(targets).length ? {targets} : {}, edits.length ? {edits} : {}), ctx);
   }
   window.Rules = {plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn, holds, condCloses, condText, targetFor, shapeOf, dayLength};
 })();
