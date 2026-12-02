@@ -70,6 +70,19 @@
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return ymd(d); };
   const byId = id => LIST.find(s => s.id === id) || null;
+  /* v66: the photo a follow-up check needs, as [what to frame, what it lets you (or your AI) judge]. One line on Today. */
+  const CHECK_SHOT = {
+    "Check the manifold": ["top-down close-up of the hub, both arms in frame", "new growth on both arms, hub green and firm, cut dry"],
+    "Check the topping": ["top-down close-up of the cut node", "two new shoots below the cut, cut dry and not brown"],
+    "Check the FIM": ["top-down close-up of the pinched top", "how many new tips came out, no brown mushy tissue"],
+    "Check the bent branch": ["close-up of the bend from the side", "knuckle forming, the branch tip turned back up"],
+    "Check the ties": ["top-down of the whole canopy", "tips turned up, no tie cutting in, tall shoots to bend next"],
+    "Check after the leaf removal": ["top-down of the canopy, plus your usual side view", "the leaves left stand up and stay green, light now reaches the inner tops"],
+    "Check after the transplant": ["side view of the whole plant", "leaves perked up again, no droop"],
+    "Check the stretch": ["side view with something for scale (a ruler or the lamp in frame)", "how much it grew since the flip, first white pistils at the tops"],
+    "Check the top leaves": ["close-up of the top leaves under white light (phone light, grow light off or dimmed)", "pale, bleached or upward-curling tips mean too much light"]
+  };
+  const checkShot = t => (t && CHECK_SHOT[t.title]) || null;
   const forTask = t => t && t.title ? LIST.find(s => s.re.test(t.title) && !/^check\b/i.test(t.title)) || null : null;
 
   function question(note){
@@ -107,5 +120,5 @@
     const day = log.date || T;
     return {from: day, until: add(day, n - 1), reason: step.name.toLowerCase(), pause: ["feed", "light", "stress"], src: "app", days: n};
   }
-  window.Steps = {LIST, byId, forTask, detect, ack, follow, question, rest};
+  window.Steps = {LIST, byId, forTask, detect, ack, follow, question, rest, checkShot};
 })();
