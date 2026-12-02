@@ -760,7 +760,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v66";
+const APP_V = "v67";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1904,6 +1904,8 @@ function taskRow(t){
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
     !done && checkHint(t, sel()) ? h("span",{class:"dose"}, checkHint(t, sel())) : null,
+    !done && photoBrief(t, sel()) ? h("span",{class:"dose"}, photoBrief(t, sel())) : null,
+    open && photoBrief(t, sel()) ? h("span",{class:"d", style:"display:block;margin-bottom:4px"}, "The photo shows " + ((/^check:/i.test(t.title) ? routineShot(sel()) : Steps.checkShot(t)) || [0, ""])[1] + ((sel().where || "indoor") === "indoor" ? ". Take it in white light if your lamp is purple; same spot and distance each time so your photos compare. " : ". ") ) : null,
     open ? h("span",{class:"d"}, detailOf(t, sel()), t.trigger ? (t.detail ? " · " : "") + "Trigger: " + t.trigger : "") : null,
     open && howtoFor(t) ? howtoToggle("t-" + t.id, howtoFor(t), renderToday) : null,
     open && howtoFor(t) && S.openHow.has("t-" + t.id) ? howtoCard(howtoFor(t)) : null,
@@ -2995,9 +2997,34 @@ function checkHint(t, p){
   const off = keys.filter(k => tg[k] && (num(l[k]) < tg[k][0] || num(l[k]) > tg[k][1]));
   const when = new Date(l.at).getHours() >= 17 ? "Last night" : "Yesterday";
   const vals = keys.map(k => labelFor(p, k, true) + " " + fmtv(k, num(l[k]))).join(" · ");
-  if (/^check:/i.test(t.title)) return off.length ? when + ": " + vals + ". " + off.map(k => labelFor(p, k, true)).join(" and ") + " off: measure " + (off.length > 1 ? "them" : "it") + " first this morning."
-    : when + ": " + vals + ", all in range. A quick look and a photo will do this morning; values only if something looks different.";
-  return when + "'s values were " + (off.length ? "off in " + off.map(k => labelFor(p, k, true)).join(", ") + ", keep an eye on it. " : "fine. ") + "This check is about the plant itself: look at it, a photo helps.";
+  if (/^check:/i.test(t.title)) return off.length ? when + " " + off.map(k => labelFor(p, k, true) + " " + fmtv(k, num(l[k]))).join(", ") + " was off: measure " + (off.length > 1 ? "them" : "it") + " first."
+    : when + " all in range (" + vals + "): values only if something looks different.";
+  return null;
+}
+/* v66: every check that wants a photo says which shot and what it shows, so a photo is useful to the grower, the review
+   and any AI. Routine checks: the usual side view (same spot and distance each time; it also feeds the real-plant view);
+   in bloom from day ~21 a close-up of the top bud, from ~day 42 the trichomes. Seedlings: top-down. Step checks: the
+   shot from steps.js. Checks due the same day share one log: the second one says so instead of asking again. */
+function routineShot(p){
+  const ph = phaseOf(p), bd = ph === "bloom" && p.flip ? daysBetween(p.flip, today()) : null, white = (p.where || "indoor") === "indoor" ? ", in white light if your lamp is purple" : "";
+  if (ph === "germ") return ["top-down of the seedling", "colour of the first leaves, stretch of the stem"];
+  if (ph !== "grow" && ph !== "bloom") return null;
+  const side = "side view of the whole plant from your usual spot and distance" + white;
+  if (bd != null && bd >= 42) return [side + ", plus a close-up of a top bud's trichomes (phone macro or a clip-on lens)", "growth, leaf colour from the bottom up, and how cloudy or amber the trichomes are"];
+  if (bd != null && bd >= 21) return [side + ", plus a close-up of the top bud", "growth, leaf colour from the bottom up, how the buds fill in"];
+  return [side, "growth since last time, leaf colour, droop or curl, how even the tops are"];
+}
+function photoBrief(t, p){
+  if (!p || t.status === "done" || !/^check\b/i.test(t.title || "") || !t.due || t.due > today()) return null;
+  const sh = /^check:/i.test(t.title) ? (/photo/i.test(t.title + " " + (t.detail || "")) ? routineShot(p) : null) : (window.Steps && Steps.checkShot ? Steps.checkShot(t) : null);
+  if (!sh) return null;
+  const T = today(), before = S.tasks.filter(x => x.run === p.id && x.status === "open" && x.id !== t.id && /^check\b/i.test(x.title || "") && x.due && x.due <= T)
+    .find(x => (x.order || 0) < (t.order || 0) || ((x.order || 0) === (t.order || 0) && (x.due + x.id) < (t.due + t.id)));
+  const prev = before ? (/^check:/i.test(before.title) ? routineShot(p) : (window.Steps && Steps.checkShot ? Steps.checkShot(before) : null)) : null;
+  const short = x => x.replace(/ from your usual spot and distance/, ", usual spot").replace(/, in white light if your lamp is purple/, "");
+  if (prev) { const extra = sh[0].replace(/,? plus your usual side view/, "");
+    return "Photo: same log as above" + (prev[0].indexOf(extra) >= 0 ? "." : ", plus a " + short(extra) + "."); }
+  return "Photo: " + short(sh[0]) + ".";
 }
 function detailOf(t, p){ const d = t.detail || ""; return doseFor(t, p) ? d.replace(/\s*(Add|About) about [^.]*\.|\s*About [\d.]+ ml[^.]*\.(\s*Add half[^.]*\.)?|\s*Add about [^.]*\.(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
 function lastCheck(p){ const r = S.logs.filter(l => l.run === p.id).flatMap(l => (l.replies || []).map(x => x.at || "")); return [p.aiAt, p.lastReview, ...r].filter(Boolean).sort().pop() || null; }
