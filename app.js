@@ -1905,7 +1905,7 @@ function taskRow(t){
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
     !done && checkHint(t, sel()) ? h("span",{class:"dose"}, checkHint(t, sel())) : null,
     !done && photoBrief(t, sel()) ? h("span",{class:"dose"}, photoBrief(t, sel())) : null,
-    open && photoBrief(t, sel()) ? h("span",{class:"d", style:"display:block;margin-bottom:4px"}, "The photo shows " + ((/^check:/i.test(t.title) ? routineShot(sel()) : Steps.checkShot(t)) || [0, ""])[1] + ((sel().where || "indoor") === "indoor" ? ". Take it in white light if your lamp is purple; same spot and distance each time so your photos compare. " : ". ") ) : null,
+    open && photoBrief(t, sel()) ? h("span",{class:"d", style:"display:block;margin-bottom:4px"}, "The photo shows " + ((/^check:/i.test(t.title) ? routineShot(sel()) : Steps.checkShot(t)) || [0, ""])[1] + (photoFlag(sel()) ? ". " + photoFlag(sel()) + " " : (sel().where || "indoor") === "indoor" ? ". Take it in white light if your lamp is purple; same spot and distance each time so your photos compare. " : ". ") ) : null,
     open ? h("span",{class:"d"}, detailOf(t, sel()), t.trigger ? (t.detail ? " · " : "") + "Trigger: " + t.trigger : "") : null,
     open && howtoFor(t) ? howtoToggle("t-" + t.id, howtoFor(t), renderToday) : null,
     open && howtoFor(t) && S.openHow.has("t-" + t.id) ? howtoCard(howtoFor(t)) : null,
@@ -3015,6 +3015,9 @@ function routineShot(p){
   if (bd != null && bd >= 21) return [side + ", plus a close-up of the top bud", "growth, leaf colour from the bottom up, how the buds fill in"];
   return [side, "growth since last time, leaf colour, droop or curl, how even the tops are"];
 }
+/* v67: a plant's own photo conditions (flag k "photo…", e.g. a colour gel in front of the side view) replace the generic
+   light tip, so the grower, the review and any AI judge colour from the right shot */
+function photoFlag(p){ const f = ((p && p.flags) || []).find(f => /^photo/.test(f.k || "")); return f ? f.text : null; }
 function photoBrief(t, p){
   if (!p || t.status === "done" || !/^check\b/i.test(t.title || "") || !t.due || t.due > today()) return null;
   const sh = /^check:/i.test(t.title) ? (/photo/i.test(t.title + " " + (t.detail || "")) ? routineShot(p) : null) : (window.Steps && Steps.checkShot ? Steps.checkShot(t) : null);
