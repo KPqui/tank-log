@@ -23,7 +23,9 @@ You run unattended, once a week, on a fixed budget. Quality over quantity: one g
   - 15 or more (busy week): **1 page**
   - 6 to 14 (normal week): **2 pages**
   - 5 or fewer (quiet week): **4 pages**
-  Never more than 4 pages or ~50 lookups, whatever the count: the rest of the week's usage stays free for the owner.
+  After the pages, a strain batch from `strain-queue.json` by the same tier: busy **none**, normal **10**, quiet **20**
+  sheets, following "Strain database run" below (push after each batch of 10).
+  Never more than 4 pages + 20 strain sheets, whatever the count: the rest of the week's usage stays free for the owner.
   Note the count and the tier in knowledge-runs.json.
 - Strain sheets are no longer written here: the strain database run owns them (`strain-queue.json`). If a strain
   shows up in the knowledge queue, move it there instead.
@@ -107,6 +109,8 @@ A second weekly task fills strains.json with Level 1 sheets for the ~500 most po
 EU/US breeders about 50/50, ranked by seed availability: breeder/seedbank bestsellers and award winners; no clone-only strains).
 Its queue is PRIVATE: KPqui/tank-log-data/strain-queue.json. Budget per run: up to 40 sheets, about 1 web lookup per strain
 (one search that shows the breeder or a big vendor's data sheet; a second only when the first has no flowering time).
+Search often returns links only and the shell can't reach vendor sites: then read the pages through the web-fetch agent,
+one agent call per batch of 10, using only URLs from the search results.
 Work in batches of 10: search all 10 in parallel, write those 10 sheets to the file, then the next batch.
 After writing, run `node tools/derive-spectra.js`: it fills the Character sliders (spectra), spectraNote, terpNote and a
 confidence label from what each sheet says; a sheet with no basis for a slider gets none. Give it something to work with:
