@@ -3852,6 +3852,895 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-11-29"
+  "updated": "2026-11-29",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.16,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.35,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "medium"
+ },
+ {
+  "id": "six-shooter-auto-fast-buds",
+  "name": "Six Shooter Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto (about 70 % sativa, 30 % indica per vendor data sheet); Crystal METH x Mexican Airlines",
+  "flowering": "70–77 days from seed (vendor data sheet; the description says as little as about 63 days)",
+  "height": "100–140 cm indoors (vendor listing)",
+  "yield": "up to ~650 g/m² indoors, up to ~350 g per plant outdoors (vendor listing)",
+  "thc": "~21 % (vendor listing, breeder claim)",
+  "cbd": "0–1 % (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty per vendor",
+  "terpenes": [
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Terpinolene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "tropical",
+   "spicy",
+   "earthy"
+  ],
+  "effects": [
+   "cerebral",
+   "strong",
+   "energetic"
+  ],
+  "lineage": {
+   "name": "Six Shooter Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Crystal METH"
+    },
+    {
+     "name": "Mexican Airlines"
+    }
+   ]
+  },
+  "story": "A cross of two of Fast Buds' own autos, Crystal METH and Mexican Airlines. The breeder pitches it as the biggest and tallest plant in its autoflower range, with a sativa-leaning, citrus-forward profile.",
+  "growNotes": [
+   "One of the taller autos; plan headroom before the stretch, since an auto cannot be vegged longer to recover from stress.",
+   "Listed yields span a wide range; container size and light intensity matter more than usual for a large auto."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Six Shooter Auto (FastBuds)",
+    "u": "https://www.zamnesia.com/3922-fastbuds-autoflowering-six-shooter-Auto-feminized.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.86,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.72,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "easy-bud-royal-queen-seeds",
+  "name": "Easy Bud",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (about 55 % indica, 15 % sativa, 30 % ruderalis per vendor); White Indica x ruderalis",
+  "flowering": "63–70 days from seed (vendor data sheet; the description says about 63 days)",
+  "height": "50–60 cm indoors, ~110 cm outdoors (vendor listing)",
+  "yield": "up to ~350 g/m² indoors, ~45–100 g per plant outdoors (vendor listing)",
+  "thc": "~12 % (vendor listing, breeder claim)",
+  "cbd": "low (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "skunk",
+   "earthy",
+   "peppery"
+  ],
+  "effects": [
+   "relaxing",
+   "calm",
+   "body-focused"
+  ],
+  "lineage": {
+   "name": "Easy Bud",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "White Indica"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "A compact, low-THC autoflower from Royal Queen Seeds made by crossing a White Indica with ruderalis. As the name says, it is aimed at first-time growers who want a short, forgiving plant.",
+  "growNotes": [
+   "Very small plant; suits tiny tents, windowsills and balconies.",
+   "Light feeder like most compact autos; start at low nutrient strength."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Easy Bud Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/117-royal-queen-seeds-easy-bud-autoflowering.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.29,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.47,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.35,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "tangie-matic-fast-buds",
+  "name": "Tangie'matic",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto (no percentages given); Tangie x ruderalis",
+  "flowering": "63 days from germination (Seedfinder data block)",
+  "height": "80–130 cm (breeder EU listing via Seedfinder); up to ~150 cm outdoors in large pots",
+  "yield": "450–650 g/m², 50–350 g per plant (breeder listing via Seedfinder)",
+  "thc": "~21–23 % (breeder claim)",
+  "cbd": "~0.9 % (breeder claim)",
+  "climate": "Indoors, outdoors or greenhouse",
+  "terpenes": [],
+  "taste": [
+   "tangerine",
+   "citrus",
+   "fruity",
+   "spicy"
+  ],
+  "effects": [
+   "uplifting",
+   "creative",
+   "energetic"
+  ],
+  "lineage": {
+   "name": "Tangie'matic",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Tangie"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering take on Tangie, the orange-scented California hybrid. According to Seedfinder, the breeder started from a Tangie clone picked up at an event in San Bernardino and crossed it into ruderalis.",
+  "growNotes": [
+   "Sativa-leaning structure; expect some stretch in the first days of flowering.",
+   "Strong citrus smell; plan carbon filtration indoors."
+  ],
+  "sources": [
+   {
+    "t": "Seedfinder: Tangie'matic (Fast Buds Company)",
+    "u": "https://seedfinder.eu/en/strain-info/tangie-matic/fast-buds-company",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.92,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.71,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "purple-queen-automatic-royal-queen-seeds",
+  "name": "Purple Queen Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (about 80 % indica, 15 % sativa, 5 % ruderalis per breeder); Purple Queen x Critical Auto",
+  "flowering": "56–70 days from seed (vendor listing is inconsistent: description 56–63, data sheet 63–70)",
+  "height": "80–130 cm indoors, up to ~140 cm outdoors (vendor listing)",
+  "yield": "up to ~400 g/m² indoors, 80–150 g per plant outdoors (vendor listing)",
+  "thc": "~16 % (vendor listing, breeder claim)",
+  "cbd": "not stated",
+  "climate": "Temperate and Mediterranean climates; indoors",
+  "terpenes": [],
+  "taste": [
+   "sweet",
+   "fruity",
+   "pine",
+   "lemon"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "calm"
+  ],
+  "lineage": {
+   "name": "Purple Queen Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Purple Queen"
+    },
+    {
+     "name": "Critical Auto"
+    }
+   ]
+  },
+  "story": "An autoflowering version of Royal Queen Seeds' Purple Queen, crossed with Critical Auto. Purple Queen's indica roots go back to Purple Afghani and Hindu Kush, which is where the purple colouring comes from.",
+  "growNotes": [
+   "Purple colour tends to show more with cooler night temperatures late in flowering.",
+   "Indica structure with dense buds; keep humidity down late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Purple Queen Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/5943-royal-queen-seeds-purple-queen-automatic-feminized.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.12,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "wedding-cheesecake-auto-fast-buds",
+  "name": "Wedding Cheesecake Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-leaning auto (about 65 % sativa, 35 % indica per vendor); autoflowering Wedding Cheesecake",
+  "flowering": "56–70 days from seed (vendor: description 56–63, data sheet 63–70)",
+  "height": "~130 cm indoors (vendor listing)",
+  "yield": "up to ~600 g/m² indoors, up to ~300 g per plant outdoors (vendor listing)",
+  "thc": "~21–22 % (vendor listing, breeder claim)",
+  "cbd": "~1 % (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "candy",
+   "fruity",
+   "earthy"
+  ],
+  "effects": [
+   "uplifting",
+   "cerebral",
+   "long-lasting"
+  ],
+  "lineage": {
+   "name": "Wedding Cheesecake Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Wedding Cheesecake"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds converted the dessert-style Wedding Cheesecake into an autoflower. The vendor describes a sweet, candy-like profile on a fairly tall auto plant.",
+  "growNotes": [
+   "Fairly tall for an auto; low-stress training early keeps the canopy even.",
+   "Dense colas; good airflow helps late in flowering."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Wedding Cheesecake Auto (FastBuds)",
+    "u": "https://www.zamnesia.com/6119-fastbuds-autoflowering-wedding-cheesecake-Auto-feminized.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.81,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.69,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "quick-one-royal-queen-seeds",
+  "name": "Quick One",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); descends from Lowryder (Williams Wonder x Northern Lights x ruderalis)",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "~60 cm indoors, ~100 cm outdoors (vendor listing)",
+  "yield": "up to ~350 g/m² indoors, ~45–150 g per plant outdoors (vendor listing)",
+  "thc": "~13 % (vendor listing, breeder claim)",
+  "cbd": "medium (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "lemon",
+   "lime",
+   "citrus"
+  ],
+  "effects": [
+   "relaxing",
+   "mild",
+   "cerebral"
+  ],
+  "lineage": {
+   "name": "Quick One",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Lowryder"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "One of Royal Queen Seeds' fastest autos, built on Lowryder, one of the first widely sold autoflowers. It is a small, mild plant aimed at quick harvests.",
+  "growNotes": [
+   "Very short cycle; avoid topping or heavy training that costs recovery time.",
+   "Small plant; a 7–11 L container is usually enough."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Quick One Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/118-royal-queen-seeds-quick-one-autoflowering.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.32,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.45,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.35,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "zkittlez-auto-fast-buds",
+  "name": "Zkittlez Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto (about 60 % indica, 40 % sativa per vendor); Zkittlez Z3 x Grapefruit x autoflower",
+  "flowering": "56–70 days from seed (vendor: description 56–63, data sheet 63–70)",
+  "height": "medium indoors, ~100 cm outdoors (vendor listing)",
+  "yield": "up to ~500 g/m² indoors, up to ~300 g per plant outdoors (vendor listing)",
+  "thc": "~23 % (vendor listing, breeder claim)",
+  "cbd": "~1 % (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "candy",
+   "berry",
+   "chocolate"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting",
+   "euphoric",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Zkittlez Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Zkittlez"
+    },
+    {
+     "name": "Grapefruit"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering version of Zkittlez, the candy-scented US strain, with Grapefruit in the mix. It is sold on its sweet, fruit-candy terpene profile.",
+  "growNotes": [
+   "Medium-sized auto; works with light low-stress training.",
+   "Terpene-heavy strains keep more aroma with a slow, cool dry."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Zkittlez Auto (FastBuds)",
+    "u": "https://www.zamnesia.com/5455-fastbuds-autoflowering-zkittlez-Auto-feminized.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.48,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "chunkadelic-auto-humboldt-seed-company",
+  "name": "Chunkadelic Auto",
+  "breeder": "Humboldt Seed Company",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (breeder: \"Indica dominant, minor variation\"); Dark Devil Headband x Magic Melon Auto",
+  "flowering": "75–85 days from seed (breeder page)",
+  "height": "not stated",
+  "yield": "not stated",
+  "thc": "~18–22 % average (breeder claim)",
+  "cbd": "not stated",
+  "climate": "not stated",
+  "terpenes": [],
+  "taste": [
+   "tangerine",
+   "skunky",
+   "fuel"
+  ],
+  "effects": [
+   "relaxing",
+   "heavy"
+  ],
+  "lineage": {
+   "name": "Chunkadelic Auto",
+   "by": "Humboldt Seed Company",
+   "parents": [
+    {
+     "name": "Dark Devil Headband"
+    },
+    {
+     "name": "Magic Melon Auto"
+    }
+   ]
+  },
+  "story": "An original Humboldt Seed Company autoflower, crossing Dark Devil Headband with their Magic Melon Auto. The name is a nod to Parliament-Funkadelic and to \"cunkle\", a word for the chunky buds of Caramel Cream.",
+  "growNotes": [
+   "On the longer side for an auto; allow up to about 85 days from seed.",
+   "Strong fuel-and-skunk smell; carbon filtration recommended indoors."
+  ],
+  "sources": [
+   {
+    "t": "Humboldt Seed Company: Chunkadelic Autoflower",
+    "u": "https://humboldtseedcompany.com/chunkadelic-autoflower/",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.16,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "royal-cheese-automatic-royal-queen-seeds",
+  "name": "Royal Cheese Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Cheese x Royal Critical x ruderalis",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "~100 cm indoors, up to ~120 cm outdoors (vendor listing)",
+  "yield": "up to ~500 g/m² indoors, ~140–250 g per plant outdoors (vendor listing)",
+  "thc": "~12 % (vendor listing, breeder claim)",
+  "cbd": "medium (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "cheese",
+   "spicy",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "strong",
+   "body-focused"
+  ],
+  "lineage": {
+   "name": "Royal Cheese Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Cheese"
+    },
+    {
+     "name": "Royal Critical"
+    },
+    {
+     "name": "Ruderalis"
+    }
+   ]
+  },
+  "story": "A three-way autoflowering cross of Cheese, Royal Critical and ruderalis from Royal Queen Seeds. It keeps the famous pungent smell of the UK Cheese in a fast plant.",
+  "growNotes": [
+   "Very pungent in flowering; plan odour control.",
+   "Moderate THC and medium CBD per the breeder; a forgiving auto for beginners."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Royal Cheese Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/1739-royal-queen-seeds-royal-cheese-automatic-feminized.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.42,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.9,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.35,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "emerald-fire-og-auto-humboldt-seed-company",
+  "name": "Emerald Fire OG Auto",
+  "breeder": "Humboldt Seed Company",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Fire OG (Dark Heart Nursery) x Humboldt OG lineage",
+  "flowering": "77–84 days from seed (vendor listing)",
+  "height": "not stated",
+  "yield": "not stated",
+  "thc": "~23–28 % (vendor listing, breeder claim)",
+  "cbd": "low (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors; listed as easy",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Pinene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "earthy",
+   "pine",
+   "citrus"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting",
+   "euphoric"
+  ],
+  "lineage": {
+   "name": "Emerald Fire OG Auto",
+   "by": "Humboldt Seed Company",
+   "parents": [
+    {
+     "name": "Fire OG"
+    },
+    {
+     "name": "Humboldt OG"
+    }
+   ]
+  },
+  "story": "An OG-family autoflower from Humboldt Seed Company built on Dark Heart Nursery's Fire OG and Humboldt OG. The breeder pitches it as easy to grow with large, dense buds.",
+  "growNotes": [
+   "Long for an auto at around 77–84 days; plan the schedule accordingly.",
+   "Dense OG-type buds; watch humidity late in flowering."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Emerald Fire OG Autoflower (Humboldt Seed Company)",
+    "u": "https://www.zamnesia.com/8265-humboldt-seed-company-emerald-fire-og-automatic.html",
+    "d": "2026-12-03"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-03",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.86,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  }
 ]
