@@ -15,9 +15,16 @@ You run unattended, once a week, on a fixed budget. Quality over quantity: one g
 ## Two runs a week
 - **Sunday run** (night Sat→Sun): up to **2 topic pages**, about **25 web lookups**. Page 1: the top item by the
   picking rules below (may be about the active plants). Page 2: the next open `track: "setup"` item.
-- **Tuesday top-up** (Tuesday evening, before the weekly usage reset on Wednesday): only `track: "setup"` items, up to
-  **4 pages**, about **50 lookups**. Commit and push after **each** page, so a run that is cut off (usage limit,
-  timeout) loses nothing. Stop early when the setup items are done; then take other open pages.
+- **Tuesday top-up** (Tuesday evening, before the weekly usage reset on Wednesday): only `track: "setup"` items,
+  about **12 lookups per page**. Commit and push after **each** page, so a run that is cut off (usage limit, timeout)
+  loses nothing. The number of pages scales with how busy the owner was this week (no tool shows real usage, so this is
+  a proxy). Count app-build commits in KPqui/tank-log over the last 7 days (`git fetch --shallow-since=<7 days ago>`,
+  then messages starting with `v` + a number, like "v63: …"):
+  - 15 or more (busy week): **1 page**
+  - 6 to 14 (normal week): **2 pages**
+  - 5 or fewer (quiet week): **4 pages**
+  Never more than 4 pages or ~50 lookups, whatever the count: the rest of the week's usage stays free for the owner.
+  Note the count and the tier in knowledge-runs.json.
 - Strain sheets are no longer written here: the strain database run owns them (`strain-queue.json`). If a strain
   shows up in the knowledge queue, move it there instead.
 - Prefer updating an existing entry over writing a new one on the same subject (search the public files first).
@@ -31,6 +38,16 @@ should answer, in this order where it fits: what the setup is and who it suits; 
 the routine (how often, in days); typical numbers with sources; the 3–5 most common failures and how to spot them early;
 how it changes from veg to bloom. Link related setup pages with `related`. When a page shows a missing setup
 (e.g. a medium nobody has covered), add it as a `track: "setup"` item.
+
+## Finish line (don't overbuild)
+The knowledge base is for a grow app, not an encyclopedia. Scope: one page per common grow setup (`track: "setup"`),
+plus the core problem, technique, environment, harvest and cure pages already in the queue: roughly **40 pages in total**.
+- Don't add queue items outside that scope, except when the active plants need a topic soon or beta-tester feedback
+  asks for it (then say so in `why`).
+- Once the in-scope queue is empty, the Tuesday top-up does nothing, and the Sunday run only does rechecks
+  (entries older than 365 days or contradicted) and topics the active plants need. "Nothing to do" is a good result.
+- Better pages beat more pages: if budget is left, improve an `unreviewed` page (missing second source, unread paper)
+  instead of opening a new subject.
 
 ## Tips: only when earned
 - At most **1 tip per run**, and only when the page research turned up a striking, sourced fact not already in
