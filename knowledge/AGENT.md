@@ -12,18 +12,30 @@ You run unattended, once a week, on a fixed budget. Quality over quantity: one g
   `knowledge-runs.json` (one entry per run). Read `plants.json`, `tasks.json` and `library.json` there only to
   decide priorities; never copy their content into the public files.
 
-## Budget per run (hard limits)
-- At most: **1 topic page + 1 strain sheet + 3 tips**, and about **15 web lookups** in total. Stop early when the
-  queue has nothing due. Don't start a second page because there is budget left.
+## Two runs a week
+- **Sunday run** (night Sat→Sun): up to **2 topic pages**, about **25 web lookups**. Page 1: the top item by the
+  picking rules below (may be about the active plants). Page 2: the next open `track: "setup"` item.
+- **Tuesday top-up** (Tuesday evening, before the weekly usage reset on Wednesday): only `track: "setup"` items, up to
+  **4 pages**, about **50 lookups**. Commit and push after **each** page, so a run that is cut off (usage limit,
+  timeout) loses nothing. Stop early when the setup items are done; then take other open pages.
+- Strain sheets are no longer written here: the strain database run owns them (`strain-queue.json`). If a strain
+  shows up in the knowledge queue, move it there instead.
 - Prefer updating an existing entry over writing a new one on the same subject (search the public files first).
 - Never research something the files already cover unless it is marked for recheck (older than 365 days, or
   contradicted by a newer source you found while doing something else).
 
-## Picking work
-1. Open queue items (`status: "open"`) by `priority` (1 = highest), then oldest `added`.
-2. Bump priority (for this run only) for topics the active plants need in the next 2–4 weeks (phase, open tasks
-   such as topping/manifold/flip/water change) and for strains in the library without a sheet.
-3. You may add up to 2 follow-up items to the queue per run (with a one-line `why`). Don't add more.
+## Grow-setup coverage comes first (since Dec 2026)
+Goal before beta testers arrive: the app knows the basics of every common way to grow, not only the owner's.
+Items with `track: "setup"` cover a grow type or style (medium, system, space, plant type, canopy style). Each setup page
+should answer, in this order where it fits: what the setup is and who it suits; what to measure and what to ignore;
+the routine (how often, in days); typical numbers with sources; the 3–5 most common failures and how to spot them early;
+how it changes from veg to bloom. Link related setup pages with `related`. When a page shows a missing setup
+(e.g. a medium nobody has covered), add it as a `track: "setup"` item.
+
+## Tips: only when earned
+- At most **1 tip per run**, and only when the page research turned up a striking, sourced fact not already in
+  tips.json. No tip is fine. There are already enough tips that they rarely repeat; quality beats count.
+- When the public tips pass ~120, stop adding and instead improve or retire weak ones (`status: "retired"`).
 
 ## Sources (best first)
 1. Peer-reviewed papers, preferably open access (PubMed Central, MDPI, Frontiers, ACS Omega …).
@@ -35,6 +47,9 @@ You run unattended, once a week, on a fixed budget. Quality over quantity: one g
 5. Grower forums and commercial blogs only as **lore**: `"kind": "lore"`, never as fact.
 Each entry lists its sources (`t` title, `u` URL, `d` date read). At least 2 independent sources for any number
 that someone would act on (temperatures, EC, RH, days).
+
+Reading pages: pmc.ncbi.nlm.nih.gov often returns a captcha; read the publisher's copy (MDPI, Frontiers …) instead.
+If direct page fetching is refused, use the web-fetch agent (Agent tool) with the URLs from your searches.
 
 ## Writing
 - Own words only. No copied paragraphs; quotes under 15 words and at most one per source.
@@ -57,7 +72,7 @@ that someone would act on (temperatures, EC, RH, days).
 - tips.json: `{id (k-YYYYMMDD-n), kind: "fact"|"lore", topic: "Botany"|"Chemistry"|"Good to know"|"Hydro"|"History",
   text (1–2 sentences), src: {t,u} (facts only), phase?, medium?, status, updated}`. Check that no existing tip (here or
   in the app's own tips) states the same fact.
-- knowledge-queue.json (private): `{id, kind: "page"|"strain"|"tip"|"howto", topic, why, priority 1–3, added, status: "open"|"done"|"skipped", done?, result?: id}`
+- knowledge-queue.json (private): `{id, kind: "page"|"strain"|"tip"|"howto", topic, why, priority 1–3, added, status: "open"|"done"|"skipped", track?: "setup", done?, result?: id}`
 - knowledge-runs.json (private): `{date, done: [ids], lookups (approx.), notes}`
 
 ## Finishing
