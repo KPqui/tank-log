@@ -760,7 +760,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v67";
+const APP_V = "v68";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1903,6 +1903,7 @@ function taskRow(t){
   const ask = !done && /check in with claude/i.test(t.title);
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
+    !done && t.mix && /About .*?\)\./.test(t.detail || "") ? h("span",{class:"dose"}, (t.detail.match(/About .*?\)\./) || [""])[0]) : null,
     !done && checkHint(t, sel()) ? h("span",{class:"dose"}, checkHint(t, sel())) : null,
     !done && photoBrief(t, sel()) ? h("span",{class:"dose"}, photoBrief(t, sel())) : null,
     open && photoBrief(t, sel()) ? h("span",{class:"d", style:"display:block;margin-bottom:4px"}, "The photo shows " + ((/^check:/i.test(t.title) ? routineShot(sel()) : Steps.checkShot(t)) || [0, ""])[1] + (photoFlag(sel()) ? ". " + photoFlag(sel()) + " " : (sel().where || "indoor") === "indoor" ? ". Take it in white light if your lamp is purple; same spot and distance each time so your photos compare. " : ". ") ) : null,
@@ -3030,7 +3031,7 @@ function photoBrief(t, p){
     return "Photo: same log as above" + (prev[0].indexOf(extra) >= 0 ? "." : ", plus a " + short(extra) + "."); }
   return "Photo: " + short(sh[0]) + ".";
 }
-function detailOf(t, p){ const d = t.detail || ""; return doseFor(t, p) ? d.replace(/\s*(Add|About) about [^.]*\.|\s*About [\d.]+ ml[^.]*\.(\s*Add half[^.]*\.)?|\s*Add about [^.]*\.(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
+function detailOf(t, p){ const d = t.detail || ""; return doseFor(t, p) ? d.replace(/\s*(Add|About) about .*?\.(?=\s|$)|\s*About [\d.]+ ml.*?\.(?=\s|$)(\s*Add half.*?\.(?=\s|$))?|\s*Add about .*?\.(?=\s|$)(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
 function lastCheck(p){ const r = S.logs.filter(l => l.run === p.id).flatMap(l => (l.replies || []).map(x => x.at || "")); return [p.aiAt, p.lastReview, ...r].filter(Boolean).sort().pop() || null; }
 function stepReplies(p){ return S.logs.filter(l => l.run === p.id && (l.replies || []).length).flatMap(l => l.replies.filter(r => r.src === "ai").map(r => ({date: l.date, step: (l.step && l.step.name) || "log", text: r.text}))).slice(0, 3); }
 async function aiPhotoFiles(paths){
