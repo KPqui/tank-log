@@ -304,14 +304,35 @@
     return (k === "feed" || k === "topdress") ? pz.includes("feed") : k === "light" ? pz.includes("light") : k === "stress" ? pz.includes("stress") : false;
   }
   const TWIN = {feed: 7, light: 7, ph: 7, cool: 7, topoff: 7, topdress: 7, remeasure: 0};
+  /* v68 the day's steps make sense together. MERGE: two actions due the same day that touch the same water become one step
+     (hydro: top-off + feed = top off with nutrients; soil/coco: water + feed = water with nutrients). SUPERSEDE: a "wait and see"
+     step goes when an action on the same value is due that day or earlier (mixing resets pH: measure after mixing instead).
+     Add pairs here; maintain applies them to open steps, guard to new ones. */
+  const MERGE = [["feed", "topoff"], ["feed", "water"]];
+  const SUPERSEDE = {remeasure: ["feed", "topoff", "ph", "water"]};
+  const SUPER_WHY = {remeasure: "today's feed or top-off changes the pH anyway; measure it 15–30 minutes after mixing instead."};
+  function mixTask(p, T, f, o){
+    const k = kindOf(o), L = (/~?\s*([\d.,]+)\s*L\b/.exec(o.title || "") || [])[1];
+    const sent = re => (re.exec(f.detail || "") || [""])[0];   // whole sentences (decimals like 7.5 don't end one)
+    const dose = sent(/About .*?\)\.(?=\s|$)/) || sent(/About .*?\.(?=\s|$)/);
+    const doseT = dose.replace(/ in ([\d.,]+) L →/, " for the whole $1 L tank →");
+    const title = k === "topoff" ? "Top off" + (L ? " ~" + L + " L" : "") + " with nutrients" : "Water with nutrients";
+    const detail = sent(/EC [\d.]+ is .*?\.(?=\s|$)/) + " " + (doseT ? doseT + " " : "") +
+      (k === "topoff" ? "Stir the nutrients into the top-off water, then pour it in" + (/gauge/i.test(o.detail || o.title) ? " and note the gauge before and after" : "") + ". " : "Mix the nutrients into the watering can. ") +
+      "Measure EC and pH 15–30 minutes later: that is also today's pH check.";
+    return task(p, "mix-" + T, T, title, detail.trim(), "Feed and " + (k === "topoff" ? "top-off" : "watering") + " due the same day", Object.assign({kind: "feed", mix: ["feed", k]}, Array.isArray(f.aim) ? {aim: f.aim} : {}));
+  }
   function guard(p, r, ctx){
     if (!r) return r; const T = ctx.today, rest = restOf(p, T), held = [];
-    const open = (ctx.tasks || []).filter(t => t.run === p.id && t.status === "open");
+    const gone = new Set((r.close || []).map(c => c.id));   // steps this result closes don't count as twins (v68 merges)
+    const open = (ctx.tasks || []).filter(t => t.run === p.id && t.status === "open" && !gone.has(t.id));
     const tasks = [];
     for (const t of r.tasks || []){ const k = kindOf(t); if (k && !t.kind && TWIN[k] != null) t.kind = k;
       if (t.urgent){ tasks.push(t); continue; }
       if (paused(rest, k)){ held.push("\"" + t.title + "\" held: resting until " + rest.until.slice(5) + (rest.reason ? " (" + rest.reason + ")" : "")); continue; }
-      if (TWIN[k] != null && open.concat(tasks).some(o => o.id !== t.id && kindOf(o) === k && (!o.due || !t.due || Math.abs(diff(o.due, t.due)) <= TWIN[k]))){ held.push("\"" + t.title + "\" skipped: one is already planned"); continue; }
+      if (TWIN[k] != null && open.concat(tasks).some(o => o.id !== t.id && (kindOf(o) === k || (o.mix || []).includes(k)) && (!o.due || !t.due || Math.abs(diff(o.due, t.due)) <= TWIN[k]))){ held.push("\"" + t.title + "\" skipped: one is already planned"); continue; }
+      // v68: a "wait and see" step loses to an action on the same value due the same day or earlier
+      const acts = SUPERSEDE[k]; if (acts && t.due && open.concat(tasks).some(o => o.id !== t.id && acts.includes(kindOf(o)) && o.due && o.due <= t.due)){ held.push("\"" + t.title + "\" skipped: " + SUPER_WHY[k]); continue; }
       tasks.push(t); }
     const moves = [];
     for (const m of r.moves || []){ const t = open.find(x => x.id === m.id); if (!t) continue;
@@ -537,9 +558,9 @@
       const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
       if (l && l.date >= made && l.ec >= t.aim[0] - 0.05) close.push({id: t.id, at: l.at, done: true, why: "\"" + t.title + "\" done: your feed reached EC " + l.ec + " (" + l.date.slice(5) + ")."}); }
     // v64: a plain feed task (no ramp aim) closes with the next feed logged on or after its day
-    for (const t of open.filter(t => !Array.isArray(t.aim) && kindOf(t) === "feed" && !pinned(t))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
-      const l = logs.find(l => l.at && l.date >= made && ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed")));
-      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you fed (" + l.date.slice(5) + ")."}); }
+    for (const t of open.filter(t => !Array.isArray(t.aim) && kindOf(t) === "feed" && (!pinned(t) || t.mix))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
+      const l = logs.find(l => l.at && l.date >= made && ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed") || (t.mix && (+l.top_l > 0 || (l.actions || []).some(a => /topped off|watered/i.test(a))))));
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you " + (t.mix ? "logged it" : "fed") + " (" + l.date.slice(5) + ")."}); }
     // v64: a top-off step closes with the next top-off logged on or after its day
     for (const t of open.filter(t => kindOf(t) === "topoff" && !pinned(t))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
       const l = logs.find(l => l.at && l.date >= made && (+l.top_l > 0 || (l.actions || []).includes("Topped off")));
@@ -594,6 +615,18 @@
           close.push({id: t.id, skipped: true, why: "Burp on " + t.due.slice(5) + " dropped: jars " + (js.dry ? "are drying out (" + Math.round(js.lo) + " %), keep them closed" : "steady at " + Math.round(js.lo) + "–" + Math.round(js.hi) + " %, every 3 days is enough") + " (" + js.src + ")."}); } }
     const ck = ctx.check || {}; if (ck.title)
       for (const t of open.filter(t => /^check-/.test(t.gen || "") && t.src === "app" && !pinned(t) && (t.title !== ck.title || (ck.detail && t.detail !== ck.detail)))) edits.push({id: t.id, title: ck.title, detail: ck.detail || t.detail});
+    // v68 the day's steps together: merge same-day actions on the same water, drop wait-and-see steps an action overtakes
+    { const now = new Date().toISOString(), live = () => open.filter(t => !close.some(c => c.id === t.id));
+      for (const [a, b] of MERGE){ const due = t => t.due && t.due <= T && !t.mix, ta = live().find(t => kindOf(t) === a && due(t)), tb = live().find(t => kindOf(t) === b && due(t));
+        if (!ta || !tb || ta.urgent || tb.urgent || tasks.some(t => t.mix)) continue;
+        const m = mixTask(p, T, ta, tb); if (has(ctx, p, m.gen)) continue;
+        const pn = ta.pin || tb.pin || (pinned(ta) || pinned(tb) ? {by: "plan", at: T} : null); if (pn) m.pin = pn;   // merging keeps the day, so a pin carries over
+        tasks.push(m);
+        for (const t of [ta, tb]) close.push({id: t.id, at: now, skipped: true, why: "\"" + t.title + "\" merged into \"" + m.title + "\": both were due today."}); }
+      const acts = live().concat(tasks);
+      for (const t of live().filter(t => SUPERSEDE[kindOf(t)] && !pinned(t))){ const ks = SUPERSEDE[kindOf(t)];
+        if (acts.some(o => o.id !== t.id && (ks.includes(kindOf(o)) || (o.mix || []).some(x => ks.includes(x))) && o.due && t.due && o.due <= t.due))
+          close.push({id: t.id, at: now, skipped: true, why: "\"" + t.title + "\" dropped: " + SUPER_WHY[kindOf(t)]}); } }
     // v65 conditions (when/until) on any open task, review-made ones included
     for (const c of condCloses(p, ctx)) if (!close.some(x => x.id === c.id)) close.push(c);
     // v65 targets follow done steps: a light step done (ticked or reached by a PPFD log) moves targets.ppfd to its level
