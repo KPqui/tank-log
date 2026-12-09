@@ -45,12 +45,23 @@
     return {k: r.ec / (r.ml * parts / r.l), basis: "label", spread: 0.3};
   }
   function lastFeed(logs, p){ const L = mine(logs, p).filter(l => l.feed && l.feed.ml); return L.length ? L[L.length - 1].feed : null; }
+  /* v70: a nutrient line's stage parts follow the plant's phase: "Grow A" becomes "Bloom A" from the flip (and back for a
+     re-veg), so the log form, Today and the AI all name the same bottles. Lines with other words (Vega/Flores, Veg/Bloom,
+     Grow/Flower/Bloom) are covered; anything else keeps its name. */
+  const STAGE = [[/\bgrow\b/i, "Bloom", /\bbloom\b/i, "Grow"], [/\bvega\b/i, "Flores", /\bflores\b/i, "Vega"], [/\bveg\b/i, "Bloom", null, null]];
+  function stageName(n, phase){
+    for (const [g, b, bl, gr] of STAGE){
+      if (phase === "bloom" && g.test(n)) return n.replace(g, m => m[0] === m[0].toLowerCase() ? b.toLowerCase() : b);
+      if (phase === "grow" && bl && bl.test(n)) return n.replace(bl, m => m[0] === m[0].toLowerCase() ? gr.toLowerCase() : gr); }
+    return n;
+  }
+  const phaseOfP = p => p.phase || (p.flip && p.flip <= new Date().toISOString().slice(0, 10) ? "bloom" : "grow");
   function ratio(p, logs){
-    const f = lastFeed(logs, p);
+    const f = lastFeed(logs, p), ph = phaseOfP(p);
     if (f){ const e = ecParts(f.ml), s = e.reduce((a, [, v]) => a + +v, 0);
-      return {parts: e.map(([n, v]) => [n, +v / s]), extras: Object.entries(f.ml).filter(([n, v]) => +v > 0 && NO_EC.test(n)).map(([n, v]) => [n, +v / f.vol])}; }
+      return {parts: e.map(([n, v]) => [stageName(n, ph), +v / s]), extras: Object.entries(f.ml).filter(([n, v]) => +v > 0 && NO_EC.test(n)).map(([n, v]) => [stageName(n, ph), +v / f.vol])}; }
     const names = p.doseRef && p.doseRef.parts ? String(p.doseRef.parts).split(/,| and /).map(s => s.trim()).filter(Boolean) : ["CalMag", "Part A", "Part B"];
-    return {parts: names.map(n => [n, 1 / names.length]), extras: []};
+    return {parts: names.map(n => [stageName(n, ph), 1 / names.length]), extras: []};
   }
   /* {from, to, vol} → {items:[{name, ml}], extras, basis, n, range:[lo,hi], text} or null */
   function suggest(p, logs, o){
@@ -69,7 +80,8 @@
     const list = same ? items[0].ml + " ml each of " + items.map(x => x.name).join(", ") : items.map(x => x.ml + " ml " + x.name).join(", ");
     const why = basis === "yours" ? "from your " + pts.length + " measured feed" + (pts.length > 1 ? "s" : "") : basis === "label" ? "from your dose note, not measured yet" : "a first guess, not measured yet";
     const text = "About " + list + (extras.length ? " (+ " + extras.map(x => x.ml + " ml " + x.name).join(", ") + " as last time)" : "") + " in " + vol + " L → EC ≈ " + range[0] + "–" + range[1] + " (" + why + "). Add half, stir, measure, then the rest.";
-    return {items, extras, basis, n: pts.length, range, vol, text};
+    const short = list + (extras.length ? " + " + extras.map(x => x.ml + " ml " + x.name).join(", ") : "") + " → EC ~" + r2((range[0] + range[1]) / 2);
+    return {items, extras, basis, n: pts.length, range, vol, text, short};
   }
 
   /* top-offs: litres per day by phase */
@@ -220,7 +232,7 @@
     if (d > r.every * 1.6) return "watered later than usual (" + d.toFixed(1) + " vs ~" + r.every + " days)";
     return null;
   }
-  const api = {points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
+  const api = {stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
   if (typeof window !== "undefined") window.Feed = api;
   if (typeof module !== "undefined") module.exports = api;
 })();

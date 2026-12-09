@@ -43,7 +43,7 @@
     const T = ctx.today, ph = ctx.phase, start = ctx.phaseStart, out = [];
     if (!ph) return out;
     const want = (gen, due, title, detail, trigger, extra) => { if (due >= T && diff(T, due) <= HORIZON && !has(ctx, p, gen)) out.push(task(p, gen, due, title, detail, trigger, extra)); };
-    flipCheck(p, ctx, want); humidityStep(p, ctx, want);
+    flipCheck(p, ctx, want); humidityStep(p, ctx, want); phaseStep(p, ctx, want);
     if (ph === "germ"){
       for (let k = 0; k <= HORIZON; k++) want("germ-check-" + add(T, k), add(T, k), "Check the seed", "Moist, not wet. Look for the tail; plant it once it's 0.5–1 cm.", "Daily until it sprouts");
     }
@@ -164,6 +164,54 @@
           (clean ? " Ultrasonic is fine with your distilled/RO water." : " With tap or filtered water use an evaporative (wick) unit: ultrasonic leaves white dust. A cheap DIY: a wick in a water tray with a small fan."),
           "Phase change", {kind: "check"}); return; }
       prev = b; }
+  }
+
+  /* v70 a new phase is a moment to look at everything at once (KP Dec 8: the flip changed nothing else in the plan).
+     In the first 3 days of veg or bloom: one step "Bloom started: what changes", its glance lines (t.lines) one per area
+     that changes in THIS setup: nutrients (the line's stage parts swap, Grow → Bloom), extra bottles on the grower's
+     shelf for this phase (profile.shelf [{name, phase, from: phase day, note}] → each also gets its own start step),
+     EC, light, humidity, stretch, and the grower's own plan notes that mention this phase. Medium and place decide the
+     wording; nothing in it is KP-only. */
+  function phaseStep(p, ctx, want){
+    const T = ctx.today, ph = ctx.phase, st = ctx.phaseStart; if (!["grow", "bloom"].includes(ph) || !st) return;
+    const d0 = diff(st, T); if (d0 < 0) return; const fresh = d0 <= 3;   // the summary only in the first days; shelf steps all phase long
+    const med = p.medium || "hydro", wet = med === "hydro" || med === "coco", indoor = (p.where || "indoor") === "indoor", auto = p.kind === "auto";
+    const F = typeof window !== "undefined" ? window.Feed : null, lines = [], more = [];
+    const lf = (ctx.logs || []).filter(l => l.run === p.id && l.feed && l.feed.ml).sort((a, b) => a.at < b.at ? 1 : -1)[0];
+    const names = lf ? Object.keys(lf.feed.ml).filter(n => +lf.feed.ml[n] > 0) : [];
+    const swap = F && F.stageName ? names.filter(n => F.stageName(n, ph) !== n) : [];
+    const shelf = ((ctx.profile || {}).shelf || []).filter(x => x && x.name && x.phase === ph && !names.includes(x.name));
+    if (ph === "bloom"){
+      if (swap.length) lines.push("Nutrients: " + swap.map(n => F.stageName(n, ph)).join(", ") + " instead of " + swap.join(", ") + " from the next feed.");
+      else if (med === "living-soil") lines.push("Feed: switch to your bloom top-dress (more phosphorus and potassium, less nitrogen).");
+      else lines.push("Nutrients: the bloom part of your line from the next feed.");
+      if (shelf.length) lines.push("Later in bloom: " + shelf.map(x => x.name + (x.from ? " from day " + x.from : "")).join(", ") + ". Each gets its own step.");
+      if (wet) more.push("EC: the stretch eats more. Feeds go up in small steps while she holds the range.");
+      if (indoor && !auto) more.push("Light: 12 h on, 12 h off, no light leaks. Brightness keeps rising in small steps.");
+      const b = rhBand(p, ph, T); if (b) more.push("Humidity: aim for ~" + b[1] + "–" + b[2] + " % now. Drier keeps the buds safe.");
+      more.push("Stretch: she grows ~1.5–2× in the next 14–21 days. Keep the lamp distance and log the height every few days.");
+      more.push("No Grow parts in bloom: most lines switch completely at the flip. Extra bottles that carry EC (PK, boosters) mean less of the main parts for the same EC.");
+    } else {
+      if (wet) lines.push("Nutrients: start at a quarter to half of the label dose; raise in small steps while the leaves stay green.");
+      else if (med === "living-soil") lines.push("Feed: the soil feeds her for now; water only.");
+      if (indoor && !auto) lines.push("Light: 18 h on, 6 h off. Brightness rises in small steps.");
+      const b = rhBand(p, ph, T); if (b) lines.push("Humidity: ~" + b[1] + "–" + b[2] + " % suits veg.");
+      if (shelf.length) lines.push("For veg: " + shelf.map(x => x.name + (x.from ? " from day " + x.from : "")).join(", ") + ".");
+    }
+    // the grower's notes that say what happens from/in this phase ("from about the flip, fresh mixes 50/50 …"); the sentence about this phase at a glance
+    const kw = ph === "bloom" ? /\b(from|after|in|during|once)\b[^.]{0,25}\b(the )?(flip|bloom|flower)/i : /\b(from|after|in|during)\b[^.]{0,25}\b(veg|seedling)/i;
+    for (const f of (p.flags || []).filter(f => kw.test(f.text || "") && !/^(new|camera|photo)/.test(f.k || "")).slice(0, 2)){
+      const one = (String(f.text).match(/[^.!?]+(?:\.\d[^.!?]*)*[.!?]?/g) || [f.text]).map(x => x.trim()).find(x => kw.test(x)) || f.text; lines.push("Your note: " + one); if (one !== f.text) more.push(f.text); }
+    const due = st < T ? T : st, name = ph === "bloom" ? "Bloom" : "Veg";
+    // at a glance only what the grower does differently (bottles, their own notes); the rest behind +
+    if (fresh) want("phase-" + ph + "-" + st, due, name + " started: what changes", lines.join(" ") + (more.length ? " " + more.join(" ") : ""), "Phase change (" + name.toLowerCase() + " day " + (d0 + 1) + ")", {kind: "check", lines});
+    // one start step per day for the shelf bottles that begin that day ("Start Terp Booster and PK")
+    const byDay = {}; for (const x of shelf) if (x.from) (byDay[x.from] = byDay[x.from] || []).push(x);
+    for (const [day, xs] of Object.entries(byDay)){ const nm = xs.map(x => x.name), list = nm.length > 1 ? nm.slice(0, -1).join(", ") + " and " + nm[nm.length - 1] : nm[0];
+      want("shelf-" + ph + "-" + day + "-" + st, add(st, +day - 1), "Start " + list,
+        xs.map(x => x.note).filter(Boolean).join(" ") + (xs.some(x => x.note) ? " " : "") + "From " + name.toLowerCase() + " day " + day + ", in every feed after that." +
+        (wet ? " " + (nm.length > 1 ? "They carry" : "It carries") + " EC: add after CalMag, measure, then the main parts only to close the gap to the target." : ""),
+        name + " day " + day + " (your shelf)", {kind: "shelf", products: nm}); }
   }
 
   /* v65 a done step moves the target it reaches: a ramp feed → targets.ec = its aim; a light step → targets.ppfd around its level */
@@ -309,8 +357,8 @@
      step goes when an action on the same value is due that day or earlier (mixing resets pH: measure after mixing instead).
      Add pairs here; maintain applies them to open steps, guard to new ones. */
   const MERGE = [["feed", "topoff"], ["feed", "water"]];
-  const SUPERSEDE = {remeasure: ["feed", "topoff", "ph", "water"]};
-  const SUPER_WHY = {remeasure: "today's feed or top-off changes the pH anyway; measure it 15–30 minutes after mixing instead."};
+  const SUPERSEDE = {remeasure: ["feed", "topoff", "ph", "water"], ph: ["feed"]};   // v70: a pH fix joins the day's feed as "pH last"
+  const SUPER_WHY = {remeasure: "today's feed or top-off changes the pH anyway; measure it 15–30 minutes after mixing instead.", ph: "pH goes last in today's feed (the feed step shows the pH Down)."};
   function mixTask(p, T, f, o){
     const k = kindOf(o), L = (/~?\s*([\d.,]+)\s*L\b/.exec(o.title || "") || [])[1];
     const sent = re => (re.exec(f.detail || "") || [""])[0];   // whole sentences (decimals like 7.5 don't end one)
@@ -558,6 +606,9 @@
       const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
       if (l && l.date >= made && l.ec >= t.aim[0] - 0.05) close.push({id: t.id, at: l.at, done: true, why: "\"" + t.title + "\" done: your feed reached EC " + l.ec + " (" + l.date.slice(5) + ")."}); }
     // v64: a plain feed task (no ramp aim) closes with the next feed logged on or after its day
+    for (const t of open.filter(t => kindOf(t) === "shelf" && (t.products || []).length)){
+      const l = logs.find(l => l.at && l.date >= add(t.due, -1) && l.feed && l.feed.ml && t.products.every(n => Object.keys(l.feed.ml).some(k => k.toLowerCase() === n.toLowerCase() && +l.feed.ml[k] > 0)));
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: in your feed (" + l.date.slice(5) + ")."}); }
     for (const t of open.filter(t => !Array.isArray(t.aim) && kindOf(t) === "feed" && (!pinned(t) || t.mix))){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due;
       const l = logs.find(l => l.at && l.date >= made && ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed") || (t.mix && (+l.top_l > 0 || (l.actions || []).some(a => /topped off|watered/i.test(a))))));
       if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done: you " + (t.mix ? "logged it" : "fed") + " (" + l.date.slice(5) + ")."}); }

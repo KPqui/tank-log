@@ -56,6 +56,7 @@ Tasks (add, move, mark done, drop), target ranges, watch-out flags, the three ma
 - Use days, never weeks ("bloom day 21", "in 3 days").
 - Keep the app's own routine checks unless you have a reason; don't add a step that already exists.
 - Refer to existing steps by their id from the check-in.
+- Plan with the grower's shelf: every bottle listed for this phase belongs in the feed steps from its day; name the bottles of the current phase (Bloom parts after the flip, not Grow).
 - A step that's already done stays done. If the next thing is a new action (the check passed, now do the step itself), add it as a new step; never retitle or re-date a done one, because the grower won't see it.
 
 ## Reply format
