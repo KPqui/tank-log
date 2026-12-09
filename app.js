@@ -38,6 +38,10 @@ const DEFAULT_TARGETS = {
   "soil": {ph:[6.2,6.8], ec:[0.8,1.6], air:[22,27], rh:[55,70], ppfd:[300,600]},
   "living-soil": {air:[22,27], rh:[55,70], ppfd:[300,600]}
 };
+/* v70 feed-step titles and the how-to sentences that fade with experience (used by doseFor / detailOf) */
+const FEED_T = /^feed\b|feed step|top up nutrients|with nutrients/i;
+const HOWTO_RE = [/\s*Add half, stir, measure, then the rest\./g, /\s*Wait 15 minutes, measure\./g, /\s*Add half, stir, wait 10–15 min(utes)?, measure, then the rest\./g,
+  /\s*In unbuffered water dilute pH Up\/Down about 1:10[^.]*\.[^.]*\./g, /\s*Stir the nutrients into the top-off water, then pour it in[^.]*\./g, /\s*Measure EC and pH 15–30 minutes later[^.]*\./g, /\s*A few drops at a time, stir, wait 10–15 minutes, measure again\./g];
 /* ---------- phases: germinate, grow, dry, cure, done ---------- */
 const PHASES = {germ:"Germination", grow:"Vegetative", bloom:"Bloom", dry:"Drying", cure:"Curing", done:"Finished"};
 const PHASE_ORDER = ["germ","grow","bloom","dry","cure","done"];
@@ -760,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v69";
+const APP_V = "v70";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1903,7 +1907,7 @@ function taskRow(t){
   const ask = !done && /check in with claude/i.test(t.title);
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
-    !done && t.mix && /About .*?\)\./.test(t.detail || "") ? h("span",{class:"dose"}, (t.detail.match(/About .*?\)\./) || [""])[0]) : null,
+    ...(!done && Array.isArray(t.lines) ? t.lines.map(x => h("span",{class:"dose"}, x)) : []),
     !done && checkHint(t, sel()) ? h("span",{class:"dose"}, checkHint(t, sel())) : null,
     !done && photoBrief(t, sel()) ? h("span",{class:"dose"}, photoBrief(t, sel())) : null,
     open && photoBrief(t, sel()) ? h("span",{class:"d", style:"display:block;margin-bottom:4px"}, "The photo shows " + ((/^check:/i.test(t.title) ? routineShot(sel()) : Steps.checkShot(t)) || [0, ""])[1] + (photoFlag(sel()) ? ". " + photoFlag(sel()) + " " : (sel().where || "indoor") === "indoor" ? ". Take it in white light if your lamp is purple; same spot and distance each time so your photos compare. " : ". ") ) : null,
@@ -2327,6 +2331,7 @@ function renderPlan(){
         moved && t.whyMoved ? h("span",{class:"why-moved"}, t.whyMoved) : null,
         note ? h("span",{class:"why-moved"}, "Your note: " + note) : null,
         doseFor(t, p) ? h("span",{class:"dose"}, doseFor(t, p)) : null,
+        ...(Array.isArray(t.lines) ? t.lines.map(x => h("span",{class:"dose"}, x)) : []),
         open ? h("span",{class:"muted small"}, [detailOf(t, p), t.trigger ? "Trigger: " + t.trigger : ""].filter(Boolean).join(" · ")) : null,
         open && howtoFor(t) ? howtoToggle("p-" + t.id, howtoFor(t), renderPlan) : null),
       h("span",{class:"when num"+(isDue?" due":"")}, moved ? h("span",{class:"was"}, "was " + short(t.was)) : null,
@@ -2426,14 +2431,19 @@ function renderClimateBox(p){
 /* v54: what went in. Water change / Fed / Topped off open a small box: litres now, ml per product, EC before (optional),
    litres topped off. Saved as log.feed {vol, ml, ecBefore} and log.top_l; feed.js learns the dose and the drinking from them. */
 function feedProducts(p){
-  const f = S.logs.filter(l => l.run === p.id && l.feed && l.feed.ml).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  if (f) return Object.keys(f.feed.ml);
-  if (p.feed && p.feed.products) return p.feed.products;
-  return p.doseRef && p.doseRef.parts ? String(p.doseRef.parts).split(/,| and /).map(x => x.trim()).filter(Boolean) : ["CalMag", "Part A", "Part B"];
+  const f = S.logs.filter(l => l.run === p.id && l.feed && l.feed.ml).sort((a, b) => a.at < b.at ? 1 : -1)[0], ph = phaseOf(p);
+  const base = f ? Object.keys(f.feed.ml) : p.feed && p.feed.products ? p.feed.products : p.doseRef && p.doseRef.parts ? String(p.doseRef.parts).split(/,| and /).map(x => x.trim()).filter(Boolean) : ["CalMag", "Part A", "Part B"];
+  // v70: the phase's parts (Bloom A/B after the flip, as on Today) plus shelf bottles whose day has come
+  const names = base.map(n => window.Feed && Feed.stageName ? Feed.stageName(n, ph) : n), st = phaseStart(p, ph), day = st ? daysBetween(st, today()) + 1 : 0;
+  for (const x of ((S.profile || {}).shelf || [])) if (x.phase === ph && (!x.from || day >= x.from) && !names.some(n => n.toLowerCase() === x.name.toLowerCase())) names.push(x.name);
+  return [...new Set(names)];
 }
 function renderFeedBox(p){
   const old = $("#l-feed"), keep = {}; if (old){ old.querySelectorAll("input").forEach(i => keep[i.dataset.k] = i.value); old.remove(); }
-  const fed = S.actions.has("Fed") || S.actions.has("Water change") || S.actions.has("Top-dressed"), top = S.actions.has("Topped off"), phx = S.actions.has("pH adjusted");
+  // v70: in hydro a top-off and a feed are one job (nutrients go into the top-off water), so either chip opens both
+  const hyd = (p.medium || "hydro") === "hydro", fed0 = S.actions.has("Fed") || S.actions.has("Water change") || S.actions.has("Top-dressed"), top0 = S.actions.has("Topped off"), phx = S.actions.has("pH adjusted");
+  const fed = fed0 || (hyd && top0), top = top0 || (hyd && S.actions.has("Fed"));
+  const aft = $("#l-after"); if (aft) aft.hidden = !(fed || top || phx) || p.medium === "living-soil";
   if (!fed && !top && !phx || !["grow","bloom"].includes(phaseOf(p))) return;
   const inp = (k, label, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: keep[k] || null}));
   // v63: pH and EC "before" are always part of the box, next to each other; the main values at the top are the "after".
@@ -2446,19 +2456,19 @@ function renderFeedBox(p){
       h("div",{class:"fields"}, inp("phBefore", "pH before", wc ? null : lp ? String(lp.ph) : null), inp("ecBefore", "EC before", wc ? String((p.setup && p.setup.waterEc) || 0) : le ? String(le.ec) : null),
         ...beforeFields(p).map(c => { const l = mineL.find(x => x[c.key] != null); return inp("b:" + c.key, c.short + " before", l ? String(l[c.key]) : null); }))); }
   else if (beforeFields(p).length) box.append(h("div",{class:"fields"}, ...beforeFields(p).map(c => inp("b:" + c.key, c.short + " before"))));
-  { const gr = window.Feed && Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = Math.max(0, ...mineL.map(x => +x.gauge || 0));
-    if (gr && lg && top && top - lg.gauge >= 0.5) box.append(h("p",{class:"sub", style:"margin:0"}, "Gauge at " + lg.gauge + " → about " + (Math.round(Math.max(0, top - lg.gauge) * gr.lPer * 10) / 10) + " L to " + top + " (1 mark ≈ " + gr.lPer + " L, from " + gr.n + " top-offs).")); }
+  // v70: one suggestion, the same one Today shows (water to top off + the dose), not two different litre guesses
+  const w = top ? waterFor(p) : null, sg = fed ? feedSuggest(p) : null;
+  if (w || sg) box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Suggested"), " · " + [w ? "top off " + w.text : null, sg ? sg.short : null].filter(Boolean).join(" · ")));
   const grid = h("div",{class:"fields"});
-  if (top){ const ex = window.Feed ? Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString()) : null;
-    grid.append(inp("top_l", "Topped off L", ex ? String(ex.l) : null)); if (ex) box.append(h("p",{class:"sub", style:"margin:0"}, ex.text)); }
+  if (top) grid.append(inp("top_l", "Topped off L", w ? String(w.l) : null));
   if (fed || phx){ const vol = lastVol(); grid.append(inp("vol", "Litres now", vol ? String(vol) : null)); }
-  if (fed) for (const n of feedProducts(p)) grid.append(inp("ml:" + n, n + " ml"));
+  if (fed) for (const n of feedProducts(p)){ const it = sg && sg.items.find(x => x.name === n); grid.append(inp("ml:" + n, n + " ml", it ? String(it.ml) : null)); }
   if (fed) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
   if (!ls) grid.append(inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
   box.append(grid);
   if (fed){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
     box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add"))); }
-  if (!ls) box.append(h("p",{class:"sub", style:"margin:0"}, "After = the pH and EC at the top of this log, measured ~15 min after mixing (or in the next log). The app learns what your nutrients, top-offs and pH Up/Down do to both."));
+  if (!ls) box.append(h("p",{class:"sub", style:"margin:0"}, "The values below are the After. The app learns what your nutrients, top-offs and pH Up/Down do to both."));
   $("#chips").closest("fieldset").after(box); decorateSoon();
 }
 function readFeedBox(){
@@ -2532,7 +2542,7 @@ function startEdit(l){
   $("#f-save").textContent = "Save changes"; $("#f-cancel").hidden = false;
 }
 function endEdit(){
-  S.edit = null; S.pview = {}; S.newView = []; renderPhotoTypes(); $("#logform").reset(); S.actions.clear();
+  S.edit = null; S.pview = {}; S.newView = []; renderPhotoTypes(); $("#logform").reset(); S.actions.clear(); { const a = $("#l-after"); if (a) a.hidden = true; }
   document.querySelectorAll("#l-fields input").forEach(i => i.value = "");
   document.querySelectorAll("#chips .chip").forEach(c => c.setAttribute("aria-pressed","false"));
   const p = sel(); $("#l-title").textContent = p ? p.name : "Quick log"; lnow();
@@ -2967,25 +2977,52 @@ function aiData(p){
 function phaseOn(p, d){ let cur = null; for (const k of ["germ","grow","bloom","dry","cure","done"]){ const st = phaseStart(p, k); if (st && st <= d) cur = k; } return cur || phaseOf(p); }
 /* v54: the dose line under a water change / feed / top-off step: refill to X L, feed to the target EC, about N ml each
    (learned from the grower's own measured feeds, else the dose note), or the expected top-off from past top-offs. */
+/* v70 (KP Dec 9): a feed step shows what to put in, at a glance, from the same live suggestion the log form uses
+   (the learned dose, the phase's bottles: Bloom A/B after the flip). Hydro adds the water to top off with, since the
+   nutrients go into the top-off water; a pH fix due the same day joins as "pH last". */
+function waterFor(p){
+  if (!window.Feed || (p.medium || "hydro") !== "hydro") return null;
+  const mineL = mine(S.logs), gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = Math.max(0, ...mineL.map(x => +x.gauge || 0));
+  if (gr && lg && top){   // the last gauge reading, plus what she has drunk since it (when it's older than a few hours)
+    const d = Feed.drink(S.logs, p, x => phaseOn(p, x), phaseOf(p)), hrs = (Date.now() - Date.parse(lg.at)) / 36e5;
+    const l = Math.round(((top - lg.gauge) * gr.lPer + (d && hrs > 4 ? d.perDay * hrs / 24 : 0)) * 10) / 10;
+    if (l >= 0.3) return {l, text: "~" + l + " L water (to gauge " + top + ")"}; }
+  const ex = Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString());
+  return ex && ex.l >= 0.3 ? {l: ex.l, text: "~" + ex.l + " L water"} : null;
+}
+function feedSuggest(p){
+  if (!window.Feed) return null; const tg = targetsOf(p).ec, ec = (mine(S.logs).find(l => l.ec != null) || {}).ec; if (!tg || ec == null) return null;
+  const to = Math.round((tg[0] + tg[1]) / 2 * 100) / 100; if (+ec >= to - 0.05) return null;
+  const lf = S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0];
+  return Feed.suggest(p, S.logs, {from: +ec, to, vol: (lf && lf.feed.vol) || (p.setup && p.setup.volume) || (p.doseRef && p.doseRef.l)});
+}
 function doseFor(t, p){
   if (!p || !window.Feed || !["grow","bloom"].includes(phaseOf(p)) || !["hydro","coco"].includes(p.medium || "hydro") && !/feed/i.test(t.title)) return null;
   const lf = S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  const tg = t.aim || targetsOf(p).ec, vol = (lf && lf.feed.vol) || (p.setup && p.setup.volume) || (p.doseRef && p.doseRef.l);
+  const tg = targetsOf(p).ec, vol = (lf && lf.feed.vol) || (p.setup && p.setup.volume) || (p.doseRef && p.doseRef.l);
   if (/^(check|look|measure)\b|\bafter\b/i.test(t.title)) return null;   // follow-up checks get no recipe
   if (/water change|fresh (mix|water)|new (mix|res)/i.test(t.title) && tg){
     const aim = Math.round((tg[0] + tg[1]) / 2 * 100) / 100, r = Feed.suggest(p, S.logs, {from: +((p.setup && p.setup.waterEc) || 0), to: aim, vol, water: true});
-    return (vol ? "Refill to " + vol + " L, then feed to EC " + tg[0] + "–" + tg[1] + ". " : "") + (r ? r.text : ""); }
+    return (vol ? "Refill to " + vol + " L, then " : "") + (r ? r.short : "feed to EC " + tg[0] + "–" + tg[1]); }
   const last = k => (mine(S.logs).find(l => l.run === p.id && l[k] != null) || {})[k];
+  const phLine = () => { const ph = last("ph"), tp = targetsOf(p).ph; if (ph == null || !tp || +ph <= tp[1]) return null;
+    const r = Feed.phSuggest(p, S.logs, {from: +ph, to: Math.round((tp[0] + tp[1]) / 2 * 10) / 10, vol}); return r ? "pH last: ~" + r.ml + " ml pH " + (r.dir > 0 ? "Up" : "Down") : null; };
   if (/adjust ph/i.test(t.title)){ const ph = last("ph"), tp = targetsOf(p).ph; if (ph == null || !tp) return null;
-    const r = Feed.phSuggest(p, S.logs, {from: +ph, to: Math.round((tp[0] + tp[1]) / 2 * 10) / 10, vol}); return r ? r.text : null; }
-  if (/feed step|top up nutrients/i.test(t.title)){ const ec = last("ec"), a = t.aim || (t.title.match(/(\d\.\d+)\s*[–-]\s*(\d\.\d+)/) || []).slice(1).map(Number); if (ec == null || !a || a.length < 2) return null;
-    const to = Math.round((a[0] + a[1]) / 2 * 100) / 100;
-    if (/feed step/i.test(t.title) && t.due && t.due > today() && +ec < to - 0.2){   // soft steps: the top-up comes first, this step then adds ~0.15
-      const r = Feed.suggest(p, S.logs, {from: Math.round((to - 0.15) * 100) / 100, to, vol});
-      return "EC is " + ec + " now: the top-up into the upper half of the current range comes first. This step then adds ~0.15" + (r ? ": " + r.text.replace(/ → EC ≈[^(]*/, " ") : "."); }
-    const r = Feed.suggest(p, S.logs, {from: +ec, to, vol}); return r ? "Now EC " + ec + " → aim ~" + to + ". " + r.text : null; }
-  if (/top.?off/i.test(t.title)){ const ex = Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString()); return ex ? ex.text : null; }
+    const to = Math.round((tp[0] + tp[1]) / 2 * 10) / 10, r = Feed.phSuggest(p, S.logs, {from: +ph, to, vol}); return r ? "~" + r.ml + " ml pH " + (r.dir > 0 ? "Up" : "Down") + " → pH ~" + to : null; }
+  if (FEED_T.test(t.title) || (t.kind === "feed" && !Array.isArray(t.aim) && t.kind !== "shelf")){
+    const ec = last("ec"), m = /EC\s*~?\s*(\d\.\d+)(?:\s*[–-]\s*(\d\.\d+))?/.exec(t.title), a = t.aim || (m ? [+m[1], +(m[2] || m[1])] : tg); if (ec == null || !a) return null;
+    const to = Math.round((a[0] + a[1]) / 2 * 100) / 100, w = waterFor(p);
+    if (+ec >= to - 0.05) return "EC " + ec + " is already at ~" + to + (w ? ": " + w.text + " only" : "") + ".";
+    const r = Feed.suggest(p, S.logs, {from: +ec, to, vol}); if (!r) return null;
+    return [r.short, w ? "in " + w.text : null, phLine()].filter(Boolean).join(" · "); }
+  if (/top.?off/i.test(t.title)){ const w = waterFor(p); return w ? w.text : null; }
   return null;
+}
+/* v70: how-to sentences fade once the grower has done it a few times (KP Dec 9: "after a couple of times you know").
+   Counted over all their plants; the how-to card behind + keeps the full method. */
+function seasoned(kind){
+  const n = S.logs.filter(l => kind === "ph" ? (l.phfix || (l.actions || []).includes("pH adjusted")) : ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed"))).length;
+  return n >= 3;
 }
 /* a step's own text without its old dose sentence when the live (learned) dose line is shown above it */
 /* v66: last night's log shapes this morning's check instead of replacing it. A check due today shows what the newest
@@ -3031,7 +3068,7 @@ function photoBrief(t, p){
     return "Photo: same log as above" + (prev[0].indexOf(extra) >= 0 ? "." : ", plus a " + short(extra) + "."); }
   return "Photo: " + short(sh[0]) + ".";
 }
-function detailOf(t, p){ const d = t.detail || ""; return doseFor(t, p) ? d.replace(/\s*(Add|About) about .*?\.(?=\s|$)|\s*About [\d.]+ ml.*?\.(?=\s|$)(\s*Add half.*?\.(?=\s|$))?|\s*Add about .*?\.(?=\s|$)(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
+function detailOf(t, p){ let d = t.detail || ""; if (Array.isArray(t.lines)) for (const x of t.lines) d = d.replace(x, ""); d = d.trim(); if (seasoned(/ph/i.test(t.title) && !FEED_T.test(t.title) ? "ph" : "feed")) for (const re of HOWTO_RE) d = d.replace(re, ""); return doseFor(t, p) ? d.replace(/\s*(Add|About) about .*?\.(?=\s|$)|\s*About [\d.]+ ml.*?\.(?=\s|$)(\s*Add half.*?\.(?=\s|$))?|\s*Add about .*?\.(?=\s|$)(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
 function lastCheck(p){ const r = S.logs.filter(l => l.run === p.id).flatMap(l => (l.replies || []).map(x => x.at || "")); return [p.aiAt, p.lastReview, ...r].filter(Boolean).sort().pop() || null; }
 function stepReplies(p){ return S.logs.filter(l => l.run === p.id && (l.replies || []).length).flatMap(l => l.replies.filter(r => r.src === "ai").map(r => ({date: l.date, step: (l.step && l.step.name) || "log", text: r.text}))).slice(0, 3); }
 async function aiPhotoFiles(paths){

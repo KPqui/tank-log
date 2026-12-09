@@ -46,6 +46,7 @@ Tasks (add, move, mark done, drop), target ranges, watch-out flags, the three ma
 - Use days, never weeks ("bloom day 21", "in 3 days").
 - Keep the app's own routine checks unless you have a reason; don't add a step that already exists.
 - Refer to existing steps by their id from the check-in.
+- Plan with the grower's shelf: every bottle listed for this phase belongs in the feed steps from its day; name the bottles of the current phase (Bloom parts after the flip, not Grow).
 - A step that's already done stays done. If the next thing is a new action (the check passed, now do the step itself), add it as a new step; never retitle or re-date a done one, because the grower won't see it.
 
 ## Reply format
@@ -124,6 +125,7 @@ First your short assessment in normal text. Then exactly one fenced block like t
     if ((d.flags || []).length){ L.push("", "## Watch-out flags"); d.flags.forEach(f => L.push("- [" + (f.k || "-") + "] " + (f.lvl === "warn" ? "WARNING: " : "") + f.text)); }
     if ((d.learnings || []).length){ L.push("", "## Learnings from earlier runs"); d.learnings.forEach(x => L.push("- " + x)); }
     if ((d.learned || []).length) L.push("", "## What the app has learned so far (this grower's own numbers)", ...d.learned.map(x => "- " + x));
+    if (((pr || {}).shelf || []).length) L.push("", "## The grower's shelf (bottles they own: phase, from which day)", ...pr.shelf.map(x => "- " + x.name + (x.phase ? " · " + x.phase : "") + (x.from ? " from day " + x.from : "") + (x.note ? " · " + x.note : "")));
     if (d.history) L.push("", "## The story so far (your own summary from the last check-in" + (d.historyAt ? ", " + d.historyAt.slice(0, 10) : "") + ")", str(d.history, 1600));
     if ((d.replies || []).length){ L.push("", "## Your earlier replies on single steps"); d.replies.slice(0, 3).forEach(r => L.push("- " + r.date + " (" + r.step + "): " + str(r.text, 400))); }
     L.push("", "## Logged " + (d.since ? "since the last check-in (" + d.since.slice(0, 10) + ")" : "so far") + ", newest first");
