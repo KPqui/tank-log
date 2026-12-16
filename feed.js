@@ -65,7 +65,7 @@
   }
   /* {from, to, vol} → {items:[{name, ml}], extras, basis, n, range:[lo,hi], text} or null */
   function suggest(p, logs, o){
-    const vol = +o.vol || (lastFeed(logs, p) || {}).vol || (p.setup && +p.setup.volume) || (p.doseRef && p.doseRef.l);   // the last filled volume wins
+    const vol = +o.vol || (p.setup && +p.setup.volume) || (lastFeed(logs, p) || {}).vol || (p.doseRef && p.doseRef.l);   // v71: the tank's full volume (setup) wins; a logged mix volume can be a one-off
     if (!vol || o.to == null || o.from == null || o.to <= o.from + 0.02) return null;
     const pts = points(logs, p).slice(-5), pr = prior(p);
     let k, lo, hi, basis;
@@ -189,7 +189,7 @@
     if (pts.length < 2) return null; pts.sort((x, y) => x - y); return {lPer: Math.round(pts[pts.length >> 1] * 100) / 100, n: pts.length};
   }
   function phSuggest(p, logs, o){
-    const vol = +o.vol || (lastFeed(logs, p) || {}).vol || (p.setup && +p.setup.volume) || (p.doseRef && p.doseRef.l);
+    const vol = +o.vol || (p.setup && +p.setup.volume) || (lastFeed(logs, p) || {}).vol || (p.doseRef && p.doseRef.l);
     if (!vol || o.from == null || o.to == null || Math.abs(o.to - o.from) < 0.05) return null;
     const dir = o.to > o.from ? 1 : -1, pts = phPoints(logs, p).filter(x => x.dir === dir).slice(-5);
     const k = pts.length ? pts.reduce((a, x) => a + x.k, 0) / pts.length : 2;   // first guess: 1 ml per 4 L moves ~0.5

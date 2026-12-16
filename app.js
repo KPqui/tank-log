@@ -764,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v70";
+const APP_V = "v71";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1724,7 +1724,11 @@ function renderToday(){
   const doneToday = mine(S.tasks).filter(t => t.status === "done" && t.doneAt && ymd(new Date(t.doneAt)) === T && t.auto !== "skipped" && !t.dropped);   // the app's own skips are not "done" (they show under Why things moved)
   const box = $("#t-tasks"); box.replaceChildren();
   if (!due.length && !doneToday.length) box.append(h("p",{class:"empty"},"Nothing due today."));
-  for (const t of due) box.append(taskRow(t));
+  // v71: steps due together read as one session in order (check → calibrate → clean → refill/feed → pH → re-measure → light)
+  const ses = window.Rules && Rules.session ? Rules.session(due) : null;
+  if (ses){ box.append(h("p",{class:"kicker", style:"margin:4px 0 0"}, "In this order"), ...ses.why.map(w => h("p",{class:"sub", style:"margin:0"}, w)));
+    ses.order.forEach((t, i) => box.append(taskRow(t, i + 1))); }
+  else for (const t of due) box.append(taskRow(t));
   if (doneToday.length){
     if (S.showDone) doneToday.forEach(t => box.append(taskRow(t)));
     box.append(h("button",{type:"button", class:"donebtn", onclick:() => { S.showDone = !S.showDone; renderToday(); }}, S.showDone ? "Hide done" : "✓ " + doneToday.length + " done today"));
@@ -1896,14 +1900,14 @@ function renderGuides(){
     list.append(h("div",{class:"guide"}, h("button",{type:"button", class:"tt", "aria-expanded": open ? "true" : "false", onclick:() => { open ? S.openHow.delete(k) : S.openHow.add(k); renderGuides(); decorateSoon(); }}, h("b",null, hw.title), h("span",{class:"chev","aria-hidden":"true"}, open ? " –" : " +")), open ? howtoCard(hw) : null)); }
 }
 S.openTask = new Set();
-function taskRow(t){
+function taskRow(t, n){
   const id = "task-" + t.id, done = t.status === "done", more = t.detail || t.trigger;
   const cb = h("input",{type:"checkbox", id, checked:done, "aria-label": (done ? "Reopen: " : "Done: ") + t.title, onchange:e => toggleTask(t, e.target.checked)});
   const open = !done && S.openTask.has(t.id);
   const title = more && !done
     ? h("button",{type:"button", class:"tt", "aria-expanded": open ? "true" : "false", onclick:() => { S.openTask.has(t.id) ? S.openTask.delete(t.id) : S.openTask.add(t.id); renderToday(); }},
-        h("b",null,t.title), h("span",{class:"chev", "aria-hidden":"true"}, open ? "–" : "+"))
-    : h("label",{for:id, class:"tt"}, h("b",null,t.title));
+        h("b",null,(n ? n + ". " : "") + t.title), h("span",{class:"chev", "aria-hidden":"true"}, open ? "–" : "+"))
+    : h("label",{for:id, class:"tt"}, h("b",null,(n ? n + ". " : "") + t.title));
   const ask = !done && /check in with claude/i.test(t.title);
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
@@ -2450,7 +2454,7 @@ function renderFeedBox(p){
   // pH Up/Down sit with the nutrients (any of them moves the pH), so the app learns what every input does to both.
   const box = h("fieldset",{id:"l-feed", class:"panel fr", "data-soak":"0.1"}, h("legend",null, fed || phx ? "What went in" : "Top-off"));
   const ls = p.medium === "living-soil", mineL = mine(S.logs), lp = mineL.find(l => l.ph != null), le = mineL.find(l => l.ec != null);
-  const lastVol = () => (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol || (p.setup && p.setup.volume);
+  const lastVol = () => (p.setup && p.setup.volume) || (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol;
   if (!ls){ const wc = S.actions.has("Water change");
     box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Before"), " · right before you started" + (wc ? " (the fresh water)" : "")),
       h("div",{class:"fields"}, inp("phBefore", "pH before", wc ? null : lp ? String(lp.ph) : null), inp("ecBefore", "EC before", wc ? String((p.setup && p.setup.waterEc) || 0) : le ? String(le.ec) : null),
@@ -2984,8 +2988,11 @@ function waterFor(p){
   if (!window.Feed || (p.medium || "hydro") !== "hydro") return null;
   const mineL = mine(S.logs), gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = Math.max(0, ...mineL.map(x => +x.gauge || 0));
   if (gr && lg && top){   // the last gauge reading, plus what she has drunk since it (when it's older than a few hours)
-    const d = Feed.drink(S.logs, p, x => phaseOn(p, x), phaseOf(p)), hrs = (Date.now() - Date.parse(lg.at)) / 36e5;
-    const l = Math.round(((top - lg.gauge) * gr.lPer + (d && hrs > 4 ? d.perDay * hrs / 24 : 0)) * 10) / 10;
+    // v71: a water change or a top-off logged after that reading resets it to full (the gauge wasn't noted that time)
+    const fill = mineL.find(x => x.at > lg.at && ((x.actions || []).includes("Water change") || +x.top_l > 0));
+    const from = fill ? {gauge: top, at: fill.at} : lg;
+    const d = Feed.drink(S.logs, p, x => phaseOn(p, x), phaseOf(p)), hrs = (Date.now() - Date.parse(from.at)) / 36e5;
+    const l = Math.round(((top - from.gauge) * gr.lPer + (d && hrs > 4 ? d.perDay * hrs / 24 : 0)) * 10) / 10;
     if (l >= 0.3) return {l, text: "~" + l + " L water (to gauge " + top + ")"}; }
   const ex = Feed.expectTop(S.logs, p, d => phaseOn(p, d), phaseOf(p), new Date().toISOString());
   return ex && ex.l >= 0.3 ? {l: ex.l, text: "~" + ex.l + " L water"} : null;
@@ -2994,13 +3001,13 @@ function feedSuggest(p){
   if (!window.Feed) return null; const tg = targetsOf(p).ec, ec = (mine(S.logs).find(l => l.ec != null) || {}).ec; if (!tg || ec == null) return null;
   const to = Math.round((tg[0] + tg[1]) / 2 * 100) / 100; if (+ec >= to - 0.05) return null;
   const lf = S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  return Feed.suggest(p, S.logs, {from: +ec, to, vol: (lf && lf.feed.vol) || (p.setup && p.setup.volume) || (p.doseRef && p.doseRef.l)});
+  return Feed.suggest(p, S.logs, {from: +ec, to, vol: (p.setup && p.setup.volume) || (lf && lf.feed.vol) || (p.doseRef && p.doseRef.l)});
 }
 function doseFor(t, p){
   if (!p || !window.Feed || !["grow","bloom"].includes(phaseOf(p)) || !["hydro","coco"].includes(p.medium || "hydro") && !/feed/i.test(t.title)) return null;
   const lf = S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  const tg = targetsOf(p).ec, vol = (lf && lf.feed.vol) || (p.setup && p.setup.volume) || (p.doseRef && p.doseRef.l);
-  if (/^(check|look|measure)\b|\bafter\b/i.test(t.title)) return null;   // follow-up checks get no recipe
+  const tg = targetsOf(p).ec, vol = (p.setup && p.setup.volume) || (lf && lf.feed.vol) || (p.doseRef && p.doseRef.l);
+  if (/^(re-?check|check|look|measure|test)\b|\bafter\b/i.test(t.title)) return null;   // follow-up checks and tests get no recipe
   if (/water change|fresh (mix|water)|new (mix|res)/i.test(t.title) && tg){
     const aim = Math.round((tg[0] + tg[1]) / 2 * 100) / 100, r = Feed.suggest(p, S.logs, {from: +((p.setup && p.setup.waterEc) || 0), to: aim, vol, water: true});
     return (vol ? "Refill to " + vol + " L, then " : "") + (r ? r.short : "feed to EC " + tg[0] + "–" + tg[1]); }
