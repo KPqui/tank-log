@@ -475,6 +475,17 @@
         const gr = window.Feed && window.Feed.gaugeRate ? window.Feed.gaugeRate(ctx.logs || [], p, "gauge") : null, need = gr ? Math.round((top - log.gauge) * gr.lPer * 10) / 10 : null;
         out.push(task(p, "topoff-" + T, T, "Top off" + (need ? " ~" + need + " L" : "") + " (gauge at " + log.gauge + ")", "The water is at " + log.gauge + " of " + top + " marks. Top off with your top-off water" + (need ? " (about " + need + " L, 1 mark ≈ " + gr.lPer + " L)" : "") + " and note the gauge before and after.", "Water gauge low", {kind: "topoff"}));
         why.push("water low (gauge " + log.gauge + ")"); } }
+    /* v71 a problem check that comes back by itself (task.again = {if: regex text, add: {title, detail}, check: days}):
+       a log on or after the check's day whose note matches `if` (and doesn't say "no …"/"gone"/"clean") adds the fix
+       for today and the same check again in `check` days. Used for mould/pests/algae; any review or chat can set it. */
+    for (const t of (ctx.tasks || []).filter(t => t.run === p.id && t.again && t.again.if && t.due && (log.date || T) >= t.due && (t.status === "open" || (t.doneAt || "").slice(0, 10) >= add(log.date || T, -1)))){
+      let re; try { re = new RegExp(t.again.if, "i"); } catch(e){ continue; }
+      const n = String(log.note || ""), hit = n.split(/[.!?\n]+/).some(x => re.test(x) && !/\b(no|none|not|gone|clean|without)\b/i.test(x)); if (!hit) continue;
+      const g = "again-" + (t.gen || t.id) + "-" + (log.date || T);
+      if (t.again.add && !has(ctx, p, g)) out.push(task(p, g, T, t.again.add.title, t.again.add.detail || "", "Came back (" + (log.date || T).slice(5) + ")", {urgent: true}));
+      const d = add(log.date || T, t.again.check || 2), g2 = "again-check-" + (t.gen || t.id) + "-" + d;
+      if (!has(ctx, p, g2)) out.push(task(p, g2, d, t.title, t.detail || "", "Recheck after the fix", {again: t.again}));
+      why.push(lc(t.title) + ": came back"); }
     // v65: tasks with a condition (when/until) re-checked against this log; every task made here remembers the log
     const close = condCloses(p, ctx, log);
     if (log.id && !/^bridge-/.test(log.id)) out.forEach(t => { t.from = log.id; });
@@ -646,6 +657,27 @@
       if (taken.has(d)){ const nd = t.size === "big" ? nextSuitable(p, add(d, 1), [...taken]) : (() => { let x = add(d, 1); while (taken.has(x)) x = add(x, 1); return x; })();
         const m = moves.find(m => m.id === t.id); if (m){ m.due = nd; m.why = "\"" + t.title + "\" was overdue; moved to " + nd.slice(5) + " (next free weekend/off day, one stressful step per day)."; } else moves.push({id: t.id, due: nd, why: "\"" + t.title + "\" moved to " + nd.slice(5) + ": never two stressful steps on one day."}); d = nd; }
       taken.add(d); }
+    /* v71 (KP Dec 15, plant-chat request 9): steps that know about each other.
+       ABSORB: a reset (water change, flush, repot, re-amend) due today or logged in the last day takes over the small
+       feed / top-off / pH / re-measure steps due the same or the next day: the fresh mix replaces them.
+       UNSTACK: a light or feed-ramp step on the day of a big step moves a day, with a line saying why.
+       ANSWERED: a "Check in with your AI" closes once the AI, the review or the plant chat answered after it was made. */
+    { const RESET = /water change|\bflush\b|fresh (mix|water|tank)|\brepot|transplant|re-?amend/i, small = ["feed", "topoff", "ph", "remeasure"];
+      const resetDays = open.filter(t => RESET.test(t.title) && t.due).map(t => t.due < T ? T : t.due)
+        .concat(logs.filter(l => (l.actions || []).some(a => /water change|flush|transplant/i.test(a)) && diff(l.date, T) <= 1).map(l => l.date));
+      for (const t of open.filter(t => small.includes(kindOf(t)) && !t.mix && t.due && !(t.pin && t.pin.by === "you") && !(t.src === "chat" || (t.pin && t.pin.by === "chat"))))
+        for (const d of resetDays) if (diff(d, t.due) >= 0 && diff(d, t.due) <= 1 && !close.some(c => c.id === t.id)){
+          close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" absorbed by the water change on " + d.slice(5) + ": the fresh mix replaces it."}); break; }
+      const bigDays = new Set(open.filter(t => t.due && (t.size === "big" || kindOf(t) === "stress")).map(t => t.due < T ? T : t.due)
+        .concat(logs.filter(l => l.date === T && (l.actions || []).some(a => /water change|transplant|trimmed|trained|bloom started/i.test(a))).map(l => l.date)));
+      for (const t of open.filter(t => (kindOf(t) === "light" || Array.isArray(t.aim)) && t.due && !(t.pin && t.pin.by === "you"))){
+        const d = (moves.find(m => m.id === t.id) || {}).due || t.due; if (!bigDays.has(d < T ? T : d)) continue;
+        let nd = add(d < T ? T : d, 1); while (bigDays.has(nd)) nd = add(nd, 1);
+        const m = moves.find(m => m.id === t.id), why = "\"" + t.title + "\" moved to " + nd.slice(5) + ": one big change a day.";
+        if (m){ m.due = nd; m.why = why; } else moves.push({id: t.id, due: nd, why, rest: true}); }
+      for (const t of open.filter(t => kindOf(t) === "checkin")){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due || T;
+        const l = logs.find(l => l.date >= made && (l.source === "chat" || (l.replies || []).some(r => ["review", "ai", "chat"].includes(r.src) && (r.at || "").slice(0, 10) >= made)));
+        if (l) close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" closed: answered on " + l.date.slice(5) + "."}); } }
     // hydro EC ramp
     const hydro = (p.medium || "hydro") === "hydro", tg = (p.targets || {}).ec;
     if (hydro && tg && (ctx.phase === "grow" || ctx.phase === "bloom") && !open.some(t => kindOf(t) === "feed")){
@@ -689,5 +721,18 @@
     const seen = new Set(), uniq = close.filter(c => !seen.has(c.id) && seen.add(c.id));
     return guard(p, Object.assign({tasks, moves, close: uniq}, Object.keys(targets).length ? {targets} : {}, edits.length ? {edits} : {}), ctx);
   }
-  window.Rules = {plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn, holds, condCloses, condText, targetFor, shapeOf, dayLength};
+  /* v71 steps due together become one ordered session on Today (KP Dec 15): measure-what-is first, calibrate, clean,
+     reset/refill/feed, pH, re-measure, light, the rest. why = one line per pair that explains the order. */
+  const RANK = [[/^check:/i, 0], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],
+    [/feed|nutrient|top.?off|top up|water with|^water\b/i, 4], [/adjust ph|ph (up|down)/i, 5], [/re-?measure|recheck|measure/i, 6], [/light|ppfd|lamp/i, 7]];
+  function rankOf(t){ for (const [re, r] of RANK) if (re.test(t.title || "")) return r; return /^check\b/i.test(t.title || "") ? 9 : 8; }
+  function session(due){
+    const act = (due || []).filter(t => t.status !== "done"); if (act.length < 2) return null;
+    const order = act.slice().sort((a, b) => rankOf(a) - rankOf(b) || (a.order || 0) - (b.order || 0)), why = [], rk = order.map(rankOf);
+    if (rk.includes(1) && rk.some(r => r >= 3 && r <= 6)) why.push("Calibrate first, so every reading after it can be trusted.");
+    if (rk.includes(2) && (rk.some(r => r === 5 || r === 6) || order.some(t => /\bph\b/i.test(t.detail || "")))) why.push("Mould or dirt can move the pH too: clean before you judge it.");
+    if (rk.includes(3) && rk.includes(7)) why.push("One big change a day: the light waits.");
+    return {order, why};
+  }
+  window.Rules = {session, rankOf, plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn, holds, condCloses, condText, targetFor, shapeOf, dayLength};
 })();
