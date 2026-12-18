@@ -604,7 +604,8 @@
         const newest = logs.find(l => l[k] != null);
         const lastOut = logs.find(l => l[k] != null && (l[k] < tg[0] || l[k] > tg[1]));
         const fixed = newest && newest[k] >= tg[0] && newest[k] <= tg[1] && newest.date >= made && (newest.date > made || (lastOut && newest.at > lastOut.at));
-        const chipped = chip && logs.find(l => (l.actions || []).includes(chip) && l.date >= made);
+        // v72: a pH fix counts by the chip, the pH Up/Down box, or a note that says it ("added 8 drops of pH down")
+        const chipped = chip && logs.find(l => l.date >= made && ((l.actions || []).includes(chip) || (k === "ph" && (l.phfix || /\bph\s*-?\s*(down|up|minus|plus)\b/i.test(window.Steps && Steps.doneText ? Steps.doneText(l.note) : (l.note || ""))))));
         if (fixed || chipped){ const l = fixed ? newest : chipped;
           close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" closed: " + (fixed ? (k === "ph" ? "pH " : "water ") + newest[k] + " is back in range (" + l.date.slice(5) + ")." : "you logged \u201c" + chip + "\u201d (" + l.date.slice(5) + ").")}); }
       }

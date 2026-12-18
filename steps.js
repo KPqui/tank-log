@@ -8,6 +8,7 @@
      Steps.ack(step, log)             → one short line ("Manifold noted · expect … · photo: …"); what to look for goes into the follow-up check
      Steps.follow(step, p, log, T)    → a follow-up task (or null)
      Steps.question(note)             → true when the note asks something
+     Steps.doneText(note)             → only the sentences that report something done (v72)
    Wording: days, never weeks; beginner-friendly; no promises the plant can't keep. */
 (function(){
   const LIST = [
@@ -89,8 +90,12 @@
     const n = String(note || "");
     return /\?/.test(n) || /(^|[.!\n]\s*)(how|why|what|when|should|is it|are they|can i|do i|does)\b/i.test(n);
   }
+  /* v72 (KP Dec 18): a note that talks *about* a step ("a friend suggested trimming at day 21, thoughts?") is not a step
+     done. Only sentences that report something done count: no question mark, no advice/plan/maybe words. */
+  const HYPO = /\?|\b(should|would|could|will|shall|might|maybe|perhaps|plan(ning)?|consider(ing)?|suggest(ed|s|ion)?|recommend(ed|s)?|advis|thinking|idea|future|next (week|time|run)|later|until|tomorrow|thoughts|whether|if)\b/i;
+  const doneText = note => String(note || "").split(/(?<=[.!?])\s+|\n+/).filter(x => x.trim() && !HYPO.test(x)).join(" ");
   function detect(log, open){
-    const note = String(log.note || ""), chips = log.actions || [];
+    const note = doneText(log.note), chips = log.actions || [];
     // an open, due step the note or a chip names wins: it tells us what was planned and can be closed
     const due = (open || []).filter(t => t.status === "open" && t.due && t.due <= (log.date || t.due) && !/^check\b/i.test(t.title));
     for (const t of due){ const s = forTask(t); if (s && (s.re.test(note) || (s.chip && chips.includes(s.chip)))) return {step: s, task: t}; }
@@ -115,10 +120,10 @@
   const BIG = /\b(significant|a lot|lots|many|most|heav(y|ily)|big|huge|half|strip(ped)?|lollipop(ped)?)\b/i;
   function rest(step, log, p, T){
     if (!step || !step.rest) return null;
-    let n = step.rest; if (step.id === "defol" && BIG.test(String(log.note || ""))) n = 3;
+    let n = step.rest; if (step.id === "defol" && BIG.test(doneText(log.note))) n = 3;
     if (p && p.kind === "auto") n = Math.min(n, 2);
     const day = log.date || T;
     return {from: day, until: add(day, n - 1), reason: step.name.toLowerCase(), pause: ["feed", "light", "stress"], src: "app", days: n};
   }
-  window.Steps = {LIST, byId, forTask, detect, ack, follow, question, rest, checkShot};
+  window.Steps = {doneText, LIST, byId, forTask, detect, ack, follow, question, rest, checkShot};
 })();
