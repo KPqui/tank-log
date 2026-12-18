@@ -25,11 +25,13 @@
   function points(logs, p){
     const L = mine(logs, p), out = [];
     L.forEach((l, i) => {
-      const f = l.feed; if (!f || !f.vol || !f.ml) return;
+      const f0 = l.feed; if (!f0 || !f0.ml) return;
+      const f = f0.vol ? f0 : Object.assign({}, f0, {vol: p.setup && +p.setup.volume}); if (!f.vol) return;   // v73: no litres typed → the tank's volume
       const sum = ecParts(f.ml).reduce((s, [, v]) => s + +v, 0); if (!sum) return;
-      let after = null;
-      for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 36) break; if (isWC(n) || isFeed(n)) break; if (h >= 1 && n.ec != null){ after = +n.ec; break; } }
-      if (after == null && l.ec != null) after = +l.ec;
+      // v73 (KP Dec 18): the values logged with the mix are the "after", taken minutes after mixing; a later log is only
+      // the fallback (it already includes drinking and drift, which Feed.settle learns separately)
+      let after = l.ec != null ? +l.ec : null;
+      if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 36) break; if (isWC(n) || isFeed(n)) break; if (n.ec != null){ after = +n.ec; break; } }
       let before = f.ecBefore != null ? +f.ecBefore : null;
       if (before == null && isWC(l)) before = +((p.setup && p.setup.waterEc) || 0);
       if (before == null) for (let j = i - 1; j >= 0; j--){ const n = L[j]; if (hours(n.at, l.at) > 48) break; if (n.ec != null){ before = +n.ec; break; } }
@@ -125,9 +127,9 @@
     L.forEach((l, i) => {
       const f = l.phfix; if (!f || !f.vol || f.phBefore == null) return;
       const ml = +(f.up || 0) || +(f.down || 0), dir = +(f.up || 0) ? 1 : -1; if (!ml) return;
-      let after = null;
-      for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 12) break; if (isWC(n) || isFeed(n) || n.phfix) break; if (h >= 0.25 && n.ph != null){ after = +n.ph; break; } }
-      if (after == null && l.ph != null) after = +l.ph; if (after == null) return;
+      let after = l.ph != null ? +l.ph : null;   // v73: logged with the fix = the after (minutes later)
+      if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 12) break; if (isWC(n) || isFeed(n) || n.phfix) break; if (n.ph != null){ after = +n.ph; break; } }
+      if (after == null) return;
       const k = dir * (after - f.phBefore) / (ml / f.vol);
       if (k > 0.05 && k < 20) out.push({at: l.at, dir, k});
     });
@@ -144,6 +146,19 @@
       if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j]; if (hours(l.at, n.at) > 2 || n.phfix || isFeed(n) || isWC(n)) break; if (n.ph != null){ after = +n.ph; break; } }
       if (after != null) out.push((after - b) / (ml / f.vol)); });
     return out.length ? {k: Math.round(out.reduce((s, x) => s + x, 0) / out.length * 100) / 100, n: out.length} : null;
+  }
+  /* v73 how the water settles after a mix (feed, top-off, water change, pH fix): the values logged with the mix vs the
+     next log without a change in between, 20 min to 30 h later. Gives pH and EC drift per hour in the first hours
+     (early) and per day after (late), so the app knows what "right after" readings will turn into in THIS setup. */
+  function settle(logs, p){
+    const L = mine(logs, p), early = {ph: [], ec: []}, late = {ph: [], ec: []};
+    L.forEach((l, i) => { if (!(isFeed(l) || isWC(l) || l.phfix || +l.top_l > 0)) return;
+      for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 30) break; if (isFeed(n) || isWC(n) || n.phfix || +n.top_l > 0) break; if (h < 1 / 3) continue;
+        for (const k of ["ph", "ec"]) if (l[k] != null && n[k] != null) (h <= 6 ? early : late)[k].push((n[k] - l[k]) / (h <= 6 ? h : h / 24));
+        if (n.ph != null || n.ec != null) break; } });
+    const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null;
+    const r = {phHour: avg(early.ph), ecHour: avg(early.ec), phDay: avg(late.ph), ecDay: avg(late.ec), n: early.ph.length + late.ph.length};
+    return r.n >= 2 ? r : null;
   }
   /* v64: values the grower keeps writing into notes become field suggestions. Candidates are general (any setup):
      a water-level gauge (hydro/Autopot/reservoir), pot weight (soil), runoff (coco/soil), fan %, humidifier %, moisture.
@@ -232,7 +247,7 @@
     if (d > r.every * 1.6) return "watered later than usual (" + d.toFixed(1) + " vs ~" + r.every + " days)";
     return null;
   }
-  const api = {stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
+  const api = {settle, stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
   if (typeof window !== "undefined") window.Feed = api;
   if (typeof module !== "undefined") module.exports = api;
 })();
