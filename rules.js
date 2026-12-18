@@ -305,7 +305,7 @@
       if (feed){ if (!feed.due || feed.due > when){ moves.push({id: feed.id, due: when, why: reason + " \"" + feed.title + "\" moved to " + (when === T ? "today" : "tomorrow") + "."}); why.push(reason); } }
       else if (!openSoon(ctx, p, FEED, 2)){
         const aim = Math.round(hi * 10) / 10;
-        out.push(task(p, "feed-" + T, when, "Feed to EC " + aim.toFixed(1), "EC " + ec + " is below " + lo + "–" + hi + ". " + dose(ec, aim) + " Wait 15 minutes, measure. Skip if leaf tips are burnt" + (warm ? "; cool the water first" : "") + ".", "EC below target", {kind: "feed"}));
+        out.push(task(p, "feed-" + T, when, "Feed to EC " + aim.toFixed(1), "EC " + ec + " is below " + lo + "–" + hi + ". " + dose(ec, aim) + " Skip if leaf tips are burnt" + (warm ? "; cool the water first" : "") + ".", "EC below target", {kind: "feed"}));
         why.push(reason);
       }
     };
@@ -358,7 +358,7 @@
      Add pairs here; maintain applies them to open steps, guard to new ones. */
   const MERGE = [["feed", "topoff"], ["feed", "water"]];
   const SUPERSEDE = {remeasure: ["feed", "topoff", "ph", "water"], ph: ["feed"]};   // v70: a pH fix joins the day's feed as "pH last"
-  const SUPER_WHY = {remeasure: "today's feed or top-off changes the pH anyway; measure it 15–30 minutes after mixing instead.", ph: "pH goes last in today's feed (the feed step shows the pH Down)."};
+  const SUPER_WHY = {remeasure: "today's feed or top-off changes the pH anyway; measure it after mixing instead.", ph: "pH goes last in today's feed (the feed step shows the pH Down)."};
   function mixTask(p, T, f, o){
     const k = kindOf(o), L = (/~?\s*([\d.,]+)\s*L\b/.exec(o.title || "") || [])[1];
     const sent = re => (re.exec(f.detail || "") || [""])[0];   // whole sentences (decimals like 7.5 don't end one)
@@ -367,7 +367,7 @@
     const title = k === "topoff" ? "Top off" + (L ? " ~" + L + " L" : "") + " with nutrients" : "Water with nutrients";
     const detail = sent(/EC [\d.]+ is .*?\.(?=\s|$)/) + " " + (doseT ? doseT + " " : "") +
       (k === "topoff" ? "Stir the nutrients into the top-off water, then pour it in" + (/gauge/i.test(o.detail || o.title) ? " and note the gauge before and after" : "") + ". " : "Mix the nutrients into the watering can. ") +
-      "Measure EC and pH 15–30 minutes later: that is also today's pH check.";
+      "Measure EC and pH after mixing: that is also today's pH check.";
     return task(p, "mix-" + T, T, title, detail.trim(), "Feed and " + (k === "topoff" ? "top-off" : "watering") + " due the same day", Object.assign({kind: "feed", mix: ["feed", k]}, Array.isArray(f.aim) ? {aim: f.aim} : {}));
   }
   function guard(p, r, ctx){
@@ -470,7 +470,7 @@
     }
     // v64: a water-level gauge (a field the grower added) at half or lower → top off today, with litres if learned
     if (log.gauge != null && (ph === "grow" || ph === "bloom")){
-      const G = (ctx.logs || []).filter(l => l.run === p.id && l.gauge != null).map(l => +l.gauge), top = Math.max(6, ...G);
+      const G = (ctx.logs || []).filter(l => l.run === p.id && l.gauge != null).map(l => +l.gauge), top = +((p.setup || {}).gaugeFull) || Math.max(6, ...G);
       if (+log.gauge <= top * 0.5 && !openSoon(ctx, p, /plain water|top off|top-?off/i, 1)){
         const gr = window.Feed && window.Feed.gaugeRate ? window.Feed.gaugeRate(ctx.logs || [], p, "gauge") : null, need = gr ? Math.round((top - log.gauge) * gr.lPer * 10) / 10 : null;
         out.push(task(p, "topoff-" + T, T, "Top off" + (need ? " ~" + need + " L" : "") + " (gauge at " + log.gauge + ")", "The water is at " + log.gauge + " of " + top + " marks. Top off with your top-off water" + (need ? " (about " + need + " L, 1 mark ≈ " + gr.lPer + " L)" : "") + " and note the gauge before and after.", "Water gauge low", {kind: "topoff"}));
@@ -689,7 +689,7 @@
       const ceil = ctx.phase === "bloom" ? 1.6 : 1.2;
       if (lastEc && diff(lastEc.date, T) <= 2 && lastEc.ec >= (tg[0] + tg[1]) / 2 - 0.02 && lastEc.ec <= tg[1] && (!lastW || lastW.water <= 23) && !burnt && since >= 4 && tg[1] < ceil){
         const aim = [Math.round((tg[0] + 0.2) * 10) / 10, Math.round(Math.min(ceil, tg[1] + 0.2) * 10) / 10];
-        tasks.push(task(p, "ramp-" + T, add(T, 1), "Feed step to EC " + aim[0] + "–" + aim[1], "EC has held in " + tg[0] + "–" + tg[1] + " and the last step was " + since + " days ago. " + doseText(p, lastEc.ec, Math.round((aim[0] + aim[1]) / 2 * 100) / 100, ctx) + " Aim for the middle, not the top. Measure after 15 minutes. Ticking it done moves the EC target to " + aim[0] + "–" + aim[1] + ".", "Leaf tips clean, water ≤ 23 °C", {aim, kind: "feed"}));
+        tasks.push(task(p, "ramp-" + T, add(T, 1), "Feed step to EC " + aim[0] + "–" + aim[1], "EC has held in " + tg[0] + "–" + tg[1] + " and the last step was " + since + " days ago. " + doseText(p, lastEc.ec, Math.round((aim[0] + aim[1]) / 2 * 100) / 100, ctx) + " Aim for the middle, not the top. Ticking it done moves the EC target to " + aim[0] + "–" + aim[1] + ".", "Leaf tips clean, water ≤ 23 °C", {aim, kind: "feed"}));
       }
     }
     // burps the jars don't need: steady (58–63 %) after cure day 5 → every 3 days; running dry → none

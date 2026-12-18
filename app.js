@@ -764,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v72";
+const APP_V = "v73";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2144,6 +2144,9 @@ function learnPanel(p){
   else if (((p.ui && p.ui.custom) || []).some(c => c.key === "gauge")) items.push(bar("Water gauge", "not known yet: note the gauge before and after a top-off", "With 2 top-offs that have the litres and the gauge before and after, the app knows how many litres one mark is."));
   const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null;
   if (np) items.push(bar("pH", "your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L" + (np.n < 3 ? " (early guess)" : ""), "From " + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after (no pH Up/Down in the same log). Useful to pre-correct: mix the nutrients first, then measure, then dose pH."));
+  { const st = Feed.settle ? Feed.settle(S.logs, p) : null; if (st){ const sg = x => (x > 0 ? "+" : "") + x;
+    items.push(bar("After a mix", [st.phHour != null ? "pH " + sg(st.phHour) + "/h" : null, st.ecHour != null ? "EC " + sg(st.ecHour) + "/h" : null].filter(Boolean).join(" · ") + " in the first hours" + (st.phDay != null ? "; then pH " + sg(st.phDay) + "/day" : ""),
+      "From " + st.n + " pairs: the values you log right after mixing, and your next log without a change in between. So log the after straight away; the app works out where it settles.")); } }
   if (!items.length) return null;
   return h("div",{class:"panel fr", "data-soak":"0.12", id:"p-learn"}, h("h2",null,"Learned so far"), h("div",{class:"gbars"}, items));
 }
@@ -2153,6 +2156,7 @@ function learnedLines(p){
   if (d) out.push("Drinking ~" + d.perDay + " L/day (" + d.n + " top-off" + (d.n > 1 ? "s" : "") + (d.phaseOnly ? ", this stage" : "") + ")");
   const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null; if (gr) out.push("1 mark on the water gauge ≈ " + gr.lPer + " L (" + gr.n + " top-offs with before and after)");
   const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
+  { const st = Feed.settle ? Feed.settle(S.logs, p) : null; if (st) out.push("After a mix (values logged right after mixing vs the next log): pH " + st.phHour + "/h, EC " + st.ecHour + "/h in the first 6 h; later pH " + st.phDay + "/day, EC " + st.ecDay + "/day (" + st.n + " pairs)"); }
   if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(k.reduce((s, x) => s + x.k, 0) / k.length * 100) / 100) + " (" + k.length + " feeds measured)");
   return out;
 }
@@ -2449,7 +2453,11 @@ function renderFeedBox(p){
   const fed = fed0 || (hyd && top0), top = top0 || (hyd && S.actions.has("Fed"));
   const aft = $("#l-after"); if (aft) aft.hidden = !(fed || top || phx) || p.medium === "living-soil";
   if (!fed && !top && !phx || !["grow","bloom"].includes(phaseOf(p))) return;
-  const inp = (k, label, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode: /^ph(Up|Down)$/.test(k) ? "text" : "decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: keep[k] || null}));
+  // v73: small doses (every bottle, pH Up/Down) switch between ml and drops per field; the choice is remembered
+  const dosey = k => /^ml:|^ph(Up|Down)$/.test(k), dr = k => doseUnit(k) === "drops";
+  const inp = (k, label, ph) => h("label",{class:"f"}, dosey(k) ? h("span",{style:"display:flex;justify-content:space-between;gap:6px"}, label.replace(/ ml( or drops)?$/, ""),
+      h("button",{type:"button", class:"chip", style:"padding:0 8px;min-height:0;font-size:12px", "aria-label":"Unit: " + (dr(k) ? "drops" : "ml") + ", tap to switch", onclick:e => { e.preventDefault(); setDoseUnit(k, dr(k) ? "ml" : "drops"); renderFeedBox(p); }}, dr(k) ? "drops" : "ml")) : label,
+    h("input",{type:"text", inputmode: "decimal", autocomplete:"off", "data-k":k, placeholder: dr(k) && ph && isFinite(+ph) ? String(Math.round(+ph / 0.05)) : dosey(k) && !isFinite(+ph) ? "–" : ph || "–", value: keep[k] || null}));
   // v63: pH and EC "before" are always part of the box, next to each other; the main values at the top are the "after".
   // pH Up/Down sit with the nutrients (any of them moves the pH), so the app learns what every input does to both.
   const box = h("fieldset",{id:"l-feed", class:"panel fr", "data-soak":"0.1"}, h("legend",null, fed || phx ? "What went in" : "Top-off"));
@@ -2468,25 +2476,29 @@ function renderFeedBox(p){
   if (fed || phx){ const vol = lastVol(); grid.append(inp("vol", "Litres now", vol ? String(vol) : null)); }
   if (fed) for (const n of feedProducts(p)){ const it = sg && sg.items.find(x => x.name === n); grid.append(inp("ml:" + n, n + " ml", it ? String(it.ml) : null)); }
   if (fed) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
-  if (!ls) grid.append(inp("phUp", "pH Up ml or drops", "ml or 8 drops"), inp("phDown", "pH Down ml or drops", "ml or 8 drops"));
+  if (!ls) grid.append(inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
   box.append(grid);
   if (fed){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
     box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add"))); }
   if (!ls) box.append(h("p",{class:"sub", style:"margin:0"}, "The values below are the After. The app learns what your nutrients, top-offs and pH Up/Down do to both."));
   $("#chips").closest("fieldset").after(box); decorateSoon();
 }
+const UNIT_KEY = "ff-dose-units";
+function doseUnit(k){ try { return (JSON.parse(localStorage.getItem(UNIT_KEY) || "{}"))[k.replace(/^ml:/, "")] || "ml"; } catch(e){ return "ml"; } }
+function setDoseUnit(k, u){ try { const m = JSON.parse(localStorage.getItem(UNIT_KEY) || "{}"); m[k.replace(/^ml:/, "")] = u; localStorage.setItem(UNIT_KEY, JSON.stringify(m)); } catch(e){} }
 function readFeedBox(){
   const b = $("#l-feed"); if (!b) return {};
   // v72: pH Up/Down also take drops ("8 drops" or "8 dr"): ~0.05 ml a drop, and the drops are kept as typed
-  const drops = {}; b.querySelectorAll("input[data-k]").forEach(i => { const dm = /^\s*(\d+)\s*(drops?|dr|tr(opfen)?)\b/i.exec(i.value);
-    if (dm && /^ph(Up|Down)$/.test(i.dataset.k)){ drops[i.dataset.k] = +dm[1]; v[i.dataset.k] = Math.round(+dm[1] * 0.05 * 100) / 100; return; }
-    const n = num(i.value); if (n != null) v[i.dataset.k] = n; });
+  const drops = {}; b.querySelectorAll("input[data-k]").forEach(i => { const k = i.dataset.k, dm = /^\s*(\d+)\s*(drops?|dr|tr(opfen)?)\b/i.exec(i.value), n = num(i.value);
+    const asDrops = /^ml:|^ph(Up|Down)$/.test(k) && (dm || (doseUnit(k) === "drops" && n != null));
+    if (asDrops){ const d = dm ? +dm[1] : n; drops[k.replace(/^ml:/, "")] = d; v[k] = Math.round(d * 0.05 * 100) / 100; return; }
+    if (n != null) v[k] = n; });
   const ml = {}; for (const k of Object.keys(v)) if (k.startsWith("ml:")) ml[k.slice(3)] = v[k];
   const out = {}; if (v.top_l != null) out.top_l = v.top_l;
   if (v.phBefore != null || v.ecBefore != null) out.before = Object.assign({}, v.phBefore != null ? {ph: v.phBefore} : {}, v.ecBefore != null ? {ec: v.ecBefore} : {});
   for (const k of Object.keys(v)) if (k.startsWith("b:")){ out.before = Object.assign({}, out.before, {[k.slice(2)]: v[k]}); delete v[k]; }
-  if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {}, Object.keys(drops).length ? {drops} : {});
-  if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
+  if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {}, Object.keys(drops).some(k => /^ph(Up|Down)$/.test(k)) ? {drops: Object.fromEntries(Object.entries(drops).filter(([k]) => /^ph(Up|Down)$/.test(k)))} : {});
+  if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, Object.keys(drops).some(k => !/^ph(Up|Down)$/.test(k)) ? {drops: Object.fromEntries(Object.entries(drops).filter(([k]) => !/^ph(Up|Down)$/.test(k)))} : {}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
   delete v.phUp; delete v.phDown; delete v.phBefore;
   return out;
 }
@@ -2989,7 +3001,7 @@ function phaseOn(p, d){ let cur = null; for (const k of ["germ","grow","bloom","
    nutrients go into the top-off water; a pH fix due the same day joins as "pH last". */
 function waterFor(p){
   if (!window.Feed || (p.medium || "hydro") !== "hydro") return null;
-  const mineL = mine(S.logs), gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = Math.max(0, ...mineL.map(x => +x.gauge || 0));
+  const mineL = mine(S.logs), gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null, lg = mineL.find(x => x.gauge != null), top = +((p.setup || {}).gaugeFull) || Math.max(0, ...mineL.map(x => +x.gauge || 0));   // v73: the grower's "full" mark wins over the highest reading
   if (gr && lg && top){   // the last gauge reading, plus what she has drunk since it (when it's older than a few hours)
     // v71: a water change or a top-off logged after that reading resets it to full (the gauge wasn't noted that time)
     const fill = mineL.find(x => x.at > lg.at && ((x.actions || []).includes("Water change") || +x.top_l > 0));
