@@ -764,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v71";
+const APP_V = "v72";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2449,7 +2449,7 @@ function renderFeedBox(p){
   const fed = fed0 || (hyd && top0), top = top0 || (hyd && S.actions.has("Fed"));
   const aft = $("#l-after"); if (aft) aft.hidden = !(fed || top || phx) || p.medium === "living-soil";
   if (!fed && !top && !phx || !["grow","bloom"].includes(phaseOf(p))) return;
-  const inp = (k, label, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: keep[k] || null}));
+  const inp = (k, label, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode: /^ph(Up|Down)$/.test(k) ? "text" : "decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: keep[k] || null}));
   // v63: pH and EC "before" are always part of the box, next to each other; the main values at the top are the "after".
   // pH Up/Down sit with the nutrients (any of them moves the pH), so the app learns what every input does to both.
   const box = h("fieldset",{id:"l-feed", class:"panel fr", "data-soak":"0.1"}, h("legend",null, fed || phx ? "What went in" : "Top-off"));
@@ -2468,7 +2468,7 @@ function renderFeedBox(p){
   if (fed || phx){ const vol = lastVol(); grid.append(inp("vol", "Litres now", vol ? String(vol) : null)); }
   if (fed) for (const n of feedProducts(p)){ const it = sg && sg.items.find(x => x.name === n); grid.append(inp("ml:" + n, n + " ml", it ? String(it.ml) : null)); }
   if (fed) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
-  if (!ls) grid.append(inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
+  if (!ls) grid.append(inp("phUp", "pH Up ml or drops", "ml or 8 drops"), inp("phDown", "pH Down ml or drops", "ml or 8 drops"));
   box.append(grid);
   if (fed){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
     box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add"))); }
@@ -2477,12 +2477,15 @@ function renderFeedBox(p){
 }
 function readFeedBox(){
   const b = $("#l-feed"); if (!b) return {};
-  const v = {}; b.querySelectorAll("input[data-k]").forEach(i => { const n = num(i.value); if (n != null) v[i.dataset.k] = n; });
+  // v72: pH Up/Down also take drops ("8 drops" or "8 dr"): ~0.05 ml a drop, and the drops are kept as typed
+  const drops = {}; b.querySelectorAll("input[data-k]").forEach(i => { const dm = /^\s*(\d+)\s*(drops?|dr|tr(opfen)?)\b/i.exec(i.value);
+    if (dm && /^ph(Up|Down)$/.test(i.dataset.k)){ drops[i.dataset.k] = +dm[1]; v[i.dataset.k] = Math.round(+dm[1] * 0.05 * 100) / 100; return; }
+    const n = num(i.value); if (n != null) v[i.dataset.k] = n; });
   const ml = {}; for (const k of Object.keys(v)) if (k.startsWith("ml:")) ml[k.slice(3)] = v[k];
   const out = {}; if (v.top_l != null) out.top_l = v.top_l;
   if (v.phBefore != null || v.ecBefore != null) out.before = Object.assign({}, v.phBefore != null ? {ph: v.phBefore} : {}, v.ecBefore != null ? {ec: v.ecBefore} : {});
   for (const k of Object.keys(v)) if (k.startsWith("b:")){ out.before = Object.assign({}, out.before, {[k.slice(2)]: v[k]}); delete v[k]; }
-  if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {});
+  if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {}, Object.keys(drops).length ? {drops} : {});
   if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
   delete v.phUp; delete v.phDown; delete v.phBefore;
   return out;
