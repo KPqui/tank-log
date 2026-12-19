@@ -323,7 +323,7 @@
     // v63: no "top up nutrients" while EC is in range (top-ups that just replace uptake never raise targets)
     const prevHigh = prev && prev.ec > hi, rising = sl != null && sl > 0.02;
     if (ec > hi + 0.2 && (prevHigh || rising) && !openSoon(ctx, p, /plain water/i, 1)){
-      out.push(task(p, "ec-high-" + T, T, "Top off with plain water", "EC " + ec + " is above " + lo + "–" + hi + ". Top off with plain (distilled) water only, no nutrients, measure again tomorrow.", "After your log", {kind: "topoff"})); why.push("EC " + ec + " high"); }
+      out.push(task(p, "ec-high-" + T, T, "Top off with plain water", "EC " + ec + " is above " + lo + "–" + hi + ". Top off with plain water (no nutrients) only, no nutrients, measure again tomorrow.", "After your log", {kind: "topoff"})); why.push("EC " + ec + " high"); }
   }
 
   /* --- v63 "plan beats rules": the plan wins over the rules, and the rules know what state the plant is in ---
@@ -512,7 +512,7 @@
     const mid = Math.round((lo + hi) / 2 * 10) / 10, water = lr.unbuf ? "unbuffered (distilled/RO) water" : "your water";
     const doseFor = () => { const f = ctx.phDose ? ctx.phDose(ph, mid) : (window.Feed && window.Feed.phSuggest ? window.Feed.phSuggest(p, ctx.logs || [], {from: ph, to: mid}) : null);
       const t = f ? (f.text || f) : "A few drops at a time, stir, wait 10–15 minutes, measure again.";
-      return lr.unbuf ? t + " In unbuffered water dilute pH Up/Down about 1:10 in distilled water first and start with half: it overshoots easily." : t; };
+      return lr.unbuf ? t + " In unbuffered water dilute pH Up/Down about 1:10 in distilled or RO water first and start with half: it overshoots easily." : t; };
     // an overshoot: within 6 h of a correction, on the far side of it (pH Down → too low), settles by itself
     const fix = (ctx.logs || []).filter(l => l.run === p.id && l.id !== log.id && l.at && l.at <= (log.at || "~") && Date.parse(log.at || 0) - Date.parse(l.at) <= 6 * 36e5 && ((l.actions || []).includes("pH adjusted") || l.phfix)).pop();
     const fixDir = fix && fix.phfix ? (+(fix.phfix.up || 0) ? 1 : -1) : fix && fix.ph != null && prev && prev.ph != null ? 0 : 0;
