@@ -764,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v75";
+const APP_V = "v76";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2491,7 +2491,7 @@ function setDoseUnit(k, u){ try { const m = JSON.parse(localStorage.getItem(UNIT
 function readFeedBox(){
   const b = $("#l-feed"); if (!b) return {};
   // v72: pH Up/Down also take drops ("8 drops" or "8 dr"): ~0.05 ml a drop, and the drops are kept as typed
-  const drops = {}; b.querySelectorAll("input[data-k]").forEach(i => { const k = i.dataset.k, dm = /^\s*(\d+)\s*(drops?|dr|tr(opfen)?)\b/i.exec(i.value), n = num(i.value);
+  const v = {}, drops = {}; b.querySelectorAll("input[data-k]").forEach(i => { const k = i.dataset.k, dm = /^\s*(\d+)\s*(drops?|dr|tr(opfen)?)\b/i.exec(i.value), n = num(i.value);
     const asDrops = /^ml:|^ph(Up|Down)$/.test(k) && (dm || (doseUnit(k) === "drops" && n != null));
     if (asDrops){ const d = dm ? +dm[1] : n; drops[k.replace(/^ml:/, "")] = d; v[k] = Math.round(d * 0.05 * 100) / 100; return; }
     if (n != null) v[k] = n; });
