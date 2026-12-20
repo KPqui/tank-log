@@ -234,5 +234,80 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-20"
+ },
+ {
+  "id": "living-soil-basics",
+  "title": "Living soil and organic soil basics",
+  "area": "nutrition",
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "living-soil",
+   "soil"
+  ],
+  "summary": "In living or organic soil, microbes turn organic matter into plant food, so you feed the soil rather than the plant. You mostly manage water: lift or weigh the pot, keep it evenly moist, and top-dress before the plant needs it.",
+  "sections": [
+   {
+    "h": "What it is and who it suits",
+    "text": "Living soil is a rich mix of peat or coir, compost, worm castings, minerals and organic meals, plus the microbes and small creatures that break them down. Nutrients are released slowly as soil life eats the organic matter, instead of arriving as dissolved salts. Mostly water only, it suits growers who want a forgiving, low-measurement setup and don't mind slower control. Organic soil with liquid organic feeds sits in between. Big pots or beds work best, because more soil holds more food, water and life."
+   },
+   {
+    "h": "What to measure and what to skip",
+    "text": "Measure water: how heavy the pot is, and whether the top few centimetres are dry. Watch the leaves and the growth rate. Runoff EC (salt strength) and pH, which matter in hydro and coco, tell you little here: most of the food sits in organic matter, not in the water, and the soil buffers pH on its own. Growers mostly skip them unless something looks wrong, and then check the pH of the water going in. Air temperature matters too: microbes slow down a lot in cool soil, and nutrient release roughly doubles for every 8 °C or so of warming."
+   },
+   {
+    "h": "Watering by pot weight",
+    "text": "Lift the pot right after a full watering, once it has drained, and again when the plant first droops: the difference is the water the plant can use. A university guide advises watering again when about half of that is gone. A kitchen or luggage scale makes this exact; lifting works once you know the feel. Keep living soil evenly moist and never bone dry or waterlogged, because both stall soil life. In small pots this can mean daily checks in late bloom, in large beds every 2–4 days."
+   },
+   {
+    "h": "Top-dressing: feed before the need",
+    "text": "Top-dressing means spreading amendments (worm castings, organic meals, minerals) on the surface and watering them in. Because release takes time, growers top-dress before deficiencies show. Common practice is every 21 days or so for a simple soil, or once around the flip to bloom for a rich, pre-amended mix. These intervals are grower practice, not tested numbers. A mulch layer keeps the surface moist for soil life (also grower practice)."
+   },
+   {
+    "h": "Common failures and veg to bloom",
+    "text": "Typical problems: overwatering small pots (droopy, yellowing plants in wet soil, fungus gnats); letting the soil dry out; too little food late in bloom; and too many strong meals or bat guano at once, which can burn. A study in peat substrate found organic feed kept up with mineral feed until about the last 14 days of bloom, when slow release fell behind, and plants gave about 17 % less flower; the authors suggest feeding organically earlier. In bloom, switch amendments from nitrogen-rich to phosphorus- and potassium-rich ones, and add them a little before the flip."
+   }
+  ],
+  "related": [
+   "stretch-after-flip"
+  ],
+  "sources": [
+   {
+    "t": "Tjosvold 2019, Soil mixes part 6: When to irrigate (UC ANR Nursery and Flower Grower)",
+    "u": "https://ucanr.edu/blog/nursery-and-flower-grower/article/soil-mixes-part-6-when-irrigate",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Mikkelsen 2017, What is the nitrogen contribution from added organic materials? (IPNI, CDFA FREP conference)",
+    "u": "https://www.cdfa.ca.gov/IS/ffldrs/frep/pdfs/2017FREPPresentations/12MikkelsenNContributionfromOrganicMaterials.pdf",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Crispim Massuela et al. 2023, Cannabis Hunger Games: organic vs mineral fertilizer levels in flowering (Frontiers in Plant Science)",
+    "u": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2023.1233232/pdf",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Caplan, Dixon & Zheng 2017, Optimal rate of organic fertilizer in veg for cannabis in coir-based substrates (HortScience 52:1307), via HortiDaily",
+    "u": "https://www.hortidaily.com/article/6038632/research-organic-fertilizer-for-cannabis-in-two-coir-based-substrates",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Hussey & Palmer 2018, A comparison of living soil methodologies for cannabis (non-peer-reviewed trial)",
+    "u": "https://cdn.shopify.com/s/files/1/1149/6312/files/A_COMPARISON_OF_LIVING_SOIL_METHODOLOGIES_IN_RELATION_TO_PLANT_HEALTH_AND_YIELD_IN_A_CONTROLLED_ENVIRONMENT.pdf",
+    "d": "2026-12-20",
+    "kind": "lore"
+   },
+   {
+    "t": "Leafly: Top-dressing soil for growing cannabis",
+    "u": "https://www.leafly.com/news/growing/top-dressing-soil-for-growing-cannabis",
+    "d": "2026-12-20",
+    "kind": "lore"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-20"
  }
 ]
