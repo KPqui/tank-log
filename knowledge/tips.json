@@ -846,5 +846,24 @@
   ],
   "status": "unreviewed",
   "updated": "2026-11-29"
+ },
+ {
+  "id": "k-20261220-1",
+  "kind": "fact",
+  "topic": "Hydro",
+  "text": "Pythium can sit in hydro roots almost unnoticed: roots infected at 16–18 °C stayed nearly symptom-free, but turned badly diseased within hours once the water warmed to 24–28 °C.",
+  "src": {
+   "t": "Sutton et al. 2006, Etiology and epidemiology of Pythium root rot in hydroponic crops (Summa Phytopathologica 32:307)",
+   "u": "https://www.scielo.br/j/sp/a/cGCh3FGRRzGLVFJf577mypy/?lang=en"
+  },
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "hydro"
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-20"
  }
 ]
