@@ -764,7 +764,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v74";
+const APP_V = "v75";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1726,7 +1726,7 @@ function renderToday(){
   if (!due.length && !doneToday.length) box.append(h("p",{class:"empty"},"Nothing due today."));
   // v71: steps due together read as one session in order (check → calibrate → clean → refill/feed → pH → re-measure → light)
   const ses = window.Rules && Rules.session ? Rules.session(due) : null;
-  if (ses){ box.append(h("p",{class:"kicker", style:"margin:4px 0 0"}, "In this order"), ...ses.why.map(w => h("p",{class:"sub", style:"margin:0"}, w)));
+  if (ses){ box.append(h("p",{class:"kicker", style:"margin:4px 0 0"}, "In this order"), ...ses.why.slice(0, 1).map(w => h("p",{class:"sub", style:"margin:0"}, w)));
     ses.order.forEach((t, i) => box.append(taskRow(t, i + 1))); }
   else for (const t of due) box.append(taskRow(t));
   if (doneToday.length){
@@ -1739,14 +1739,16 @@ function renderToday(){
   /* v61: feedback on a step (nightly review or your AI) shows on Today until you tap "Got it" */
   const fb = $("#t-feedback"); if (fb){ fb.replaceChildren(); let seen = {}; try { seen = JSON.parse(localStorage.getItem("ff-fb-seen") || "{}"); } catch(e){}
     const cut = new Date(Date.now() - 4 * 864e5).toISOString();
-    const items = mine(S.logs).filter(l => l.at > cut).flatMap(l => (l.replies || []).filter(r => r.src !== "you" && !seen[l.id + "|" + r.at]).map(r => ({l, r}))).slice(0, 2);
+    const items = mine(S.logs).filter(l => l.at > cut).flatMap(l => (l.replies || []).filter(r => r.src !== "you" && !seen[l.id + "|" + r.at]).map(r => ({l, r}))).slice(0, 3);
     fb.hidden = !items.length;
-    items.forEach(({l, r}) => fb.append(h("div",{class:"howto", style:"gap:6px;margin:6px 0"},
-      h("span",{class:"kicker"}, "Feedback on " + (l.step ? "your " + l.step.name.toLowerCase() : "your log") + " · " + short(l.date) + " · " + (r.src === "review" ? "review" : "your AI")),
-      replyBars(r),
-      h("div",{class:"chips", style:"gap:8px"},
-        h("button",{type:"button", class:"btn ghost sm", onclick:() => { seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); }}, "Got it"),
-        askable(l) ? h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.planSeg = "book"; location.hash = "#plan"; askStep(p, l); }}, "Ask a follow-up") : null)))); }
+    /* v75 (KP Dec 20): Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
+       in a sentence, everything else (went well, watch, older replies) behind the + */
+    if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").split(/(?<=[.!?])\s/)[0]; };
+      const read = () => { for (const {l, r} of items) seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); };
+      fb.append(h("details",{class:"gbar", style:"margin:6px 0 0"}, h("summary",null, h("span",{class:"gl"}, h("span",{class:"gk"}, "Feedback" + (items.length > 1 ? " · " + items.length : "")), h("span",null, lineOf(items[0].r))), h("span",{class:"chev", "aria-hidden":"true"}, "+")),
+        h("div",{class:"gm"}, ...items.map(({l, r}) => h("div",{style:"margin:6px 0"}, h("span",{class:"kicker"}, (l.step ? "Your " + l.step.name.toLowerCase() : "Your log") + " · " + short(l.date) + " · " + (r.src === "review" ? "review" : "your AI")), replyBars(r),
+            askable(l) ? h("button",{type:"button", class:"btn ghost sm", style:"margin-top:4px", onclick:() => { S.planSeg = "book"; location.hash = "#plan"; askStep(p, l); }}, "Ask a follow-up") : null)),
+          h("button",{type:"button", class:"btn ghost sm", onclick:read}, "Got it")))); } }
   const askEl = $("#t-stepask"); if (askEl){ askEl.replaceChildren(); const can = !ackEl.hidden && askable(lastLog) && !(lastLog.replies || []).length;
     askEl.hidden = ackEl.hidden; if (!ackEl.hidden) askEl.append(h("button",{type:"button", class:"btn ghost sm", style:"margin-right:8px", onclick:() => startEdit(lastLog)}, "Wrong value? Edit"));
     if (can) askEl.append(h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.planSeg = "book"; location.hash = "#plan"; askStep(p, lastLog); }}, lastLog.asks ? "Ask your AI this question" : "Ask your AI about this step")); }

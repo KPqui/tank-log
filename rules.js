@@ -370,13 +370,18 @@
       "Measure EC and pH after mixing: that is also today's pH check.";
     return task(p, "mix-" + T, T, title, detail.trim(), "Feed and " + (k === "topoff" ? "top-off" : "watering") + " due the same day", Object.assign({kind: "feed", mix: ["feed", k]}, Array.isArray(f.aim) ? {aim: f.aim} : {}));
   }
+  /* v75 a hands-off step (a top-off test, a trip) once ticked holds the hand steps on the water until its `until` day */
+  function holdOf(p, ctx){ const T = ctx.today;
+    return (ctx.tasks || []).find(t => t.run === p.id && t.status === "done" && t.until && t.until >= T && t.doneAt && t.doneAt.slice(0, 10) <= T && (t.pause || HANDS_OFF.test(t.title || ""))) || null; }
+  const HOLD_KINDS = ["feed", "topoff", "ph", "remeasure"];
   function guard(p, r, ctx){
-    if (!r) return r; const T = ctx.today, rest = restOf(p, T), held = [];
+    if (!r) return r; const T = ctx.today, rest = restOf(p, T), held = [], hold = holdOf(p, ctx);
     const gone = new Set((r.close || []).map(c => c.id));   // steps this result closes don't count as twins (v68 merges)
     const open = (ctx.tasks || []).filter(t => t.run === p.id && t.status === "open" && !gone.has(t.id));
     const tasks = [];
     for (const t of r.tasks || []){ const k = kindOf(t); if (k && !t.kind && TWIN[k] != null) t.kind = k;
       if (t.urgent){ tasks.push(t); continue; }
+      if (hold && HOLD_KINDS.includes(k)){ held.push("\"" + t.title + "\" held: " + lc(hold.title) + " until " + hold.until.slice(5)); continue; }
       if (paused(rest, k)){ held.push("\"" + t.title + "\" held: resting until " + rest.until.slice(5) + (rest.reason ? " (" + rest.reason + ")" : "")); continue; }
       if (TWIN[k] != null && open.concat(tasks).some(o => o.id !== t.id && (kindOf(o) === k || (o.mix || []).includes(k)) && (!o.due || !t.due || Math.abs(diff(o.due, t.due)) <= TWIN[k]))){ held.push("\"" + t.title + "\" skipped: one is already planned"); continue; }
       // v68: a "wait and see" step loses to an action on the same value due the same day or earlier
@@ -679,6 +684,8 @@
       for (const t of open.filter(t => kindOf(t) === "checkin")){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due || T;
         const l = logs.find(l => l.date >= made && (l.source === "chat" || (l.replies || []).some(r => ["review", "ai", "chat"].includes(r.src) && (r.at || "").slice(0, 10) >= made)));
         if (l) close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" closed: answered on " + l.date.slice(5) + "."}); } }
+    { const hold = holdOf(p, ctx); if (hold) for (const t of open.filter(t => HOLD_KINDS.includes(kindOf(t)) && !pinned(t) && !close.some(c => c.id === t.id)))
+        close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" held: " + lc(hold.title) + " runs until " + hold.until.slice(5) + "."}); }
     // hydro EC ramp
     const hydro = (p.medium || "hydro") === "hydro", tg = (p.targets || {}).ec;
     if (hydro && tg && (ctx.phase === "grow" || ctx.phase === "bloom") && !open.some(t => kindOf(t) === "feed")){
@@ -724,7 +731,8 @@
   }
   /* v71 steps due together become one ordered session on Today (KP Dec 15): measure-what-is first, calibrate, clean,
      reset/refill/feed, pH, re-measure, light, the rest. why = one line per pair that explains the order. */
-  const RANK = [[/^check:/i, 0], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],
+  const HANDS_OFF = /hands.?off|don'?t (feed|touch)|leave (it|her|him) alone/i;
+  const RANK = [[HANDS_OFF, 8], [/^check:/i, 0], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],
     [/feed|nutrient|top.?off|top up|water with|^water\b/i, 4], [/adjust ph|ph (up|down)/i, 5], [/re-?measure|recheck|measure/i, 6], [/light|ppfd|lamp/i, 7]];
   function rankOf(t){ for (const [re, r] of RANK) if (re.test(t.title || "")) return r; return /^check\b/i.test(t.title || "") ? 9 : 8; }
   function session(due){
@@ -733,6 +741,7 @@
     if (rk.includes(1) && rk.some(r => r >= 3 && r <= 6)) why.push("Calibrate first, so every reading after it can be trusted.");
     if (rk.includes(2) && (rk.some(r => r === 5 || r === 6) || order.some(t => /\bph\b/i.test(t.detail || "")))) why.push("Mould or dirt can move the pH too: clean before you judge it.");
     if (rk.includes(3) && rk.includes(7)) why.push("One big change a day: the light waits.");
+    if (order.some(t => HANDS_OFF.test(t.title || "")) && rk.some(r => r >= 3 && r <= 6)) why.push("Do the feed and fixes first; the hands-off test starts after them.");
     return {order, why};
   }
   window.Rules = {session, rankOf, plan, afterLog, focus, isoWeek, ack, maintain, slope, guard, kindOf, pinned, restOf, mergeRest, phLearn, holds, condCloses, condText, targetFor, shapeOf, dayLength};
