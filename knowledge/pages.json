@@ -165,5 +165,74 @@
   ],
   "status": "unreviewed",
   "updated": "2026-11-29"
+ },
+ {
+  "id": "dwc-root-health",
+  "title": "DWC root health: healthy roots vs Pythium root rot",
+  "area": "problem",
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "hydro"
+  ],
+  "summary": "Healthy roots in deep water culture (DWC) are white to cream, firm and fuzzy with fine root hairs. Root rot, most often caused by Pythium, turns them brown, soft and stringy, and warm, poorly aerated water makes it far more likely.",
+  "sections": [
+   {
+    "h": "What healthy and sick roots look like",
+    "text": "In DWC (roots hanging in an aerated nutrient tank), healthy roots are white to cream, firm, and covered in fine hairs. Roots with root rot turn tan to honey-brown, go soft or slimy, lose their hairs, and the outer layer slips off when you pull gently. Rot usually starts at the root tips and moves up. Above ground you see wilting even though the roots sit in water, slow growth, and yellowing. Leaves can stay green for a while after the roots are already damaged, so look at the roots, not only the leaves."
+   },
+   {
+    "h": "What causes it",
+    "text": "Pythium is a water mould (an oomycete, not a true fungus). Studies of commercial cannabis in Canada and the US found several Pythium species (P. myriotylum, P. dissotocum, P. aphanidermatum) plus Fusarium in hydroponic and coco systems. Its swimming spores spread easily in water, so one infected root can seed the whole tank. It comes in on tools, used equipment, unclean water and fungus gnats. It mostly harms roots that are already stressed by heat, low oxygen, high EC (salt strength) or damage."
+   },
+   {
+    "h": "Warm water and low oxygen",
+    "text": "Temperature matters most. In one review, roots that carried Pythium at 16–18 °C showed almost no symptoms but turned badly diseased once the water reached 24–28 °C. Warm water also holds less oxygen. Extension guides for hydroponics suggest 20–22 °C water and dissolved oxygen near saturation (about 8 mg/L), and at least 5 mg/L. Those targets come from lettuce and other crops; no cannabis study sets its own, but the mechanism is the same."
+   },
+   {
+    "h": "Prevention routine",
+    "text": "Check the water temperature daily and look at the roots every 2–3 days, at each top-up or tank change. Keep the air pump running nonstop and replace clogged air stones. Block light from the tank, since light feeds algae. Clean and disinfect tank, lid, air stones and tubing between runs (bleach or a peroxide product made for hydroponics, then rinse well). Control fungus gnats. Beneficial microbes (Bacillus, Pseudomonas strains) have suppressed Pythium in trials on other crops; for cannabis the evidence is thin."
+   },
+   {
+    "h": "Early warning signs and what to do",
+    "text": "Watch for roots turning beige or tan, a musty or swampy smell, brown slime on the roots or tank walls, and plants that droop in the warm part of the day. Light brown staining from some nutrients or additives can look similar, but stained roots stay firm and keep their hairs, while rotten ones are soft. If rot starts, cool the water, add more air, change the solution, and gently trim dead brown roots. Severe rot in late bloom is hard to reverse. Growers argue about which rescue products work; there is no fungicide registered for cannabis in Canada, and none is advised here."
+   }
+  ],
+  "sources": [
+   {
+    "t": "Sutton et al. 2006, Etiology and epidemiology of Pythium root rot in hydroponic crops (Summa Phytopathologica)",
+    "u": "https://www.scielo.br/j/sp/a/cGCh3FGRRzGLVFJf577mypy/?lang=en",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Williams-Woodward 2022, Root disease management in hydroponic systems (e-GRO Alert, Univ. of Georgia)",
+    "u": "https://greenhousehort.ca.uky.edu/sites/greenhousehort.ca.uky.edu/files/E706.pdf",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Colorado State University Extension PlantTalk: Root disease problems and management in hydroponic systems",
+    "u": "https://planttalk.colostate.edu/topics/miscellaneous/2043-root-disease-problems-management-hydroponic-systems/",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Pythium root and crown rot in greenhouse cannabis (Canadian Journal of Plant Pathology, 2021)",
+    "u": "https://informahealthcare.com/doi/full/10.1080/07060661.2021.1954695",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "McGehee & Raudales 2021, Pythium, Globisporangium and Fusarium from coir and rockwool in cannabis (Frontiers in Agronomy)",
+    "u": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2021.706138/pdf",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Technology Networks: Researchers identify root pathogens of hydroponic cannabis (Punja lab, SFU)",
+    "u": "https://www.technologynetworks.com/analysis/articles/researchers-identify-the-root-pathogens-affecting-hydroponically-grown-cannabis-plants-311240",
+    "d": "2026-12-20"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-20"
  }
 ]
