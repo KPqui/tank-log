@@ -148,6 +148,7 @@ function uiFields(p, k){
   return k;
 }
 function registerCustom(){
+  if (window.Feed) Feed.peers = S.plants || [];   // v80: every plant teaches the next one
   for (const p of S.plants || []) for (const c of (p.ui && p.ui.custom) || []){
     if (!c || !c.key || (F[c.key] && !F[c.key].custom)) continue;
     F[c.key] = {label: c.label, short: c.short || c.label, d: c.d ?? 1, unit: c.unit || "", custom: true};
@@ -823,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v79";
+const APP_V = "v80";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1227,7 +1228,7 @@ function askCard(p){
 
 /* ---------- the app's own plan keeping (rules.js) ---------- */
 function ruleCtx(p){ const ph = phaseOf(p), ls = latestSensor(), ta = (targetsOf(p).air || [0, 99])[1];
-  const dose = window.Feed ? (from, to) => { const r = Feed.suggest(p, S.logs, {from, to}); return r ? r.text : null; } : null;
+  const dose = window.Feed ? (from, to) => { const r = Feed.suggest(p, S.logs, {from, to, top: (waterFor(p) || {}).l}); return r ? r.text : null; } : null;
   return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile, !!liveFor(p)) : null, jar: liveJarFor(p), live: liveFor(p)}; }
 async function applyRules(byPlant, label){
   const add = [], mv = [], ch = [], T = today();
@@ -2197,13 +2198,16 @@ function learnPanel(p){
        ...(pts.length ? [h("ul",{class:"notes"}, pts.slice(-6).map(x => h("li",null,x)))] : [])])); }
   else items.push(bar("Drinking", "not known yet: log the litres when you top off", "Each top-off with its litres (\u201cTopped off\u201d \u2192 litres) teaches the app how much this plant drinks per day. After 2\u20133 top-offs it shows the rate, then the trend through the stages, so you know how much water to have ready."));
   const k = Feed.points(S.logs, p);
-  if (k.length){ const avg = k.reduce((a, x) => a + x.k, 0) / k.length;
+  const fk = Feed.feedK(S.logs, p); if (k.length && fk){ const avg = fk.k;
     items.push(bar("Feeding", "1 ml per litre raises EC by ~" + (Math.round(avg * 100) / 100) + (k.length < 3 ? " (early guess)" : ""),
-      ["Measured from " + k.length + " feed" + (k.length > 1 ? "s" : "") + " with EC before and after. Dose suggestions use this instead of the bottle chart.",
+      ["Measured from " + k.length + " feed" + (k.length > 1 ? "s" : "") + " with EC before and after; the most alike ones (stage, strength, water) count most, and a top-off's thinning is counted in. Dose suggestions use exactly this number instead of the bottle chart. Usual range ~" + (Math.round(fk.lo * 100) / 100) + "–" + (Math.round(fk.hi * 100) / 100) + ".",
        h("ul",{class:"notes"}, k.slice(-5).map(x => h("li",null, short(x.at.slice(0, 10)) + ": EC " + x.from + " \u2192 " + x.to + " in " + x.vol + " L (~" + (Math.round(x.k * 100) / 100) + ")")))])); }
   const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null;
   if (gr) items.push(bar("Water gauge", "1 mark ≈ " + gr.lPer + " L" + (gr.n < 3 ? " (early guess)" : ""), "From " + gr.n + " top-offs with the gauge before and after. A low gauge on a log gives a top-off step with the litres to add."));
   else if (((p.ui && p.ui.custom) || []).some(c => c.key === "gauge")) items.push(bar("Water gauge", "not known yet: note the gauge before and after a top-off", "With 2 top-offs that have the litres and the gauge before and after, the app knows how many litres one mark is."));
+  { const lo = (targetsOf(p).ph || [])[0], b = lo && Feed.phBack(S.logs, p, lo), dn = Feed.phK(S.logs, p, -1);
+    if (b) items.push(bar("Low pH after a mix", "came back by itself " + b.back + " of " + b.n + " times", "Within a day, usually by about +" + b.rise + ". So a low reading right after mixing gets time first, not pH Up."));
+    if (dn) items.push(bar("pH Down", "1 ml moves your tank by ~" + (Math.round(dn.k / ((p.setup && +p.setup.volume) || 1) * 10) / 10) + (dn.n < 3 ? " (early guess, " + dn.n + ")" : " (" + dn.n + " measured)"), "The pH before and after each correction teach this. Log both, and the ml or drops.")); }
   const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null;
   if (np) items.push(bar("pH", "your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L" + (np.n < 3 ? " (early guess)" : ""), "From " + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after (no pH Up/Down in the same log). Useful to pre-correct: mix the nutrients first, then measure, then dose pH."));
   { const st = Feed.settle ? Feed.settle(S.logs, p) : null; if (st){ const sg = x => (x > 0 ? "+" : "") + x;
@@ -2219,7 +2223,7 @@ function learnedLines(p){
   const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null; if (gr) out.push("1 mark on the water gauge ≈ " + gr.lPer + " L (" + gr.n + " top-offs with before and after)");
   const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
   { const st = Feed.settle ? Feed.settle(S.logs, p) : null; if (st) out.push("After a mix (values logged right after mixing vs the next log): pH " + st.phHour + "/h, EC " + st.ecHour + "/h in the first 6 h; later pH " + st.phDay + "/day, EC " + st.ecDay + "/day (" + st.n + " pairs)"); }
-  if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(k.reduce((s, x) => s + x.k, 0) / k.length * 100) / 100) + " (" + k.length + " feeds measured)");
+  if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(Feed.feedK(S.logs, p).k * 100) / 100) + " (" + k.length + " feeds measured)");
   return out;
 }
 function setupPanel(p){
@@ -2699,6 +2703,7 @@ $("#logform").addEventListener("submit", async e => {
       if (newPhotos.length){ const pv = {}; newPhotos.forEach((path, i) => { const v = (S.newView || [])[i]; if (v && v !== "side") pv[path] = v; }); if (Object.keys(pv).length) entry.pview = pv; }
       if (S.climate.size && actions.includes("Climate changed")) entry.climate = [...S.climate];
       if (S.notCut) entry.notStep = true;
+      if (p.setup && p.setup.water && (entry.feed || entry.top_l || entry.phfix || actions.some(a => /water|fed|topped/i.test(a)))) entry.wtype = p.setup.water;   // v80: which water it was, kept with the log
       const dr = window.Feed ? (Feed.odd(S.logs, p, entry, d => phaseOn(p, d)) || Feed.oddWater(S.logs, p, entry, d => phaseOn(p, d), phaseOf(p))) : null;
       if (sensor) entry.sensor = sensor;
       if (moved.length) entry.moved = moved;
@@ -2966,7 +2971,8 @@ S.gk = (() => { try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "null
 function gkSave(){ try { S.gk ? localStorage.setItem(GUEST_KEY, JSON.stringify(S.gk)) : localStorage.removeItem(GUEST_KEY); } catch(e){} }
 const ghost = (g, path, init) => net("https://api.github.com/repos/" + encodeURIComponent(g.owner) + "/" + encodeURIComponent(g.repo) + path, Object.assign({cache:"no-store"}, init, {headers: Object.assign({Authorization:"Bearer " + g.token, Accept:"application/vnd.github+json"}, (init || {}).headers)}));
 const awayPlants = () => S.plants.filter(p => p.status === "active");
-const awayEnv = p => ({phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id)});
+const awayEnv = p => ({phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id), back: window.Feed && targetsOf(p).ph ? Feed.phBack(S.logs, p, targetsOf(p).ph[0]) : null, trip: awayTrip(p)});
+function awayTrip(p){ const t = targetsOf(p).ec; return ["grow","bloom"].includes(phaseOf(p)) && t && window.Feed ? Feed.trip(S.logs, p, (t[0] + t[1]) / 2) : null; }
 const awaySheet = g => Guest.build(awayPlants(), S.tasks, g, awayEnv);
 async function guestPut(g, path, data){
   const cur = await ghost(g, "/contents/" + path); if (!cur.ok && cur.status !== 404) throw new StoreError(cur.status === 401 ? "auth" : "http", cur.status);
@@ -3001,6 +3007,15 @@ function guestLine(p){
   box.append(...[h("p",{class:"sub", style:"margin:0"}, h("b",null, "Guest "), short(a.from) + "–" + short(a.to) + (a.to < today() ? " · time is over: end it in Settings → Away" : "") + (g ? " · last visit " + (g.last ? fmtTime(g.last) : "none yet") : "")),
     ...help.slice(0, 3).map(l => h("span",{class:"warnline"}, fmtTime(l.at) + " · " + l.note)), g && g.err ? h("span",{class:"warnline"}, g.err) : null, g && g.many ? h("span",{class:"warnline"}, "Far more guest entries than normal; import stopped. The link may be in the wrong hands: delete the guest key.") : null].filter(Boolean));
 }
+/* what the guest pours, with what this tank does in that time (Feed.trip) */
+function awayPour(p, c, a, edit){
+  const t = awayTrip(p), n = Math.max(1, daysBetween(a.from, a.to)), e = +c.mixEc || 1.5, b = h("div",{style:"display:flex;flex-direction:column;gap:6px"}), say = x => x[0] === x[1] ? "~" + x[0] : x[0] + "–" + x[1];
+  if (t) b.append(h("p",{class:"sub", style:"margin:0"}, "From " + t.n + " stretches in this stage: about " + t.perDay + " L a day, up to " + t.high + ". A full tank lasts about " + t.lasts + " days. For " + n + " days have at least " + Math.ceil(t.high * n) + " L ready."),
+    h("p",{class:"sub", style:"margin:0"}, "Strength after " + n + " days: with plain water EC " + say(t.ec(n, 0)) + ", with ready-mixed water (EC " + e + ") " + say(t.ec(n, e)) + "."));
+  b.append(h("div",{class:"chips", role:"group", "aria-label":"What the guest pours"}, [["water","Plain water"],["mix","Water I mixed before"]].map(([v, l]) => h("button",{type:"button", class:"chip", "aria-pressed": (c.pour || "water") === v ? "true" : "false", onclick:() => { c.pour = v; edit(); renderAway(); }}, l))));
+  if (c.pour === "mix"){ const i = h("input",{type:"text", inputmode:"decimal", oninput:x => { c.mixEc = num(x.target.value); edit(); }}); i.value = c.mixEc || ""; i.placeholder = "1.5"; b.append(h("label",{class:"f"}, "EC of your mix", i)); }
+  return b;
+}
 function sheetOut(doc, how){
   const html = Guest.html(doc);
   if (how === "file"){ const a = h("a",{href:URL.createObjectURL(new Blob([html], {type:"text/html"})), download:"care-sheet.html"}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return; }
@@ -3022,7 +3037,7 @@ function renderAway(){
     const hint = dir => { const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
     out.push(fold("aw-" + i, p.name + (c.on ? "" : " · not included"),
       h("label",{style:"display:flex;gap:8px;align-items:center"}, (() => { const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { c.on = e.target.checked; edit(); renderAway(); }}); x.checked = c.on; return x; })(), "The guest looks after this one"),
-      field(c, "label", "Name the guest sees"), hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null,
+      field(c, "label", "Name the guest sees"), hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, hydro ? awayPour(p, c, a, edit) : null,
       hydro ? h("div",{class:"fields"}, field(c, "down", "One dose pH Down, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(-1)), field(c, "up", "One dose pH Up, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(1)), field(c, "max", "Most doses a day", {inputmode:"numeric"})) : null,
       hydro ? h("p",{class:"sub", style:"margin:0"}, "Used only below 5.4 or above 6.6, after measuring twice, with 15 minutes between doses and never both bottles on one day. Empty = the guest contacts you instead. Try the dose once yourself before you leave.") : null)); });
   const opts = Guest.options(awayPlants(), S.tasks, a);
@@ -3188,9 +3203,9 @@ function waterFor(p){
 }
 function feedSuggest(p){
   if (!window.Feed) return null; const tg = targetsOf(p).ec, ec = (mine(S.logs).find(l => l.ec != null) || {}).ec; if (!tg || ec == null) return null;
-  const to = Math.round((tg[0] + tg[1]) / 2 * 100) / 100; if (+ec >= to - 0.05) return null;
+  const to = Math.round((tg[0] + tg[1]) / 2 * 100) / 100; const vol0 = (p.setup && +p.setup.volume) || 0, w = waterFor(p), top = w ? w.l : 0; if (+ec * (1 - (vol0 ? Math.min(top, vol0) / vol0 : 0)) >= to - 0.05) return null;
   const lf = S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0];
-  return Feed.suggest(p, S.logs, {from: +ec, to, vol: (p.setup && p.setup.volume) || (lf && lf.feed.vol) || (p.doseRef && p.doseRef.l)});
+  return Feed.suggest(p, S.logs, {from: +ec, to, top, vol: (p.setup && p.setup.volume) || (lf && lf.feed.vol) || (p.doseRef && p.doseRef.l)});
 }
 function doseFor(t, p){
   if (!p || !window.Feed || !["grow","bloom"].includes(phaseOf(p)) || !["hydro","coco"].includes(p.medium || "hydro") && !/feed/i.test(t.title)) return null;
@@ -3209,8 +3224,8 @@ function doseFor(t, p){
   if (FEED_T.test(t.title) || (t.kind === "feed" && !Array.isArray(t.aim) && t.kind !== "shelf")){
     const ec = last("ec"), m = /EC\s*~?\s*(\d\.\d+)(?:\s*[–-]\s*(\d\.\d+))?/.exec(t.title), a = t.aim || (m ? [+m[1], +(m[2] || m[1])] : tg); if (ec == null || !a) return null;
     const to = Math.round((a[0] + a[1]) / 2 * 100) / 100, w = waterFor(p);
-    if (+ec >= to - 0.05) return "EC " + ec + " is already at ~" + to + (w ? ": " + w.text + " only" : "") + ".";
-    const r = Feed.suggest(p, S.logs, {from: +ec, to, vol}); if (!r) return null;
+    if (+ec * (1 - (w && vol ? Math.min(w.l, vol) / vol : 0)) >= to - 0.05) return "EC " + ec + " is already at ~" + to + (w ? ": " + w.text + " only" : "") + ".";
+    const r = Feed.suggest(p, S.logs, {from: +ec, to, vol, top: w ? w.l : 0}); if (!r) return null;
     return [r.short, w ? "in " + w.text : null, phLine()].filter(Boolean).join(" · "); }
   if (/top.?off/i.test(t.title)){ const w = waterFor(p); return w ? w.text : null; }
   return null;

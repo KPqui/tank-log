@@ -29,34 +29,42 @@
     if (e.phase === "cure") put("jar_rh", t.jar_rh, [55, 65]);
     return R;
   }
+  const water = x => x === "mix" ? "the prepared water" : "plain water";
+  const pourText = c => (c.pour === "mix" ? "Shake the canister with the prepared water and use only that." : "Only plain water, nothing else in it.") + " " + (c.fill ? "Fill up to " + c.fill + "." : "Fill up to the usual mark.") + " Pour slowly.";
   function plain(t, p, c){
-    const k = kind(t), hydro = (p.medium || "hydro") === "hydro", fill = c.fill ? " If the water is lower than " + c.fill + ", fill it up to there with plain water." : "";
+    const k = kind(t), hydro = (p.medium || "hydro") === "hydro", fill = c.fill ? " If the water is lower than " + c.fill + ", fill it up to there with " + water(c.pour) + "." : "";
     if (/^(check|remeasure)-/.test(t.gen || "") || k === "remeasure" || /^check:/i.test(t.title)) return hydro
       ? ["Measure and look", "Measure and note the numbers. Then look at the plant: upright and green is good." + fill]
       : ["Lift the pot and look", "Light pot: water slowly with plain water until a little runs out at the bottom. Heavy pot: wait. Too much water does more harm than too little. Upright and green is good."];
     if (/^dry-check-/.test(t.gen || "")) return ["Check the drying room", "Read the temperature and humidity and note them. Leave everything hanging as it is."];
     if (k === "burp") return ["Open the jars", "Open every jar for about 10 minutes, then close it again. If there is a humidity display in the jar, read it before you open it."];
-    if (k === "topoff") return ["Fill up with plain water", "Only plain water, nothing else in it. " + (c.fill ? "Fill up to " + c.fill + "." : "Fill up to the usual mark.") + " Pour slowly."];
+    if (k === "topoff") return ["Fill up the water", pourText(c)];
     if (k === "water") return ["Lift the pot", "Light pot: water slowly with plain water until a little runs out at the bottom. Heavy pot: wait."];
-    return [t.title, t.detail || ""];
+    return [t.title, t.detail || "", true];   // the owner's own words may be private or not meant for a guest: off until ticked
   }
   const inTime = (t, cfg) => t.status === "open" && t.due && t.due <= cfg.to;
   const pcfg = (cfg, p, i) => Object.assign({on: true, label: "Plant " + (i + 1), fill: "", max: MAX}, (cfg.plants || {})[p.id]);
   function rows(plants, tasks, cfg){
     const out = []; plants.forEach((p, i) => { const c = pcfg(cfg, p, i); if (!c.on) return;
       for (const t of tasks.filter(t => t.run === p.id && inTime(t, cfg)).sort((a, b) => a.due < b.due ? -1 : 1)){ const k = kind(t); if (NEVER.includes(k)) continue;
-        const [title, text] = plain(t, p, c), key = p.id + "|" + title, own = (cfg.items || {})[key] || {};
-        out.push({key, id: t.id, plant: p.id, label: c.label, date: t.due < cfg.from ? cfg.from : t.due, on: own.on != null ? own.on : true, title: own.title || title, text: own.text != null ? own.text : text}); } });
+        const [title, text, own0] = plain(t, p, c), key = p.id + "|" + title, own = (cfg.items || {})[key] || {};
+        out.push({key, id: t.id, plant: p.id, label: c.label, date: t.due < cfg.from ? cfg.from : t.due, on: own.on != null ? own.on : !own0, title: own.title || title, text: own.text != null ? own.text : text}); } });
     return out;
   }
   function options(plants, tasks, cfg){ const m = new Map();
     for (const r of rows(plants, tasks, cfg)){ const o = m.get(r.key); if (o) o.dates.push(r.date); else m.set(r.key, Object.assign({}, r, {dates: [r.date]})); } return [...m.values()]; }
   function build(plants, tasks, cfg, env){
     const on = plants.map((p, i) => [p, pcfg(cfg, p, i)]).filter(x => x[1].on);
-    const seen = new Set(), items = rows(plants, tasks, cfg).filter(r => r.on).filter(r => { const k = r.key + r.date; return !seen.has(k) && seen.add(k); }).map(({id, plant, date, title, text}) => ({id, plant, date, title, text}));
+    const seen = new Set(), fills = [], all = rows(plants, tasks, cfg).filter(r => r.on);
+    // a tank that runs low in time gets its fill-up days, whether or not the plan has a step for it (from its own drinking)
+    for (const [p, c] of on){ const t = env(p).trip; if (!t) continue; const step = Math.max(1, Math.floor(t.lasts));
+      for (const [i, d] of days(cfg.from, cfg.to).entries()) if (i % step === 0 && d < cfg.to && !all.some(r => r.plant === p.id && r.date === d && r.title === "Fill up the water")) fills.push({id: "fill-" + d, key: p.id + "|Fill up the water", plant: p.id, date: d, title: "Fill up the water", text: pourText(c) + " About " + t.perDay * step + (i ? "" : " or less") + " L is normal."}); }
+    const items = fills.concat(all).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).filter(r => { const k = r.key + r.date; return !seen.has(k) && seen.add(k); }).map(({id, plant, date, title, text}) => ({id, plant, date, title, text}));
     return {v: 1, from: cfg.from, to: cfg.to, contact: cfg.contact || "", note: cfg.note || "", items,
-      plants: on.map(([p, c]) => { const e = env(p), R = ranges(p, e), hydro = !!R.ph;
-        return {id: p.id, label: c.label, water: hydro, ranges: R, moves: hydro ? e.moves || null : null,
+      plants: on.map(([p, c]) => { const e = env(p), R = ranges(p, e), hydro = !!R.ph, n = days(cfg.from, cfg.to).length - 1;
+        // strength is expected to fall while nobody feeds: only lower than that is news
+        const mix = c.pour === "mix" ? +c.mixEc || 1.5 : 0, end = e.trip && R.ec ? e.trip.ec(n, mix)[0] : null; if (end != null) R.ec = {ok: R.ec.ok, far: [Math.min(R.ec.far[0], end), R.ec.far[1]]};
+        return {id: p.id, label: c.label, water: hydro, ranges: R, moves: hydro ? e.moves || null : null, pour: c.pour || "water", back: hydro && e.back && e.back.back / e.back.n >= 0.75 ? e.back : null,
           ph: hydro ? {down: +c.down || 0, up: +c.up || 0, max: Math.max(1, Math.min(4, Math.round(+c.max || MAX))), wait: WAIT} : null}; })};
   }
 
@@ -81,11 +89,11 @@
     const isFar = (far[0] != null && v < far[0]) || (far[1] != null && v > far[1]);
     if (!isFar) return {level: "near", text: {
       ph: "Fine. " + v + " is not in the middle, but it is still in the safe zone (" + far.join("–") + "). " + drift(pl) + " Please add nothing.",
-      ec: low ? "Fine. A bit low only means the plant is eating. Please add nothing." : "Fine. A bit strong is okay. If there is room, plain water brings it down.",
+      ec: low ? "Fine. It slowly falls because the plant is eating; that is expected. Please add nothing extra." : "Fine. A bit strong is okay. Please add nothing.",
       water: low ? "Okay. A bit cool is no hurry. The owner will see it." : "Okay for now, a bit warm. Keep the lid shut and measure again tomorrow.",
       jar_rh: low ? "Okay, a bit dry. Keep the jars closed." : "A bit moist. Leave the jars open 20–30 minutes today."}[k] || "Okay. A little " + (low ? "low" : "high") + ", no hurry. The owner will see it."};
     return {level: "far", text: "Please measure once more to be sure. If it stays at about " + v + ": " + ({
-      ec: low ? "add nothing, and tell the owner today." : "fill up with plain water if there is room, and tell the owner today.",
+      ec: low ? "it is lower than expected. Add nothing extra, and tell the owner today." : "it is stronger than expected. Add nothing, and tell the owner today.",
       water: "the water is too warm. Keep the lid shut, check that the air pump is bubbling, and contact the owner today.",
       air: "it is too warm in there. Check that the fan is running and contact the owner today.",
       rh: low ? "it is too dry in there. Tell the owner today." : "it is too damp in there. Contact the owner today.",
@@ -101,6 +109,7 @@
     const stop = why => ({st: Object.assign(st, {stop: true}), do: "stop", text: why + " " + OWNER});
     if (st.stop) return stop("pH " + v + " is still outside the safe zone.");
     if (st.dir && dir !== st.dir) return stop("pH " + v + " has gone past the other side. Never correct in both directions on one day.");
+    if (dir > 0 && pl.back && v >= pl.back.min && !st.doses) return {st, do: "fine", text: "A bit low, and that is okay here: after filling up it was this low before and came back by itself within a day (" + pl.back.back + " of " + pl.back.n + " times). Please add nothing and measure again tomorrow."};
     if (!st.far && !st.doses) return {st: Object.assign(st, {far: 1}), do: "again", text: "pH " + v + " is outside the safe zone (" + far.join("–") + "). Wrong readings are common, so measure once more first: rinse the probe with clean water, stir the water in the tank, wait until the number stands still."};
     const ml = dir < 0 ? pl.ph.down : pl.ph.up; if (!ml) return stop("Twice outside the safe zone: this one is for the owner.");
     if (st.doses >= pl.ph.max) return stop("That was the most for one day (" + pl.ph.max + ").");
@@ -112,7 +121,7 @@
 
   /* what to do when something looks wrong; nothing here needs knowledge or a product */
   function cards(sheet){ const wet = sheet.plants.some(p => p.water), jars = sheet.plants.some(p => p.ranges.jar_rh), C = [];
-    C.push(["droop", "It hangs down", (wet ? "Is the air pump bubbling? Is there enough water? If it is low, fill up with plain water. " : "Lift the pot. Light: water it. Heavy: do not water. ") + "Then tell the owner and send a photo."]);
+    C.push(["droop", "It hangs down", (wet ? "Is the air pump bubbling? Is there enough water? If it is low, fill it up. " : "Lift the pot. Light: water it. Heavy: do not water. ") + "Then tell the owner and send a photo."]);
     C.push(["mould", "Grey fuzz or brown mush", "Do not touch or shake it. Take a photo and contact the owner today." + (jars ? " Leave that jar open." : "")]);
     if (wet) C.push(["smell", "Bad smell or slime", "Add nothing. Check that the air pump is bubbling. Contact the owner today."], ["pump", "Pump silent or no power", "Check the plug and the fuse. If it does not run again, contact the owner at once: the roots need the bubbles."]);
     else C.push(["power", "No power", "Check the plug and the fuse. If it stays off, contact the owner."]);
@@ -126,7 +135,7 @@
   function html(s){
     const many = s.plants.length > 1, lab = id => many ? (s.plants.find(p => p.id === id) || {}).label + ": " : "";
     const o = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Care sheet</title><style>body{font:15px/1.4 Georgia,serif;margin:16px auto;max-width:720px;padding:0 12px;color:#111;background:#fff}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:18px 0 4px;border-bottom:1px solid #111}p{margin:4px 0}ul,ol{margin:4px 0;padding-left:22px}.d{border:1px solid #888;border-radius:6px;padding:6px 10px;margin:8px 0;break-inside:avoid}.b{break-inside:avoid}.l{display:inline-block;margin:6px 14px 0 0}.l i{display:inline-block;width:70px;border-bottom:1px solid #111}</style></head><body>'];
-    o.push("<h1>Care sheet</h1><p>" + esc(day(s.from)) + " to " + esc(day(s.to)) + (s.contact ? " · <b>Owner: " + esc(s.contact) + "</b>" : "") + "</p>", s.note ? "<p>" + esc(s.note) + "</p>" : "", "<p>Water, measure, report. Please never add plant food. When in doubt, do less and ask.</p>");
+    o.push("<h1>Care sheet</h1><p>" + esc(day(s.from)) + " to " + esc(day(s.to)) + (s.contact ? " · <b>Owner: " + esc(s.contact) + "</b>" : "") + "</p>", s.note ? "<p>" + esc(s.note) + "</p>" : "", "<p>Water, measure, report. Please never add anything else, no plant food. When in doubt, do less and ask.</p>");
     o.push("<h2>Day by day</h2>");
     for (const d of days(s.from, s.to)){ const it = s.items.filter(x => x.date === d);
       o.push('<div class="d"><b>' + esc(day(d)) + "</b>" + (it.length ? it.map(x => "<p>☐ <b>" + esc(lab(x.plant) + x.title) + "</b> " + esc(x.text) + "</p>").join("") : "<p>Nothing to do.</p>"));
@@ -135,7 +144,7 @@
     for (const p of s.plants){ const k = Object.keys(p.ranges); if (!k.length) continue;
       o.push('<div class="b"><h2>Are the numbers right?' + (many ? " " + esc(p.label) : "") + "</h2><ul>" + k.map(x => "<li><b>" + esc(NAME[x]) + "</b>: " + esc(rangeText(x, p.ranges[x])) + "</li>").join("") + "</ul><p>Inside these numbers: all is well, nothing to do. Outside: measure again. Still outside: tell the owner.</p></div>");
       if (p.ph){ const f = p.ranges.ph.far, can = p.ph.down || p.ph.up;
-        o.push('<div class="b"><h2>pH' + (many ? " " + esc(p.label) : "") + "</h2><p><b>From " + f[0] + " to " + f[1] + ": this is fine, do nothing.</b> " + esc(drift(p)) + " Too much correcting does more harm than a number that is a little off.</p>");
+        o.push('<div class="b"><h2>pH' + (many ? " " + esc(p.label) : "") + "</h2><p><b>From " + f[0] + " to " + f[1] + ": this is fine, do nothing.</b> " + esc(drift(p)) + (p.back ? " A low number after filling up comes back by itself within a day here; down to " + p.back.min + " just wait." : "") + " Too much correcting does more harm than a number that is a little off.</p>");
         if (can) o.push("<p>Only below " + f[0] + " or above " + f[1] + ":</p><ol><li>Rinse the probe with clean water, stir the tank, measure again. Fine now? Stop.</li>" +
           "<li>Still outside: " + [p.ph.down ? "above " + f[1] + " take <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + " contact the owner", p.ph.up ? "below " + f[0] + " take <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + " contact the owner"].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it slowly into the tank, stir gently.</li>" +
           "<li>Wait " + p.ph.wait + " minutes. Measure. Back between " + f.join(" and ") + "? Stop, even if it is not in the middle.</li><li>Still outside: at most " + p.ph.max + (p.ph.max === 1 ? " dose" : " doses") + " a day in total. Never use Up and Down on the same day. Then stop and contact the owner.</li></ol><p><b>Careful:</b> " + esc(SAFE) + "</p>");
@@ -157,7 +166,7 @@
     if (f.kind === "read"){ let n = 0; for (const k of Object.keys(pl.ranges)){ const v = (b.values || {})[k]; if (typeof v === "number" && v >= LIMIT[k][0] && v <= LIMIT[k][1]){ l[k] = v; n++; } } if (!n) return null; l.ack = "Measured by your guest"; return l; }
     if (f.kind === "down" || f.kind === "up"){ const ml = pl.ph && pl.ph[f.kind]; if (!ml) return null;
       l.actions = ["pH adjusted"]; l.phfix = {vol: ctx.vol ? ctx.vol(pl.id) : null, phBefore: typeof b.before === "number" && b.before >= 3 && b.before <= 10 ? b.before : null, [f.kind]: ml}; l.ack = "Your guest added " + ml + " ml pH " + (f.kind === "up" ? "Up" : "Down"); return l; }
-    if (f.kind === "tick" || f.kind === "undo"){ const t = ctx.tasks.find(t => t.id === b.id && t.run === pl.id); if (!t) return null; const k = kind(t);
+    if (f.kind === "tick" || f.kind === "undo"){ const t = /^fill-\d{4}-\d\d-\d\d$/.test(b.id) ? {title: "Fill up the water", kind: "topoff", run: pl.id} : ctx.tasks.find(t => t.id === b.id && t.run === pl.id); if (!t) return null; const k = kind(t);
       if (f.kind === "undo"){ l.ack = "Your guest took back: " + t.title; return l; }
       l.actions = k === "topoff" ? ["Topped off"] : k === "water" ? ["Watered"] : k === "burp" ? ["Burped"] : []; l.ack = "Done by your guest: " + t.title;
       if (/^check\b/i.test(t.title)) l.note = "Looked at by the guest."; return l; }

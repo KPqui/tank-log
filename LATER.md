@@ -13,3 +13,9 @@ Urgent cases the app does not recognise yet (need a decision or a source first)
 - Water or indoor air too cold; air pump or power failure; a leak.
 - Runoff EC or feed strength in coco and soil.
 - Harvest: no step says "check if it's ready" near the expected end of bloom.
+
+Learning
+- pH corrections are still few per tank: with 10 or more, check whether stage and strength change the dose enough to model them apart.
+- Drinking and watering rhythm still use the last few logs. Replays found nothing better yet; try again with more runs.
+- Save the pH product's name with each correction (doses differ between products).
+- Learning from other growers: only with their clear consent, as anonymous numbers (never notes, photos, places or dates), and with a plan for storage and wrong data first.

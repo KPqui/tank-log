@@ -539,6 +539,9 @@
     const fix = (ctx.logs || []).filter(l => l.run === p.id && l.id !== log.id && l.at && l.at <= (log.at || "~") && Date.parse(log.at || 0) - Date.parse(l.at) <= 6 * 36e5 && ((l.actions || []).includes("pH adjusted") || l.phfix)).pop();
     const fixDir = fix && fix.phfix ? (+(fix.phfix.up || 0) ? 1 : -1) : fix && fix.ph != null && prev && prev.ph != null ? 0 : 0;
     const overshoot = !!fix && side && (fixDir ? fixDir === side : true);
+    /* v80: low right after a mix, in a tank where that came back by itself before: give it time, no pH Up */
+    const mixed = !!(log.feed || +log.top_l > 0 || acts.some(a => /fed|topped off|water change/i.test(a))), bk = side < 0 && mixed && window.Feed && window.Feed.phBack ? window.Feed.phBack(ctx.logs || [], p, lo) : null;
+    if (bk && bk.back / bk.n >= 0.75 && ph >= bk.min){ if (!openSoon(ctx, p, /re-?measure ph/i, 1)) out.push(task(p, "remeasure-" + T, T, "Re-measure pH tonight", "pH " + ph + " right after a mix. In this tank that came back by itself " + bk.back + " of " + bk.n + " times within a day, by about +" + bk.rise + ". Add nothing now; measure again tonight or tomorrow morning.", "Low after a mix", {kind: "remeasure", after: log.at || null})); why.push("pH " + ph + ": usually comes back by itself"); return; }
     if (side && urgent && !overshoot){
       urgent("ph", /adjust ph/i, "Adjust pH now", "pH " + ph + " is far outside " + lo + "–" + hi + ". Measure once more with a rinsed, calibrated meter. If it's still off, aim for ~" + mid + " in steps: half the amount first, stir, wait 10–15 minutes, measure, then the rest. " + doseFor(), {kind: "ph", when: {key: "ph", op: "out", value: [lo, hi]}}, true); return; }
     if (side && urgent){ again("right after a correction: probably an overshoot"); return; }
