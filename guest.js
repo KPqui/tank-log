@@ -165,7 +165,7 @@
   function visit(p, s, live){
     const mix = p.pour === "mix", mark = (p.fill ? "the " + p.fill + " mark" : "the usual mark") + ((p.now || {}).gauge != null ? " on the water gauge" : ""), st = [];
     st.push(["Listen for the bubbles", "The air pump should hum and the water should bubble. That is how the roots breathe, so this comes first."]);
-    st.push(["Top up the water", (mix ? "Shake a canister of the water I mixed, then pour it in slowly" : "Pour in plain water, slowly,") + " up to " + mark + ", never above it." + (p.trip ? " After " + every(p) + (every(p) > 1 ? " days" : " day") + " that is usually about " + r1(p.trip.perDay * every(p)) + " L." : "") + " Already at the mark? Skip this." + (mix ? " If my mix runs out, use plain water." : "")]);
+    st.push(["Top up the water", (mix ? "Shake a canister of the water I mixed, then pour it in slowly" : "Pour in plain water, slowly,") + " up to " + mark + ", never above it." + (p.trip ? " After " + every(p) + (every(p) > 1 ? " days" : " day") + " that is usually about " + r1(p.trip.perDay * every(p)) + " L." : "") + " Already at the mark? Skip this." + (mix ? " If my mix runs out, use the plain water I left you." : "")]);
     st.push(["Look at the plant", "Leaves up and green, fresh growth at the tips: all good. Have a quick look between the leaves too."]);
     if (p.ranges.gap) st.push(["Check the lamp", "With the light on, measure from the lamp down to the tallest tip. It grows fast, so this changes. " + p.ranges.gap.ok[0] + " cm or more is fine. Less: raise the lamp a few cm if that is easy, otherwise tell me. Never lower it."]);
     st.push(["Measure", "Rinse the probe, hold it in the water until the number stands still, and " + (live ? "type it in below." : "note it in the table.")]);
@@ -197,8 +197,8 @@
     for (const p of tanks){ const n = p.now || {}, fd = s.items.filter(x => x.plant === p.id && /^fill-|^Fill up the water$/.test(/^fill-/.test(x.id) ? x.id : x.title)).map(x => x.date), N = every(p);
       o.push('<div class="box when"><b>When to come' + esc(tag(p)) + ":</b> " + (N ? "at least every " + (N > 1 ? N + " days" : "day") + ", because it drinks about " + p.trip.perDay + " L a day." : "every day or two.") + (fd.length ? " Good days: <b>" + [...new Set(fd)].map(d => esc(day(d))).join(", ") + "</b>." : "") + (n.light ? " Come while the light is on (" + esc(n.light) + "); in the dark, please keep it closed." : "") + "</div>");
       o.push(h2("Every visit" + tag(p)), '<div class="two"><ol class="steps">' + visit(p, s).map(x => "<li><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</li>").join("") + "</ol>" + PICTURE(p) + "</div>");
-      o.push('<div class="b">' + h2("Never seen a plant without soil?") + "<p>This one grows with its roots hanging in water that already contains its food (“hydro”). It drinks and grows fast, but water forgives less than soil. Four things matter:</p><ul>" +
-        "<li><b>Bubbles.</b> Without air in the water the roots suffocate. A silent pump is the one real emergency.</li><li><b>Water level.</b> There is no soil that stays moist for days.</li><li><b>Cool and dark.</b> Warm water carries less air, and light in the tank grows algae. So keep the lid on.</li><li><b>Nothing extra.</b> No plant food, no home remedies: a small amount changes this little tank a lot.</li></ul></div>"); }
+      o.push('<div class="b">' + h2("How this plant lives") + "<p>Its roots hang in a tank of water that already contains its food (“hydro”). So there is nothing to water, only the tank to keep topped up. It drinks and grows fast. Four things matter:</p><ul>" +
+        "<li><b>Bubbles.</b> Without air in the water the roots suffocate. A silent pump is the one real emergency.</li><li><b>Water level.</b> The roots drink straight from the tank, so it must never run low.</li><li><b>Cool and dark.</b> Warm water carries less air, and light in the tank grows algae. So keep the lid on.</li><li><b>Nothing extra.</b> No plant food, no home remedies: a small amount changes this little tank a lot.</li></ul></div>"); }
     const oth = others(s); if (oth.length) o.push('<div class="b">' + h2(tanks.length ? "Also" : "What to do") + "<ul>" + oth.map(x => "<li><b>" + esc((many ? name(x.plant) + ": " : "") + x.title) + "</b> (" + esc(x.when) + "). " + esc(x.text) + "</li>").join("") + "</ul></div>");
     if (tanks.length) o.push('<div class="cols b" style="margin-top:18px"><div class="box good"><b>All is well</b><ul><li>steady bubbles</li><li>leaves up, green, new tips</li><li>water clear, or slightly tinted, no smell</li><li>roots, if you see them: white to cream and firm</li></ul></div><div class="box bad"><b>Please send me a photo</b><ul><li>pale, spotted or crispy leaves that are spreading</li><li>roots brown and slimy, or a swampy smell: add nothing</li><li>grey fuzz or brown mush anywhere: do not touch or shake it</li></ul></div></div>');
     for (const p of s.plants){ const R = p.ranges, k = Object.keys(R).filter(x => x !== "gap" && x !== "ppfd"); if (!k.length) continue; const last = p.now || {};
@@ -213,6 +213,23 @@
     const cols = [...new Set(s.plants.flatMap(p => Object.keys(p.ranges)).filter(k => k !== "ppfd"))], short = {water: "Water °C", ec: "EC", gap: "Lamp gap cm", air: "Air °C", rh: "Humidity %", jar_rh: "Jar %"}, n = Math.max(5, Math.min(10, days(s.from, s.to).length));
     if (cols.length) o.push('<div class="b">' + h2("Your visits") + '<div class="wide"><table class="log"><tr><th>Date</th>' + (many ? "<th>Which</th>" : "") + (tanks.length ? "<th>Litres added</th>" : "") + cols.map(k => "<th>" + esc(short[k] || NAME[k]) + "</th>").join("") + "<th>Anything you noticed</th></tr>" + ("<tr>" + "<td></td>".repeat(cols.length + 2 + (many ? 1 : 0) + (tanks.length ? 1 : 0)) + "</tr>").repeat(n) + "</table></div></div>");
     o.push("</body></html>"); return o.join("\n");
+  }
+
+  /* the second pass before anything goes to a guest: read the finished sheet against the setup and the last readings.
+     → a list of plain sentences for the owner; empty = nothing found. It catches contradictions, not taste. */
+  function proof(s){
+    const W = [], text = html(s).replace(/<style>[\s\S]*?<\/style>/, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<(td|th|li|p|h1|h2|div|tr)\b/g, "\n<$1").replace(/<[^>]+>/g, ""), all = days(s.from, s.to);
+    if (!s.contact) W.push("There is no way to reach you on it.");
+    if (/\b(undefined|null|NaN)\b/.test(text)) W.push("A value is missing somewhere in the text.");
+    const seen = new Set(); for (const x of text.split(/[\n.]/).map(x => x.trim()).filter(x => x.length > 40)){ if (seen.has(x)){ W.push("This is on it twice: “" + x.slice(0, 70) + "…”"); break; } seen.add(x); }
+    for (const p of s.plants){ const own = s.items.filter(x => x.plant === p.id), say = own.map(x => x.title + ". " + x.text).concat(s.plants.length === 1 ? s.note : []).join(" "), n = p.now || {}, R = p.ranges;
+      if (p.water && /\b(lift the pot|heavy pot|light pot|(water|moist|wet|dry|damp) (the )?soil|soil (is|feels|gets|stays) )/i.test(say)) W.push(p.label + " grows in water, but a step talks about soil or lifting the pot.");
+      if (!p.water && /\b(air pump|bubbles|top up the tank)\b/i.test(say)) W.push(p.label + " has no water tank, but a step talks about one.");
+      if (R.gap && n.gap != null && n.gap < R.gap.ok[0]) W.push("The lamp was " + n.gap + " cm from the tallest tip at your last log, but the sheet says " + R.gap.ok[0] + " cm or more. Raise it and log the new height.");
+      for (const k of ["ph", "ec", "water"]) if (R[k] && n[k] != null && R[k].far && ((R[k].far[0] != null && n[k] < R[k].far[0]) || (R[k].far[1] != null && n[k] > R[k].far[1]))) W.push(NAME[k] + " was " + n[k] + " at your last log, outside what the sheet calls fine.");
+      if (n.at && Date.parse(s.from + "T12:00:00") - Date.parse(n.at) > 2 * 864e5) W.push("Your last readings for " + p.label + " are more than 2 days older than your first day away.");
+      if (p.water && p.trip){ const f = own.filter(x => /^fill-/.test(x.id) || x.title === "Fill up the water").map(x => all.indexOf(x.date)).concat(0, all.length - 1).sort((a, b) => a - b), most = Math.max(...f.slice(1).map((x, i) => x - f[i])); if (most > Math.max(1, Math.floor(p.trip.lasts))) W.push(p.label + " would wait " + most + " days for water, but a full tank lasts about " + p.trip.lasts + "."); } }
+    return W;
   }
 
   /* ---- guest entries: one small file each, the kind and time in its name ---- */
@@ -234,5 +251,5 @@
     const card = f.kind === "help" ? cards(ctx.sheet).find(c => c[0] === b.card) : null, s = txt(b.text, 500); if (!s && !card) return null;
     l.note = (card ? "Guest needs help: " + card[1] + ". " : "Guest: ") + s; if (f.kind === "help") l.help = true; return l;
   }
-  window.Guest = {visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
+  window.Guest = {proof, visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
 })();

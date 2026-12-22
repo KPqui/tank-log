@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v82";
+const APP_V = "v83";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -3059,9 +3059,11 @@ function renderAway(){
   const check = () => { if (!a.from || !a.to || a.to < a.from) return "The day you're back must be after the first day.";
     { const m = Guest.missing(awayPlants(), a, awayEnv); if (m) return m.plant.name + ": " + m.text; }
     for (const p of awayPlants()){ const c = a.plants[p.id]; for (const [k, dir] of [["down", -1], ["up", 1]]){ const s = c[k] ? Guest.phDose(p, S.logs, dir, targetsOf(p)) : null; if (c[k] < 0 || (s && c[k] > s.full)) return p.name + ": " + c[k] + " ml pH " + (dir > 0 ? "Up" : "Down") + " is more than a full correction (~" + s.full + " ml). Take less."; } } return null; };
+  /* second pass: what the finished sheet gets wrong is shown first; tapping the same button again sends it anyway */
+  const read2 = (what, go) => { const b = check(); if (b) return say(b); const sheet = awaySheet(a), W = Guest.proof(sheet), sig = what + JSON.stringify(W); if (W.length && S.awayRead !== sig){ S.awayRead = sig; return say("Please check first: " + W.map((w, i) => (i + 1) + ") " + w).join(" ") + " Tap again to use it anyway."); } S.awayRead = null; go(sheet); };
   const store = async on => { const bad = check(); if (bad){ say(bad); return false; } a.on = on; try { S.guest = await mutate("guest.json", () => clone(a), "away"); S.awayDraft = null; cache(); return true; } catch(e){ say("Couldn't save. Try again."); return false; } };
   out.push(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { if (await store(true)){ say("Saved." + (S.gk ? " Updating the guest page…" : " Now print the sheet.")); renderAll(); guestSync(); } }}, "Save"),
-    h("button",{type:"button", class:"btn ghost sm", onclick:() => { const b = check(); b ? say(b) : sheetOut(awaySheet(a), "print"); }}, "Print the sheet"), h("button",{type:"button", class:"btn ghost sm", onclick:() => { const b = check(); b ? say(b) : sheetOut(awaySheet(a), "file"); }}, "Sheet as a file")), st);
+    h("button",{type:"button", class:"btn ghost sm", onclick:() => read2("print", x => sheetOut(x, "print"))}, "Print the sheet"), h("button",{type:"button", class:"btn ghost sm", onclick:() => read2("file", x => sheetOut(x, "file"))}, "Sheet as a file")), st);
   const g = S.gk;
   if (!g){ const d = S.gDraft = S.gDraft || {owner:(S.cfg || {}).owner || "", repo:"", token:""};
     out.push(fold("aw-live", "Live page for the guest (optional)", h("p",{class:"sub", style:"margin:0"}, "Needs a second, empty private repo and a key that opens only that repo (Contents: read and write) and expires a few days after you're back. Never use the key of your own store."),
@@ -3073,8 +3075,8 @@ function renderAway(){
     else out.push(fold("aw-live", "Live page for the guest", h("p",{class:"sub", style:"margin:0"}, (g.last ? "Last visit " + fmtTime(g.last) : "No visit yet") + (g.at ? " · updated " + fmtTime(g.at) : "") + (g.exp ? " · key expires " + g.exp : "")), g.err ? h("span",{class:"warnline"}, g.err) : null,
       g.exp && g.exp <= a.to ? h("span",{class:"warnline"}, "The key expires before you're back.") : null,
       h("p",{class:"sub", style:"margin:0"}, "Whoever has the link can read and change the guest page (not your own store). Send it to one person, in a private chat."),
-      h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { try { if (navigator.share) await navigator.share({url}); else { await navigator.clipboard.writeText(url); say("Link copied."); } } catch(e){ if (e.name !== "AbortError") say("Couldn't share. Try Copy."); } }}, "Send the link"),
-        h("button",{type:"button", class:"btn ghost sm", onclick:async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch(e){ say("Couldn't copy here."); } }}, "Copy"),
+      h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:() => read2("link", async () => { try { if (navigator.share) await navigator.share({url}); else { await navigator.clipboard.writeText(url); say("Link copied."); } } catch(e){ if (e.name !== "AbortError") say("Couldn't share. Try Copy."); } })}, "Send the link"),
+        h("button",{type:"button", class:"btn ghost sm", onclick:() => read2("copy", async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch(e){ say("Couldn't copy here."); } })}, "Copy"),
         h("a",{class:"btn ghost sm", href:url, target:"_blank", rel:"noopener"}, "Look at it")))); }
   if (S.guest && S.guest.on) out.push(h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start", onclick:async e => { if (!confirmTwice(e.currentTarget, "Tap again to end it")) return; let left = "";
     if (S.gk){ await guestSync(); try { await guestPut(S.gk, "steps.json", {v:1, ended:true}); } catch(x){ left = " The page couldn't be emptied."; } }
