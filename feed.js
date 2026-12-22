@@ -7,6 +7,10 @@
      EC after  = the next log with an EC 1–36 h later (settled; no water change or feed in between), else this log's EC.
      EC before = feed.ecBefore, else the water's own EC on a water change (setup.waterEc, 0 for distilled/RO),
                  else the last EC logged in the 48 h before.
+   v80: a top-off thins the tank first, so EC before counts as before × (1 − top-off / vol); without that k jumped around.
+   All logs count, from every plant in the same medium (Feed.peers, set by the app), weighed by how alike the situation
+   was: same plant, stage, water type and strength, and a little by age (half after 60 days). learn() does this for
+   nutrients and pH alike; nothing looks at "the last 5" any more.
    Prior before any point: plant.doseRef {ml, ec, l, parts} (e.g. 1 ml each of 3 parts in 7.5 L ≈ +0.2) → k0,
    else a generic 0.5 with a wide range. Additives that don't carry EC (Cleanse, enzymes, silica…) keep their ml per litre.
 
@@ -22,6 +26,25 @@
   const ecParts = ml => Object.entries(ml || {}).filter(([n, v]) => +v > 0 && !NO_EC.test(n));
   const mine = (logs, p) => (logs || []).filter(l => l.run === p.id).sort((a, b) => a.at < b.at ? -1 : 1);
 
+  const phaseAt = (p, l) => { const f = p.flip || (p.phases || {}).bloom; return f && (l.date || l.at.slice(0, 10)) >= f ? "bloom" : "grow"; };
+  const waterOf = (p, l) => l.wtype || (p.setup || {}).water || null;                 // v80: the log's own water type, else the setup's
+  const peers = p => (api.peers || []).filter(q => q.id !== p.id && (q.medium || "hydro") === (p.medium || "hydro"));
+  const everyone = (fn, logs, p) => [p].concat(peers(p)).flatMap(q => fn(logs, q));
+  /* now = {run, phase, water, ec, at}; prior = {k, w}: counts like w alike logs. → {k, lo, hi, n (all), alike (their weight)} or null */
+  function learn(pts, now, prior){
+    if (!pts.length) return null; const W = pts.map(x => (x.run === now.run ? 1 : 0.4) * (x.phase === now.phase ? 1 : 0.5) * (x.water && now.water && x.water !== now.water ? 0.7 : 1) *
+      (x.ec != null && now.ec != null ? Math.exp(-Math.abs(x.ec - now.ec) / 0.5) : 0.7) * Math.pow(0.5, Math.max(0, hours(x.at, now.at)) / 24 / 60));
+    const sw = W.reduce((a, b) => a + b, 0), k = (pts.reduce((a, x, i) => a + x.k * W[i], 0) + prior.k * prior.w) / (sw + prior.w);
+    const o = pts.map((x, i) => [x.k, W[i]]).sort((a, b) => a[0] - b[0]), q = f => { let c = 0; for (const [v, w] of o){ c += w; if (c >= sw * f) return v; } return o[o.length - 1][0]; };
+    return {k, lo: Math.min(k * 0.9, q(0.15)), hi: Math.max(k * 1.1, q(0.85)), n: pts.length, alike: r2(sw)};
+  }
+  const nowOf = (logs, p) => { const L = mine(logs, p), e = L.filter(l => l.ec != null).pop(); return {run: p.id, phase: phaseOfP(p), water: (p.setup || {}).water || null, ec: e ? +e.ec : null, at: new Date().toISOString()}; };
+  const feedK = (logs, p, ec) => learn(everyone(points, logs, p), Object.assign(nowOf(logs, p), ec != null ? {ec} : {}), {k: prior(p).k, w: 0.3});
+  const phK = (logs, p, dir) => learn(everyone(phPoints, logs, p).filter(x => x.dir === dir), nowOf(logs, p), {k: PH0, w: 0.3});
+  /* before any measured correction: 1 ml in 8 L moves the pH by about 1. Products differ a lot and too much is worse than
+     too little, so the guess is a strong product (= a small dose) */
+  const PH0 = 8;
+
   function points(logs, p){
     const L = mine(logs, p), out = [];
     L.forEach((l, i) => {
@@ -36,8 +59,8 @@
       if (before == null && isWC(l)) before = +((p.setup && p.setup.waterEc) || 0);
       if (before == null) for (let j = i - 1; j >= 0; j--){ const n = L[j]; if (hours(n.at, l.at) > 48) break; if (n.ec != null){ before = +n.ec; break; } }
       if (after == null || before == null) return;
-      const k = (after - before) / (sum / f.vol);
-      if (k > 0.05 && k < 3) out.push({at: l.at, k, vol: f.vol, from: before, to: after});
+      const top = isWC(l) ? 0 : Math.min(+l.top_l || 0, f.vol), base = before * (1 - top / f.vol), k = (after - base) / (sum / f.vol);
+      if (k > 0.05 && k < 3) out.push({at: l.at, k, vol: f.vol, from: before, to: after, top, ec: before, phase: phaseAt(p, l), water: waterOf(p, l), run: p.id});
     });
     return out;
   }
@@ -68,22 +91,20 @@
   /* {from, to, vol} → {items:[{name, ml}], extras, basis, n, range:[lo,hi], text} or null */
   function suggest(p, logs, o){
     const vol = +o.vol || (p.setup && +p.setup.volume) || (lastFeed(logs, p) || {}).vol || (p.doseRef && p.doseRef.l);   // v71: the tank's full volume (setup) wins; a logged mix volume can be a one-off
-    if (!vol || o.to == null || o.from == null || o.to <= o.from + 0.02) return null;
-    const pts = points(logs, p).slice(-5), pr = prior(p);
-    let k, lo, hi, basis;
-    if (pts.length){ const ks = pts.map(x => x.k); k = ks.reduce((a, b) => a + b, 0) / ks.length; basis = "yours";
-      const sp = pts.length >= 2 ? Math.max(0.1, (Math.max(...ks) - Math.min(...ks)) / 2 / k) : 0.2; lo = k * (1 - sp); hi = k * (1 + sp); }
-    else { k = pr.k; basis = pr.basis; lo = k * (1 - pr.spread); hi = k * (1 + pr.spread); }
-    const totalPerL = (o.to - o.from) / k, R = ratio(p, logs);
+    if (!vol || o.to == null || o.from == null) return null;
+    const base = o.from * (1 - Math.min(+o.top || 0, vol) / vol); if (o.to <= base + 0.02) return null;   // o.top = litres topped off with it
+    const L = feedK(logs, p, o.from), pr = prior(p), k = L ? L.k : pr.k, basis = L ? "yours" : pr.basis;
+    const lo = L ? L.lo : k * (1 - pr.spread), hi = L ? L.hi : k * (1 + pr.spread);
+    const totalPerL = (o.to - base) / k, R = ratio(p, logs);
     const items = R.parts.map(([n, f]) => ({name: n, ml: r05(totalPerL * vol * f)})).filter(x => x.ml > 0);
     const extras = o.water ? R.extras.map(([n, perL]) => ({name: n, ml: r05(perL * vol)})).filter(x => x.ml > 0) : [];
-    const used = items.reduce((s, x) => s + x.ml, 0) / vol, range = [r2(o.from + used * lo), r2(o.from + used * hi)];
+    const used = items.reduce((s, x) => s + x.ml, 0) / vol, range = [r2(base + used * lo), r2(base + used * hi)];
     const same = items.length > 1 && items.every(x => x.ml === items[0].ml);
     const list = same ? items[0].ml + " ml each of " + items.map(x => x.name).join(", ") : items.map(x => x.ml + " ml " + x.name).join(", ");
-    const why = basis === "yours" ? "from your " + pts.length + " measured feed" + (pts.length > 1 ? "s" : "") : basis === "label" ? "from your dose note, not measured yet" : "a first guess, not measured yet";
+    const why = basis === "yours" ? "from your " + L.n + " measured feed" + (L.n > 1 ? "s" : "") + ", the most alike count most" : basis === "label" ? "from your dose note, not measured yet" : "a first guess, not measured yet";
     const text = "About " + list + (extras.length ? " (+ " + extras.map(x => x.ml + " ml " + x.name).join(", ") + " as last time)" : "") + " in " + vol + " L → EC ≈ " + range[0] + "–" + range[1] + " (" + why + "). Add half, stir, measure, then the rest.";
-    const short = list + (extras.length ? " + " + extras.map(x => x.ml + " ml " + x.name).join(", ") : "") + " → EC ~" + r2((range[0] + range[1]) / 2);
-    return {items, extras, basis, n: pts.length, range, vol, text, short};
+    const short = list + (extras.length ? " + " + extras.map(x => x.ml + " ml " + x.name).join(", ") : "") + " → EC ~" + r2(base + used * k);
+    return {items, extras, basis, n: L ? L.n : 0, range, vol, text, short};
   }
 
   /* top-offs: litres per day by phase */
@@ -125,13 +146,16 @@
   function phPoints(logs, p){
     const L = mine(logs, p), out = [];
     L.forEach((l, i) => {
-      const f = l.phfix; if (!f || !f.vol || f.phBefore == null) return;
+      const f0 = l.phfix; if (!f0) return; const f = {up: f0.up, down: f0.down, vol: f0.vol || (p.setup && +p.setup.volume), phBefore: f0.phBefore ?? (l.before || {}).ph ?? (l.feed || {}).phBefore};
+      if (!f.vol || f.phBefore == null) return;
       const ml = +(f.up || 0) || +(f.down || 0), dir = +(f.up || 0) ? 1 : -1; if (!ml) return;
       let after = l.ph != null ? +l.ph : null;   // v73: logged with the fix = the after (minutes later)
       if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 12) break; if (isWC(n) || isFeed(n) || n.phfix) break; if (n.ph != null){ after = +n.ph; break; } }
       if (after == null) return;
-      const k = dir * (after - f.phBefore) / (ml / f.vol);
-      if (k > 0.05 && k < 20) out.push({at: l.at, dir, k});
+      // v80: nutrients in the same log moved the pH too; their share (from feeds without a correction) is taken out
+      const nm = isFeed(l) && l.feed ? Object.values(l.feed.ml || {}).reduce((s, x) => s + (+x || 0), 0) : 0, nut = nm ? (nutPh(logs, p) || {k: 0}).k * nm / f.vol : 0;
+      const k = dir * (after - f.phBefore - nut) / (ml / f.vol);
+      if (k > 0.05 && k < 40) out.push({at: l.at, dir, k, ec: l.ec != null ? +l.ec : null, phase: phaseAt(p, l), water: waterOf(p, l), run: p.id});
     });
     return out;
   }
@@ -206,11 +230,10 @@
   function phSuggest(p, logs, o){
     const vol = +o.vol || (p.setup && +p.setup.volume) || (lastFeed(logs, p) || {}).vol || (p.doseRef && p.doseRef.l);
     if (!vol || o.from == null || o.to == null || Math.abs(o.to - o.from) < 0.05) return null;
-    const dir = o.to > o.from ? 1 : -1, pts = phPoints(logs, p).filter(x => x.dir === dir).slice(-5);
-    const k = pts.length ? pts.reduce((a, x) => a + x.k, 0) / pts.length : 2;   // first guess: 1 ml per 4 L moves ~0.5
+    const dir = o.to > o.from ? 1 : -1, L = phK(logs, p, dir), k = L ? L.k : PH0, N = L ? L.n : 0;
     const ml = Math.abs(o.to - o.from) / k * vol, r = ml < 2 ? Math.max(0.1, Math.round(ml * 10) / 10) : Math.round(ml * 2) / 2;
     const name = dir > 0 ? "pH Up" : "pH Down";
-    return {ml: r, dir, n: pts.length, text: "About " + r + " ml " + name + " in " + vol + " L to go from " + o.from + " to ~" + o.to + " (" + (pts.length ? "from your " + pts.length + " measured correction" + (pts.length > 1 ? "s" : "") : "a first guess, not measured yet") + "). Add half, stir, wait 10–15 min, measure, then the rest."};
+    return {ml: r, dir, n: N, text: "About " + r + " ml " + name + " in " + vol + " L to go from " + o.from + " to ~" + o.to + " (" + (N ? (N < 3 ? "only " : "from ") + N + " measured correction" + (N > 1 ? "s" : "") + (N < 3 ? " so far, so go carefully" : "") : "a careful first guess, not measured yet") + "). Add half, stir, wait 10–15 min, measure, then the rest."};
   }
   /* v57 soil watering rhythm: days between waterings (actions Watered / Reservoir refilled), per phase when there are
      ≥ 2 in this phase; with logged pot weights (pot_kg, weighed BEFORE watering) also the weight it usually gets watered at
@@ -247,7 +270,32 @@
     if (d > r.every * 1.6) return "watered later than usual (" + d.toFixed(1) + " vs ~" + r.every + " days)";
     return null;
   }
-  const api = {settle, stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
+  const touched = l => isFeed(l) || isWC(l) || !!l.phfix || +l.top_l > 0 || (l.actions || []).some(a => /ph adjusted|topped off/i.test(a));
+  /* v80 does a low pH after mixing come back by itself? Every reading under `lo` right after a mix or fix, and the next one
+     8–26 h later (a "before" value of the next feed counts). → {n, back, min (lowest that did), rise} from 3 cases on, else null */
+  function phBack(logs, p, lo){
+    const L = mine(logs, p), C = [];
+    L.forEach((l, i) => { if (l.ph == null || +l.ph >= lo || !touched(l)) return;
+      for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at), t = touched(n); if (h > 26) break;
+        const v = t ? (n.before || {}).ph ?? (n.feed || {}).phBefore : n.ph; if (h >= 8 && v != null){ C.push({a: +l.ph, b: +v}); break; } if (t) break; } });
+    if (C.length < 3) return null; const ok = C.filter(c => c.b >= lo - 0.1), rise = C.map(c => c.b - c.a).sort((a, b) => a - b);
+    return {n: C.length, back: ok.length, min: ok.length ? Math.min(...ok.map(c => c.a)) : null, rise: Math.round(rise[rise.length >> 1] * 10) / 10};
+  }
+  /* v80 what a tank does while nobody feeds it, from this stage's own stretches between a fill and the next gauge + EC reading:
+     → {perDay, high (litres), lasts (days from full to gauge 0), n, ec(days, pour): [low, high] strength} or null (needs 4 stretches and a gauge) */
+  function trip(logs, p, start){
+    const vol = +((p.setup || {}).volume), full = +((p.setup || {}).gaugeFull), gr = gaugeRate(logs, p, "gauge"), ph = phaseOfP(p); if (!vol || !full || !gr) return null;
+    const at = g => vol - (full - g) * gr.lPer, S = []; let F = null;
+    for (const l of mine(logs, p)){ const t = touched(l), g = (l.before || {}).gauge ?? (t ? null : l.gauge), e = (l.before || {}).ec ?? (l.feed || {}).ecBefore ?? (t ? null : l.ec);
+      if (F && g != null && e != null && phaseAt(p, l) === ph){ const d = hours(F.at, l.at) / 24; if (d >= 0.4 && d <= 2.5 && g < F.g && at(g) > 0) S.push({l: (F.g - g) * gr.lPer / d, share: Math.log(F.e * at(F.g) / (e * at(g))) / d, eat: (F.e * at(F.g) - e * at(g)) / d}); }
+      if (t) F = l.gauge != null && l.ec != null ? {at: l.at, g: +l.gauge, e: +l.ec} : null; }
+    if (S.length < 4) return null; const q = (k, f) => { const a = S.map(x => x[k]).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * f))]; };
+    const perDay = q("l", 0.5), high = q("l", 0.85), share = Math.max(0, q("share", 0.5)), eat = Math.max(0, q("eat", 0.5));
+    const go = (days, pour, left) => { let m = vol * start; for (let d = 0; d < days; d++) m = Math.max(0, left(m)) + perDay * pour; return m / vol; };
+    return {perDay: Math.round(perDay * 10) / 10, high: Math.round(high * 10) / 10, lasts: Math.round(full * gr.lPer / high * 10) / 10, n: S.length,
+      ec: (days, pour) => { const a = go(days, pour, m => m * Math.exp(-share)), b = go(days, pour, m => m - eat); return [Math.round(Math.min(a, b) * 10) / 10, Math.round(Math.max(a, b) * 10) / 10]; }};
+  }
+  const api = {peers: [], feedK, phK, phBack, trip, settle, stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};
   if (typeof window !== "undefined") window.Feed = api;
   if (typeof module !== "undefined") module.exports = api;
 })();

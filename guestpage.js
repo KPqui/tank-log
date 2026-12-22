@@ -81,7 +81,7 @@ function render(){
   const c = Guest.cards(s).find(c => c[0] === D.card); if (c) out.push(help(c));
   const n = h("textarea", {rows: "2", id: "note", oninput: e => { D.note = e.target.value; save(); }}); n.value = D.note || "";
   out.push(h("h2", null, "Message to the owner"), h("label", null, "Anything you noticed", n), h("button", {type: "button", onclick: () => { if (!n.value.trim()) return; send("note", {plant: s.plants[0].id, text: n.value.trim().slice(0, 500)}); D.note = ""; save(); render(); }}, "Send"), contact(),
-    h("p", {class: "m"}, "Water, measure, report. Please never add plant food. When in doubt, do less and ask."));
+    h("p", {class: "m"}, "Water, measure, report. Please never add anything else, no plant food. When in doubt, do less and ask."));
   $("#main").replaceChildren(...out.filter(Boolean)); status();
 }
 function undo(x){ const k = key(x), d = D.done[k], q = (D.queue || []).findIndex(e => e.name === d.name && !(sending && D.queue[0] === e)); delete D.done[k];
