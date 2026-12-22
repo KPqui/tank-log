@@ -77,7 +77,7 @@ function render(){
      
       d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, title: x.title, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
   const next = s.items.filter(x => x.date > D1 && !done[key(x)]).map(x => x.date).sort()[0]; if (next) out.push(h("p", {class: "m"}, "Next: " + Guest.day(next) + "."));
-  for (const p of s.plants) if (p.water) out.push(h("details", {class: "box", open: !D.visits}, h("summary", null, h("b", null, "A visit, step by step" + (s.plants.length > 1 ? ": " + p.label : ""))), h("ol", null, Guest.visit(p, s, true).map(v => h("li", null, h("b", null, v[0] + ". "), v[1])))));
+  for (const p of s.plants) if (p.water) out.push(h("details", {class: "box", open: !D.visits}, h("summary", null, h("b", null, "A visit, step by step" + (s.plants.length > 1 ? ": " + p.label : ""))), h("ol", {class: "plates"}, Guest.visit(p, s, true).map((v, i) => { const f = h("span"); f.innerHTML = HowTo.fig(v[2], v[3]); return h("li", null, f, h("div", null, h("b", null, (i + 1) + ". " + v[0] + ". "), v[1])); }))));
   for (const p of s.plants) if (Object.keys(p.ranges).length) out.push(measure(p));
   out.push(h("h2", null, "Something is wrong?"), h("div", null, Guest.cards(s).map(c => h("button", {type: "button", "aria-expanded": D.card === c[0] ? "true" : "false", onclick: () => { D.card = D.card === c[0] ? null : c[0]; render(); }}, c[1]))));
   const c = Guest.cards(s).find(c => c[0] === D.card); if (c) out.push(help(c));
