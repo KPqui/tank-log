@@ -168,7 +168,7 @@
     // 3. ink lines (XDoG)
     const g1 = blur(gray, w, h, 1), g2 = blur(gray, w, h, 3);
 
-    // 4. alpha (v51, KP: "more margin, a wide gradual edge that bleeds into the background, no holes, no cut stems"):
+    // 4. alpha (v51: "more margin, a wide gradual edge that bleeds into the background, no holes, no cut stems"):
     //    the plant mask is closed with a radius of ~3.5 % of the plant's size (leaf gaps and glare holes fill), every
     //    enclosed hole is filled, grown by the same radius and blurred wide, so a halo of the real background fades
     //    out around the plant. Dilate/erode by thresholded box blurs (linear time).

@@ -5,7 +5,7 @@
    hand-holding and which measurements make sense:
      profile = {at, exp: "new"|"some"|"pro", germ: "yes"|"rough"|"no", meters: "none"|"ph"|"phec"|"sensors",
                 known: {any:{water, waterEc, feed}, indoor:{light, lampMax, floor}, outdoor:{loc, heightLimit, spot, sun, roof}}}
-   No profile (KP's own GitHub setup) = the full, precise behaviour of v46. */
+   No profile (the first, full GitHub setup) = the full, precise behaviour of v46. */
 (function(){
   const D = s => new Date(s + "T12:00:00");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -18,7 +18,6 @@
   const meters = pr => (pr && pr.meters) || "sensors";
   const canPh = pr => meters(pr) !== "none", canEc = pr => ["phec", "sensors"].includes(meters(pr));
   const of = p => ({medium: (p && p.medium) || "hydro", where: (p && p.where) || "indoor", system: (p && p.system) || "hand"});
-  const soilish = m => m === "soil" || m === "living-soil";
 
   /* log fields for growing plants (veg/bloom); base = the v46 list from the app */
   function fields(p, pr, base){
