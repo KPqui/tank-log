@@ -4742,5 +4742,651 @@
   "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
   "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
   "confidence": "low"
+ },
+ {
+  "id": "royal-dwarf-royal-queen-seeds",
+  "name": "Royal Dwarf",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto: about 60 % indica, 10 % sativa, 30 % ruderalis (breeder); Easy Bud x Skunk",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "40–60 cm indoors, about 80 cm outdoors",
+  "yield": "up to 200 g/m² indoors (vendor listing)",
+  "thc": "~15 % (vendor listing, breeder claim)",
+  "cbd": "low (vendor listing, breeder claim)",
+  "climate": "Indoors; listed as easy",
+  "terpenes": [],
+  "taste": [
+   "skunk",
+   "earthy",
+   "pungent"
+  ],
+  "effects": [
+   "relaxing",
+   "sociable"
+  ],
+  "lineage": {
+   "name": "Royal Dwarf",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Easy Bud"
+    },
+    {
+     "name": "Skunk"
+    }
+   ]
+  },
+  "story": "A deliberately small Skunk-type autoflower from Royal Queen Seeds, built on their Easy Bud auto. It is sold as a mild, compact plant for tight spaces and low-profile grows.",
+  "growNotes": [
+   "Very compact: suits small tents, boxes and windowsills.",
+   "Modest yields by design; many small plants fill a space better than one."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Royal Dwarf Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/royal-queen-seeds/116-dwarf-autoflowering.html",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.32,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.9,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "hella-jelly-auto-humboldt-seed-company",
+  "name": "Hella Jelly Auto",
+  "breeder": "Humboldt Seed Company",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant hybrid auto (no percentages given); Hella Jelly x Jelly Donutz Auto",
+  "flowering": "70–80 days from seed (vendor listing)",
+  "height": "short (vendor listing)",
+  "yield": "high (vendor listing, no figure)",
+  "thc": "high (vendor listing, breeder claim, no figure)",
+  "cbd": "0–1 % (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors; listed as easy",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fruity",
+   "candy"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting",
+   "euphoric"
+  ],
+  "lineage": {
+   "name": "Hella Jelly Auto",
+   "by": "Humboldt Seed Company",
+   "parents": [
+    {
+     "name": "Hella Jelly"
+    },
+    {
+     "name": "Jelly Donutz Auto"
+    }
+   ]
+  },
+  "story": "An autoflowering version of Humboldt Seed Company's Hella Jelly, crossed with their Jelly Donutz Auto. The breeder pitches it as compact and quick, with dense, resinous buds and a candy-sweet smell.",
+  "growNotes": [
+   "Short plant: good for small spaces.",
+   "Dense, resinous buds; keep humidity in check late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Hella Jelly Autoflower (Humboldt Seed Company)",
+    "u": "https://www.zamnesia.com/14963-humboldt-seed-company-hella-jelly-autoflower.html",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.4,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.37,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "sweet-zz-automatic-royal-queen-seeds",
+  "name": "Sweet ZZ Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant hybrid auto (no percentages given); Sweet ZZ x Diesel Auto",
+  "flowering": "about 75 days from seed (vendor listing; also given as 70–77 days)",
+  "height": "about 120 cm indoors and outdoors",
+  "yield": "up to 400 g/m² indoors, up to 150–175 g/plant outdoors (vendor listing)",
+  "thc": "~18 % (vendor listing, breeder claim)",
+  "cbd": "low (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors; temperate and Mediterranean climates; listed as moderate",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Humulene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "berry",
+   "grape",
+   "diesel",
+   "candy"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Sweet ZZ Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Sweet ZZ"
+    },
+    {
+     "name": "Diesel Auto"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds' autoflowering take on their Sweet ZZ, a Zkittlez-family photoperiod, crossed with a Diesel auto. It is sold as a fairly tall, high-yielding auto with a fruity-diesel aroma.",
+  "growNotes": [
+   "Tall for an auto at about 120 cm: leave headroom in small tents.",
+   "Listed as stress-resistant, but avoid heavy training on an auto."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Sweet ZZ Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/5947-royal-queen-seeds-Sweet-zz-automatic-feminized.html",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.24,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.37,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "squirt-auto-humboldt-seed-company",
+  "name": "Squirt Auto",
+  "breeder": "Humboldt Seed Company",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto: about 80 % sativa, 20 % indica (breeder); BBM x Tangie (Tang #118) x BBM Auto, Bx5",
+  "flowering": "80–90 days from seed (breeder)",
+  "height": "medium, slender (breeder)",
+  "yield": "medium (breeder, no figure)",
+  "thc": "~20 % (breeder claim)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; listed as beginner-friendly",
+  "terpenes": [],
+  "taste": [
+   "grapefruit",
+   "raspberry",
+   "plum",
+   "citrus"
+  ],
+  "effects": [
+   "uplifting",
+   "energetic"
+  ],
+  "lineage": {
+   "name": "Squirt Auto",
+   "by": "Humboldt Seed Company",
+   "parents": [
+    {
+     "name": "Squirt (BBM x Tangie)"
+    },
+    {
+     "name": "BBM Auto"
+    }
+   ]
+  },
+  "story": "An autoflowering version of Humboldt Seed Company's Squirt, a Blueberry Muffin x Tangie cross, backcrossed five times to the auto parent. The breeder describes purple-and-green buds with a sweet, tart grapefruit taste.",
+  "growNotes": [
+   "Long for an auto at 80–90 days; sativa-type stretch, so leave headroom.",
+   "Purple colour is a genetic trait; it can show more with cooler nights."
+  ],
+  "sources": [
+   {
+    "t": "Humboldt Seed Company (EU site): Squirt Autoflower Seeds",
+    "u": "https://humboldtseedcompany.es/?p=1426",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.95,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.71,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "big-devil-xl-auto-sweet-seeds",
+  "name": "Big Devil XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Big Devil #2 x Jack Herer Auto",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "100–160 cm indoors",
+  "yield": "up to 650 g/m² indoors, up to 350 g/plant outdoors (vendor listing)",
+  "thc": "~20 % (vendor listing, breeder claim)",
+  "cbd": "0–1 % (vendor listing, breeder claim)",
+  "climate": "Indoors or outdoors; listed as moderate",
+  "terpenes": [],
+  "taste": [],
+  "effects": [
+   "strong",
+   "relaxing"
+  ],
+  "lineage": {
+   "name": "Big Devil XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Big Devil #2"
+    },
+    {
+     "name": "Jack Herer Auto"
+    }
+   ]
+  },
+  "story": "One of Sweet Seeds' XL autos, bred for size: a selected Big Devil crossed with a Jack Herer auto. It is sold as a big, branching autoflower with dense, resinous buds.",
+  "growNotes": [
+   "Large for an auto (up to about 160 cm): not for small boxes.",
+   "Dense buds; one vendor review mentions mould, so keep air moving in late bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Big Devil XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/1131-big-devil-xl-auto-feminized.html",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.42,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "3-bears-og-mephisto-genetics",
+  "name": "3 Bears OG",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto: about 70 % indica, 30 % sativa (database); Karma's OG cut x Triangle Kush auto (F3)",
+  "flowering": "65–75 days from seed (breeder via database)",
+  "height": "50–80 cm",
+  "yield": "75–110 g/plant (database)",
+  "thc": "high (breeder claim, no figure)",
+  "cbd": "not stated",
+  "climate": "Indoors; compact bush suited to small spaces",
+  "terpenes": [],
+  "taste": [
+   "OG",
+   "earthy",
+   "fruity"
+  ],
+  "effects": [
+   "relaxing"
+  ],
+  "lineage": {
+   "name": "3 Bears OG",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Karma's OG"
+    },
+    {
+     "name": "Triangle Kush Auto"
+    }
+   ]
+  },
+  "story": "An autoflowering OG from Mephisto Genetics' Artisanal line, built on a Karma Genetics OG cut and an auto Triangle Kush. It grows as a low, broad-leaved bush with several main colas and heavy resin.",
+  "growNotes": [
+   "Low bush with several colas: works well in sea-of-green (many small plants).",
+   "Dense OG buds; watch humidity late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: 3 Bears OG (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/3-bears-og/mephisto-genetics",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.22,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.36,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "black-jack-auto-sweet-seeds",
+  "name": "Black Jack Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-leaning hybrid auto: about 60 % sativa, 40 % indica (breeder); Sweet Afgani Delicious Auto x Jack Herer clone (Black Jack line)",
+  "flowering": "about 63 days from seed (breeder)",
+  "height": "60–100 cm indoors, 100–180 cm outdoors",
+  "yield": "400–550 g/m² indoors, 40–250 g/plant outdoors (breeder)",
+  "thc": "~19 % (breeder claim)",
+  "cbd": "under 1.1 % (breeder claim)",
+  "climate": "Indoors or outdoors; does best in a warm climate",
+  "terpenes": [],
+  "taste": [
+   "citrus",
+   "sweet",
+   "earthy",
+   "incense"
+  ],
+  "effects": [
+   "happy",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Black Jack Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Sweet Afgani Delicious Auto"
+    },
+    {
+     "name": "Jack Herer"
+    }
+   ]
+  },
+  "story": "Sweet Seeds' autoflowering Black Jack: their long-running Sweet Afgani Delicious auto line crossed with an elite Jack Herer clone, now several auto generations on. The breeder highlights fast finishing, dense buds and heavy resin.",
+  "growNotes": [
+   "Breeder suggests about 9 plants per m² indoors, with stakes for heavy branches.",
+   "Outdoors it forms a central cola with around 10 side branches."
+  ],
+  "sources": [
+   {
+    "t": "Salton Verde: Black Jack Auto (Sweet Seeds)",
+    "u": "https://saltonverde.com/en/product/black-jack-auto-autoflowering-seeds-sweet-seeds/",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.68,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.57,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "bloody-skunk-auto-sweet-seeds",
+  "name": "Bloody Skunk Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Sweet Skunk Auto x Red Poison",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "up to about 110 cm",
+  "yield": "up to 550 g/m² indoors, 35–200 g/plant outdoors (vendor listing)",
+  "thc": "medium (vendor listing, breeder claim, no figure)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; listed as easy",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "skunk"
+  ],
+  "effects": [
+   "uplifting",
+   "sociable"
+  ],
+  "lineage": {
+   "name": "Bloody Skunk Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Sweet Skunk Auto"
+    },
+    {
+     "name": "Red Poison"
+    }
+   ]
+  },
+  "story": "A colourful Skunk auto from Sweet Seeds, crossing their Sweet Skunk Auto with the red-tinted Red Poison. The breeder says about 85 % of plants turn red, lilac or purple as they ripen.",
+  "growNotes": [
+   "Compact with many side branches; quick for an auto.",
+   "Red and purple colours are genetic, not a deficiency."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Bloody Skunk Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/2990-bloody-skunk-auto-feminized.html",
+    "d": "2026-12-22"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-22",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  }
 ]
