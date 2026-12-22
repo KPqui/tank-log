@@ -58,6 +58,7 @@
     for (const r of rows(plants, tasks, cfg)){ const o = m.get(r.key); if (o) o.dates.push(r.date); else m.set(r.key, Object.assign({}, r, {dates: [r.date]})); } return [...m.values()]; }
   /* the nicknames an owner typed for a plant, kept with it for the next trip too */
   const names = t => [...new Set(String(t || "").split(/[,;\n]/).map(x => x.trim().slice(0, 20)).filter(Boolean))].slice(0, 6);
+  const who = x => typeof x === "string" ? x.replace(/[^\p{L}\p{N} ._'-]/gu, "").trim().slice(0, 20) || null : null;   // a name typed on the guest page
   function build(plants, tasks, cfg, env){
     const on = plants.map((p, i) => [p, pcfg(cfg, p, i)]).filter(x => x[1].on);
     const seen = new Set(), fills = [], all = rows(plants, tasks, cfg).filter(r => r.on);
@@ -253,7 +254,7 @@
   const txt = (s, n) => typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "";
   /* ctx = {sheet, tasks (the owner's)}. Everything in `b` may be made up by whoever holds the link: only known plants, numbers in a sane range, short text. */
   function toLog(name, b, ctx){
-    const f = parseName(name), pl = b && ctx.sheet.plants.find(p => p.id === b.plant); if (!f || !pl || f.kind === "visit" || f.kind === "take") return null; const by = (pl.helpers || []).includes(b.by) ? b.by : null;   // only a name the owner typed
+    const f = parseName(name), pl = b && ctx.sheet.plants.find(p => p.id === b.plant); if (!f || !pl || f.kind === "visit" || f.kind === "take") return null; const by = who(b.by);
     const l = {id: "guest-" + name.replace(/\.json$/, ""), run: pl.id, at: f.at, date: new Date(f.at).toLocaleDateString("sv"), source: "guest", actions: [], note: "", photos: [], files: []};
     if (f.kind === "read"){ let n = 0; const extra = []; for (const k of Object.keys(pl.ranges)){ const v = (b.values || {})[k]; if (typeof v === "number" && v >= LIMIT[k][0] && v <= LIMIT[k][1]){ if (k === "gap") extra.push("Lamp to main canopy: " + v + " cm."); else if (k === "ppfd") extra.push("PPFD at the tip (guest, rough): " + v + "."); else l[k] = v; n++; } } l.note = extra.join(" "); if (!n) return null; l.ack = "Measured by " + (by || "your guest"); return l; }
     if (f.kind === "down" || f.kind === "up"){ const ml = pl.ph && pl.ph[f.kind]; if (!ml) return null;
@@ -265,5 +266,5 @@
     const card = f.kind === "help" ? cards(ctx.sheet).find(c => c[0] === b.card) : null, s = txt(b.text, 500); if (!s && !card) return null;
     l.note = (card ? (by || "Guest") + " needs help: " + card[1] + ". " : (by || "Guest") + ": ") + s; if (f.kind === "help") l.help = true; return l;
   }
-  window.Guest = {CSS, intro, come, about, proof, visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
+  window.Guest = {who, CSS, intro, come, about, proof, visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
 })();
