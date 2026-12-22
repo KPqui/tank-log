@@ -3092,7 +3092,7 @@ function renderAway(){
     if (Guest.missing(awayPlants(), a, awayEnv)) out.push(h("p",{class:"sub", style:"margin:0"}, "The guest link appears once the water is chosen."));
     else out.push(fold("aw-live", "Live page for the guest", h("p",{class:"sub", style:"margin:0"}, (g.last ? "Last visit " + fmtTime(g.last) : "No visit yet") + (g.at ? " · updated " + fmtTime(g.at) : "") + (g.exp ? " · key expires " + g.exp : "")), g.err ? h("span",{class:"warnline"}, g.err) : null,
       g.exp && g.exp <= a.to ? h("span",{class:"warnline"}, "The key expires before you're back.") : null,
-      h("p",{class:"sub", style:"margin:0"}, "Whoever has the link can read and change the guest page (not your own store). Send it to one person, in a private chat."),
+      h("p",{class:"sub", style:"margin:0"}, "Whoever has the link can read and change the guest page (not your own store). Send it only to your helpers, in a private chat."),
       ...(() => { const box = h("input",{type:"text", readonly:true, "aria-label":"The link", onfocus:e => e.target.select()}), ls = h("p",{class:"status", role:"status"}), W = Guest.proof(awaySheet(a)); box.value = url;   // one tap sends; what to check stands next to it
         const copy = async () => { try { await navigator.clipboard.writeText(url); ls.textContent = "Link copied. Paste it into your chat."; } catch(e){ box.focus(); box.select(); ls.textContent = "Couldn't copy by itself. The link above is marked: copy it by hand."; } };
         return [box, h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { if (!navigator.share) return copy(); try { await navigator.share({url}); } catch(e){ if (e.name !== "AbortError") await copy(); } }}, "Send the link"),
