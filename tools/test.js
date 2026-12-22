@@ -74,6 +74,9 @@ test("a top-off's thinning is counted: 10 of 20 L at EC 1 leaves 0.5, 20 ml back
 test("the dose follows all alike logs, not the last few", () => { const L = [...Array(20)].map((_, i) => fd(-30 + i, 0.6, 20, 1.1)).concat([...Array(5)].map((_, i) => fd(-6 + i, 0.6, 20, 0.8))), k = Feed.feedK(L, plant(), 0.6); assert.equal(k.n, 25); assert(k.k > 0.36 && k.k < 0.46, k.k); });
 test("a new plant learns from an earlier one, and its own logs soon count more", () => { Feed.peers = [plant({id: "old"}), plant()]; const L = [...Array(6)].map((_, i) => fd(-40 + i, 0.6, 20, 1.2, {run: "old", id: "o" + i}));
   const a = Feed.feedK(L, plant(), 0.6), b = Feed.feedK(L.concat([0, 1, 2, 3].map(i => fd(-5 + i, 0.6, 20, 0.9))), plant(), 0.6); Feed.peers = []; assert.equal(a.n, 6); assert(a.k > 0.5); assert(b.k < 0.45, b.k); assert.equal(Feed.feedK(L, plant(), 0.6), null); });
+test("pH: stronger water needs a bigger dose, learned over several tanks", () => { const c = (i, ec, k, r) => ({id: "c" + i, run: r || "p", at: at(-20 + i), date: day(-20 + i), actions: ["pH adjusted"], ec, phfix: {vol: 20, down: 1, phBefore: 7}, ph: 7 - k / 20});
+  Feed.peers = [plant({id: "old"}), plant()]; const L = [c(1, 0.2, 20, "old"), c(2, 0.4, 14, "old"), c(3, 0.5, 13, "old"), c(4, 1, 7, "old"), c(5, 1.5, 5, "old")], ml = ec => Feed.phSuggest(plant(), L.concat({id: "z", run: "p", at: at(-1), date: day(-1), actions: [], ec}), {from: 6.8, to: 6.2}).ml;
+  assert(ml(1.4) > 1.8 * ml(0.4), ml(1.4) + " " + ml(0.4)); assert.equal(ml(5), ml(1.5)); Feed.peers = []; });
 test("the first pH guess is a small one", () => assert(Feed.phSuggest(plant(), [], {from: 6.6, to: 6}).ml <= 2));
 const low = [-8, -6, -4].flatMap((d, i) => [fd(d, 0.8, 10, 1, {ph: 5.2}), {id: "n" + i, run: "p", at: at(d + 1, 6), date: day(d + 1), actions: [], ph: 6}]);
 test("a low pH after a mix that always came back gets time, not pH Up", () => { assert.deepEqual(Feed.phBack(low, plant(), 5.8), {n: 3, back: 3, rise: 0.8});
