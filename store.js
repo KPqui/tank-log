@@ -193,5 +193,5 @@ async function noteChange(run, src, text, message){
   const T = today(), row = {id:"c-" + T.replace(/-/g, "") + "-n" + Math.random().toString(36).slice(2, 8), run, date:T, src, text};
   S.changes = (await mutate("changes.json", L => (L || []).filter(x => !x || x.id !== row.id).concat(row), message)).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 }
-return {isLocal, loadCfg, saveCfg, startLocal, lget, lclear, makeBackup, restoreBackup, net, api, StoreError, getJSON, b64enc, b64dec, clone, LAST, FILES, forget, storeKey, obAll, flushOutbox, showFiles, mutate, mutateNow, putB64, uploadFiles, isCsv, imgCache, mediaUrl, noteChange};
+return {isLocal, loadCfg, saveCfg, startLocal, lget, lclear, makeBackup, restoreBackup, net, api, StoreError, getJSON, b64enc, b64dec, clone, LAST, FILES, forget, storeKey, obAll, flushOutbox, showFiles, mutate, mutateNow, putB64, uploadFiles, blobToB64, isCsv, imgCache, mediaUrl, noteChange};
 };
