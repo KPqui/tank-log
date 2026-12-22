@@ -4,11 +4,11 @@
                           is finished, from phase templates. Never duplicates (each generated task has a `gen` key).
    2. afterLog(p, log, ctx) reacts the moment a log is saved (and again on the next sync for the newest log):
                           values outside the target range add a task or pull an existing step forward right away,
-                          urgent ones a "Check in with Claude" for the next morning. Returns {tasks, moves, why};
+                          urgent ones a step for today that says what to do (no AI needed). Returns {tasks, moves, why};
                           a move is {id, due, why} for a task that already exists.
    3. focus(day)          the part of the process the review questions this week (water, feed, light, climate,
                           training), the same for the app and the nightly review.
-   The nightly review (Claude) still adds judgment on top: photos, free text, feed steps, timing. */
+   A review (Claude) can add judgment on top (photos, free text, timing); nothing here waits for one. */
 (function(){
   const D = s => new Date(s + "T12:00:00");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -48,9 +48,10 @@
       for (let k = 0; k <= HORIZON; k++) want("germ-check-" + add(T, k), add(T, k), "Check the seed", "Moist, not wet. Look for the tail; plant it once it's 0.5–1 cm.", "Daily until it sprouts");
     }
     if (ph === "grow" || ph === "bloom"){
-      // a check every 3 days unless one is already planned (the nightly review adds its own)
-      for (let k = 0; k <= HORIZON; k += 3){ const d = add(T, k);
-        if (!ctx.tasks.some(t => t.run === p.id && t.status === "open" && /^check\b/i.test(t.title) && t.due && Math.abs(diff(d, t.due)) <= 1))
+      // a check every 3 days (every day on bloom days 15–49), counted from the last one, open or done
+      const flip = p.flip || start, near = ctx.tasks.concat(out).filter(t => t.run === p.id && t.due && /^check\b/i.test(t.title) && (t.status === "open" || (t.auto !== "skipped" && /^check:/i.test(t.title))));
+      for (let k = 0; k <= HORIZON; k++){ const d = add(T, k), bd = ph === "bloom" && flip ? diff(flip, d) + 1 : 0, gap = bd >= 15 && bd <= 49 ? 1 : 3;
+        if (!near.concat(out).some(t => /^check\b/i.test(t.title) && Math.abs(diff(d, t.due)) < (/^check:/i.test(t.title) ? gap : Math.min(gap, 2))))
           want("check-" + d, d, (ctx.check || {}).title || "Check: values and a photo", (ctx.check || {}).detail || "Log pH, EC and water temperature and take a photo.", "Every 3 days" + (ph === "bloom" ? " (daily on bloom days 15–49)" : "")); }
     }
     // v54 light ramp: small, early steps towards the stage's light goal instead of one jump (indoor only)
@@ -322,8 +323,8 @@
     else if (ec < lo && fedH < 24) why.push("EC " + ec + " a little low, " + Math.round(fedH) + " h after a feed: waiting");
     // v63: no "top up nutrients" while EC is in range (top-ups that just replace uptake never raise targets)
     const prevHigh = prev && prev.ec > hi, rising = sl != null && sl > 0.02;
-    if (ec > hi + 0.2 && (prevHigh || rising) && !openSoon(ctx, p, /plain water/i, 1)){
-      out.push(task(p, "ec-high-" + T, T, "Top off with plain water", "EC " + ec + " is above " + lo + "–" + hi + ". Top off with plain water (no nutrients) only, no nutrients, measure again tomorrow.", "After your log", {kind: "topoff"})); why.push("EC " + ec + " high"); }
+    if ((ec > hi + 0.4 || (ec > hi + 0.2 && (prevHigh || rising))) && !openSoon(ctx, p, /plain water/i, 1)){
+      out.push(task(p, "ec-high-" + T, T, "Top off with plain water", "EC " + ec + " is above " + lo + "–" + hi + ". Top off with plain water, no nutrients (tank full: take some out first). Measure again tomorrow.", "After your log", {kind: "topoff"})); why.push("EC " + ec + " high"); }
   }
 
   /* --- v63 "plan beats rules": the plan wins over the rules, and the rules know what state the plant is in ---
@@ -345,6 +346,8 @@
   }
   const PINNERS = ["review", "chat", "ai", "you"];
   const pinned = t => !!(t && (t.pin || PINNERS.includes(t.src) || (t.moved && !t.was)));
+  // a review's or an AI's date stops binding the app when nobody has confirmed it for 3 days; the grower's own always binds
+  const stalePin = (t, T) => { const by = (t.pin && t.pin.by) || t.src, d = pinAt(t) || madeOn(t); return by !== "you" && !!d && diff(d.slice(0, 10), T) > 3; };
   const pinAt = t => (t.pin && t.pin.at) || t.moved || null;
   const restOf = (p, T) => { const r = p && p.rest; return r && r.until && r.until >= T && (!r.from || r.from <= T) ? r : null; };
   function paused(r, k){
@@ -389,7 +392,7 @@
       tasks.push(t); }
     const moves = [];
     for (const m of r.moves || []){ const t = open.find(x => x.id === m.id); if (!t) continue;
-      if (pinned(t) && !m.rest){ held.push("\"" + t.title + "\" keeps its date (" + (t.due || "").slice(5) + ", set by " + ((t.pin && t.pin.by) || t.src || "the plan") + ")"); continue; }
+      if (pinned(t) && !m.rest && !stalePin(t, T)){ held.push("\"" + t.title + "\" keeps its date (" + (t.due || "").slice(5) + ", set by " + ((t.pin && t.pin.by) || t.src || "the plan") + ")"); continue; }
       if (!m.rest && rest && paused(rest, kindOf(t)) && m.due <= rest.until) m.due = add(rest.until, 1);
       if (m.due !== t.due) moves.push(m); }
     return Object.assign({}, r, {tasks, moves, held: (r.held || []).concat(held)});
@@ -439,32 +442,45 @@
   /* --- 2. instant reactions to a new log --- */
   function afterLog(p, log, ctx){
     const out = [], moves = [], why = [], T = ctx.today, tomorrow = add(T, 1), ph = ctx.phase;
-    const urgent = reason => { if (!ctx.tasks.some(t => t.run === p.id && t.status === "open" && /check in with (claude|your ai)/i.test(t.title))){
-      out.push(task(p, "checkin-" + T, tomorrow, ctx.profile ? "Check in with your AI" : "Check in with Claude", reason, "Tomorrow morning", {urgent: true})); why.push("check-in added"); } };
+    const replaced = [];
+    /* an urgent step for today: what to do now, in the step itself. One open per topic (re); it replaces the app's ordinary
+       step on the same topic. perLog: a new bad reading after a done step asks again (day averages and peaks don't). */
+    const urgent = (key, re, title, detail, extra, perLog) => {
+      const open = ctx.tasks.filter(t => t.run === p.id && t.status === "open" && re.test(t.title)); if (open.some(t => t.urgent)) return;
+      const gen = "urgent-" + key + "-" + T + (perLog && log.id && !/^bridge-/.test(log.id) ? "-" + log.id : ""); if (has(ctx, p, gen)) return;
+      open.filter(t => t.src === "app" && !pinned(t)).forEach(t => replaced.push({id: t.id, skipped: true, why: "\"" + t.title + "\" replaced by \"" + title + "\"."}));
+      out.push(task(p, gen, T, title, detail, "Urgent, from your readings", Object.assign({urgent: true}, extra))); why.push(lc(title)); };
     const sn = log.sensor || {};
     if (ph === "cure" || ph === "done"){
       const rh = log.jar_rh;
       if (rh != null){
         const prev = ctx.logs.filter(l => l.run === p.id && l.id !== log.id && l.jar_rh != null).sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
-        if (rh > 63 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-moist-" + T, T, "Burp longer", "Jar RH is " + rh + " %, above 58–63 %. Leave the jars open 20–30 minutes today.", "After your log", {when: {key: "jar_rh", op: ">", value: 63}})); why.push("jar RH " + rh + " %"); }
-        if (rh >= 65 && prev && prev.jar_rh >= 65) urgent("Jar RH has stayed at 65 % or more (" + prev.jar_rh + " → " + rh + " %). Risk of mould; consider taking the humidity pack out or a few hours open.");
+        if (rh >= 65 && prev && prev.jar_rh >= 65) urgent("jar", /burp longer/i, "Burp longer: jars open for a few hours", "Jar RH has stayed at 65 % or more (" + prev.jar_rh + " → " + rh + " %, aim 58–63). Mould can start there. Take the humidity pack out and leave the jars open a few hours, then close them and read again once it has settled. Smell and look: ammonia or sour means still too wet; grey fuzz or brown mush = take that bud out and bin it.", {when: {key: "jar_rh", op: ">", value: 63}}, true);
+        else if (rh > 63 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-moist-" + T, T, "Burp longer", "Jar RH is " + rh + " %, above 58–63 %. Leave the jars open 20–30 minutes today.", "After your log", {when: {key: "jar_rh", op: ">", value: 63}})); why.push("jar RH " + rh + " %"); }
         const js = slope(series(ctx, p, "jar_rh", log, 96));
         if (rh <= 63 && rh >= 61 && js != null && js >= 0.5 && !openSoon(ctx, p, /burp longer/i, 1)){ out.push(task(p, "cure-rising-" + T, T, "Burp longer", "Jar RH is climbing ~" + js.toFixed(1) + " %/day (now " + rh + " %). Leave the jars open 20–30 minutes.", "Jar RH trend")); why.push("jar RH rising"); }
         if (rh < 55 && !openSoon(ctx, p, /humidity pack/i, 3)){ out.push(task(p, "cure-dry-" + T, T, "Add a humidity pack", "Jar RH is " + rh + " %, below 58 %. Add a 62 % pack and keep the jars closed.", "After your log")); why.push("jar RH " + rh + " %"); }
       }
     }
-    if (ph === "dry" && sn.havg != null){
-      if (sn.havg > 65) urgent("The drying space averaged " + sn.havg + " % RH over the last day (aim 55–62 %). Mould risk.");
-      else if (sn.havg < 50 && !openSoon(ctx, p, /slow the dry/i, 2)){ out.push(task(p, "dry-fast-" + T, T, "Slow the dry", "RH averaged " + sn.havg + " %, below 55 %. Raise the humidity or close the vent a bit, or the buds dry too fast.", "After your log", {until: {key: "rh", op: ">=", value: 55, hours: 24}})); why.push("dry RH " + sn.havg + " %"); }
+    const dryRh = sn.havg != null ? sn.havg : log.rh;   // the sensor's day average, or a value typed in
+    if (ph === "dry" && dryRh != null){
+      if (dryRh > 65) urgent("dry", /drying humidity/i, "Lower the drying humidity", "The drying space " + (sn.havg != null ? "averaged " + dryRh + " % RH over the last day" : "is at " + dryRh + " % RH") + " (aim 55–62). Mould risk. Get the moist air out: vent or exhaust up, or a dehumidifier, until it reads under 62. Hang the buds so they don't touch. Open the densest bud: grey fuzz or brown mush inside = cut it out with a margin and bin it.", {howto: "budrot", until: {key: "rh", op: "<=", value: 62, hours: 24}});
+      else if (dryRh < 50 && !openSoon(ctx, p, /slow the dry/i, 2)){ out.push(task(p, "dry-fast-" + T, T, "Slow the dry", "RH " + (sn.havg != null ? "averaged " : "is ") + dryRh + " %, below 55 %. Raise the humidity or close the vent a bit, or the buds dry too fast.", "After your log", {until: {key: "rh", op: ">=", value: 55, hours: 24}})); why.push("dry RH " + dryRh + " %"); }
     }
     if (ph === "grow" || ph === "bloom"){
       const tg = p.targets || {}, hydro = (p.medium || "hydro") === "hydro";
-      if (log.water != null && log.water > 25) urgent("Water at " + log.water + " °C (aim 18–23). Warm water holds less oxygen; root rot risk.");
+      // roots and warm water: knowledge/pages.json "dwc-root-health" (sources there)
+      if (hydro && log.water != null && log.water > 25) urgent("water", /cool the water/i, "Cool the water now", "Water at " + log.water + " °C (aim 18–23). Warm water holds less oxygen, and root rot gets much more likely. Fresh ice packs in the water bath or the tray, lid shut, air pump running nonstop. Look at the roots: white and firm is fine; brown, soft or slimy = change the water too and gently trim the dead ones. Cool first, feed after. Measure again in a few hours.", {kind: "cool", when: {key: "water", op: ">", value: 23}}, true);
       else if (hydro && log.water != null && log.water > 23.5 && warmTwice(p, log, ctx) && !openSoon(ctx, p, /cool the water/i, 1)){
         out.push(task(p, "water-warm-" + T, T, "Cool the water", "Water at " + log.water + " °C, above 23. Fresh ice packs in the water bath or the tray, lid shut, check again in a few hours.", "After your log", {kind: "cool", when: {key: "water", op: ">", value: 23}})); why.push("water " + log.water + " °C"); }
-      if (log.ph != null && (log.ph < 5.4 || log.ph > 6.6)) urgent("pH " + log.ph + " is outside 5.4–6.6.");
-      else if (hydro && log.ph != null && tg.ph) phReact(p, log, ctx, tg.ph, out, why);
-      if (sn.tmax != null && sn.tmax > 30) urgent("Air peaked at " + sn.tmax + " °C in the last day.");
+      // far off = 0.4 beyond the medium's range (hydro and coco 5.8–6.2, soil 6.2–6.8)
+      const soil = !hydro && p.medium !== "coco", phT = tg.ph || (soil ? [6.2, 6.8] : [5.8, 6.2]), far = soil ? [5.8, 7.2] : [5.4, 6.6];
+      const phFar = log.ph != null && (log.ph < far[0] || log.ph > far[1]);
+      if (hydro && log.ph != null && (tg.ph || phFar)) phReact(p, log, ctx, phT, out, why, phFar ? urgent : null);
+      else if (phFar) urgent("ph", /ph of the water/i, "Fix the pH of the water you give", "pH " + log.ph + " is far outside " + phT[0] + "–" + phT[1] + ". Measure once more with a rinsed, calibrated meter. Bring the next can to " + phT[0] + "–" + phT[1] + " before it goes in: a few drops of pH " + (log.ph > phT[1] ? "Down" : "Up") + ", stir, wait 10–15 minutes, measure again.", {kind: "ph", howto: "ph", when: {key: "ph", op: "out", value: phT}}, true);
+      const peak = Math.max(sn.tmax != null ? sn.tmax : -99, log.air != null ? log.air : -99);
+      if (peak > 30) urgent("air", /cool the space|shade the plant/i, (p.where || "indoor") === "outdoor" ? "Shade the plant and check its water" : "Cool the space now", "Air reached " + peak + " °C. " + ((p.where || "indoor") === "outdoor" ? "Shade the pot, water in the morning if it feels light, and check it again at mid-afternoon."
+        : "Move the hot air out (exhaust and fan up), and dim the lamp or raise it a little until it stays under 30.") + (hydro ? " Measure the water too, it warms with the air." : " Lift the pot: it dries faster in the heat.") + " Pale or curling tops mean too much light and heat.", {kind: "air", until: {key: "air", op: "<=", value: 30, hours: 24}});
       if (hydro && log.ec != null && tg.ec) ecReact(p, log, ctx, tg.ec, out, moves, why);
       // water warming day over day
       if (hydro && log.water != null && log.water <= 23.5 && log.water >= 22){
@@ -492,7 +508,7 @@
       if (!has(ctx, p, g2)) out.push(task(p, g2, d, t.title, t.detail || "", "Recheck after the fix", {again: t.again}));
       why.push(lc(t.title) + ": came back"); }
     // v65: tasks with a condition (when/until) re-checked against this log; every task made here remembers the log
-    const close = condCloses(p, ctx, log);
+    const close = condCloses(p, ctx, log); replaced.forEach(c => { if (!close.some(x => x.id === c.id)) close.push(c); });
     if (log.id && !/^bridge-/.test(log.id)) out.forEach(t => { t.from = log.id; });
     return guard(p, {tasks: out, moves, why, close}, ctx);
   }
@@ -505,9 +521,10 @@
   /* v63 pH: small excursions in water that drifts back by itself get a soft "re-measure tonight"; a real excursion
      (beyond the learned band, or confirmed by a second reading or a trend) gets "Adjust pH" with a diluted dose.
      A log that already says "pH adjusted" never gets another adjust step. */
-  function phReact(p, log, ctx, tg, out, why){
+  function phReact(p, log, ctx, tg, out, why, urgent){   // urgent = afterLog's, given when the reading is far off
     const T = ctx.today, acts = log.actions || [];
-    if (acts.includes("pH adjusted") || log.phfix) return;
+    const again = reason => urgent("ph-again", /re-?measure ph/i, "Re-measure pH in an hour", "pH " + log.ph + " is far outside " + tg[0] + "–" + tg[1] + ", " + reason + ". Let it mix and settle, then measure again before adding more.", {kind: "remeasure", after: log.at || null}, true);
+    if (acts.includes("pH adjusted") || log.phfix){ if (urgent) again("and you just corrected it"); return; }
     const lr = phLearn(p, ctx, tg), ph = +log.ph, lo = tg[0], hi = tg[1], side = ph < lo ? -1 : ph > hi ? 1 : 0;
     const prev = (ctx.logs || []).filter(l => l.run === p.id && l.id !== log.id && l.ph != null && (l.at || "") < (log.at || "~")).sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
     const sameSide = prev && Date.parse(log.at || 0) - Date.parse(prev.at || 0) <= 24 * 36e5 && !(prev.actions || []).includes("pH adjusted") && !prev.phfix && (side < 0 ? prev.ph < lo : prev.ph > hi);
@@ -522,6 +539,9 @@
     const fix = (ctx.logs || []).filter(l => l.run === p.id && l.id !== log.id && l.at && l.at <= (log.at || "~") && Date.parse(log.at || 0) - Date.parse(l.at) <= 6 * 36e5 && ((l.actions || []).includes("pH adjusted") || l.phfix)).pop();
     const fixDir = fix && fix.phfix ? (+(fix.phfix.up || 0) ? 1 : -1) : fix && fix.ph != null && prev && prev.ph != null ? 0 : 0;
     const overshoot = !!fix && side && (fixDir ? fixDir === side : true);
+    if (side && urgent && !overshoot){
+      urgent("ph", /adjust ph/i, "Adjust pH now", "pH " + ph + " is far outside " + lo + "–" + hi + ". Measure once more with a rinsed, calibrated meter. If it's still off, aim for ~" + mid + " in steps: half the amount first, stir, wait 10–15 minutes, measure, then the rest. " + doseFor(), {kind: "ph", when: {key: "ph", op: "out", value: [lo, hi]}}, true); return; }
+    if (side && urgent){ again("right after a correction: probably an overshoot"); return; }
     if (side){
       const d = side < 0 ? lo - ph : ph - hi, confirmed = (sameSide || away) && !overshoot;
       if ((d <= lr.band || (overshoot && d <= 0.6)) && !(confirmed && d > 0.15)){
@@ -585,6 +605,7 @@
      - hydro EC ramp: a feed step every ≥ 4 days while EC sits in range, water ≤ 23 °C and no notes about burnt tips */
   const suitable = (p, s) => { const d = D(s).getDay(); return d === 0 || d === 6 || (p.offDays || []).includes(s); };
   const nextSuitable = (p, s, avoid) => { let d = s; for (let i = 0; i < 21; i++){ if (suitable(p, d) && !(avoid || []).includes(d)) return d; d = add(d, 1); } return s; };
+  const ROUTINE = /^(check|dry-check|germ-check|cure-burp)-\d{4}/;
   function maintain(p, ctx){
     const T = ctx.today, moves = [], close = [], tasks = [], open = ctx.tasks.filter(t => t.run === p.id && t.status === "open");
     const logs = ctx.logs.filter(l => l.run === p.id).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
@@ -594,11 +615,18 @@
     // Routine checks keep their wording in step with the grower's setup (ctx.check: e.g. no "sensor file" once readings come in by themselves).
     const edits = [];
     for (const t of open.filter(t => /^check\b/i.test(t.title) && t.due && t.due <= T)){
-      const look = !/^check:/i.test(t.title);
+      const look = !/^check:/i.test(t.title) && !/^dry-check-/.test(t.gen || "");
       const l = logs.find(l => (look ? (l.photos || []).length || (l.note || "").trim() : substantial(l)) && l.date >= t.due && l.date <= T);
       if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done by your log (" + l.date.slice(5) + ")."});
-      else if (t.gen && t.due < add(T, -1) && open.some(x => x !== t && /^check\b/i.test(x.title) && x.due && x.due >= T)) close.push({id: t.id, skipped: true, why: "Skipped check from " + t.due.slice(5) + " closed; a newer one is planned."});
+      else if (t.gen && !ROUTINE.test(t.gen) && t.due < add(T, -1) && open.some(x => x !== t && /^check\b/i.test(x.title) && x.due && x.due >= T)) close.push({id: t.id, skipped: true, why: "Skipped check from " + t.due.slice(5) + " closed; a newer one is planned."});
     }
+    // a daily or routine step nobody ticked gives way to the newer one, so they never pile up; a "Burped" log does the burp
+    for (const t of open.filter(t => ROUTINE.test(t.gen || "") && t.due && t.due <= T && !close.some(c => c.id === t.id))){ const fam = ROUTINE.exec(t.gen)[1];
+      const l = fam === "cure-burp" && logs.find(l => l.date >= t.due && l.date <= T && (l.actions || []).includes("Burped"));
+      if (l) close.push({id: t.id, at: l.at, why: "\"" + t.title + "\" done by your log (" + l.date.slice(5) + ")."});
+      else if (t.due < T && open.some(x => x !== t && (ROUTINE.exec(x.gen || "") || [])[1] === fam && x.due > t.due && x.due <= T)) close.push({id: t.id, skipped: true, why: "\"" + t.title + "\" from " + t.due.slice(5) + " closed; there is a newer one."}); }
+    // the app's old "Check in with …" steps (before v78) close by themselves: urgent steps now say what to do
+    for (const t of open.filter(t => /^checkin-/.test(t.gen || "") && t.due && t.due < add(T, -1))) close.push({id: t.id, skipped: true, why: "\"" + t.title + "\" from " + t.due.slice(5) + " closed; no answer needed."});
     // v60: a fix-it step (Adjust pH, Cool the water) closes once a newer reading is back in range,
     // or a "pH adjusted" chip was logged after it came up. Newer = a later day, or later the same day than an out-of-range reading.
     const tgs = ctx.targets || p.targets || {};
@@ -638,7 +666,7 @@
       const l = logs.find(l => l.ppfd != null && l.at && +l.ppfd >= aim - 20);
       if (l) close.push({id: t.id, at: l.at, done: true, why: "\"" + t.title + "\" done: you logged " + l.ppfd + " PPFD (" + l.date.slice(5) + ")."}); }
     // v63 twins: an app-made step closes when a pinned step of the same kind is open within ±7 days (the plan wins)
-    for (const t of open.filter(t => !pinned(t) && t.src === "app" && TWIN[kindOf(t)])){ const k = kindOf(t);
+    for (const t of open.filter(t => !pinned(t) && !t.urgent && t.src === "app" && TWIN[kindOf(t)])){ const k = kindOf(t);
       const pin = open.find(o => o !== t && pinned(o) && kindOf(o) === k && o.due && t.due && Math.abs(diff(o.due, t.due)) <= TWIN[k]);
       if (pin) close.push({id: t.id, skipped: true, why: "\"" + t.title + "\" (" + (t.due || "").slice(5) + ") dropped: \"" + pin.title + "\" is planned for " + pin.due.slice(5) + "."}); }
     // v63 rest: paused steps due inside the rest move to the day after it (a pinned one only if the rest came after the pin)
@@ -671,7 +699,7 @@
     { const RESET = /water change|\bflush\b|fresh (mix|water|tank)|\brepot|transplant|re-?amend/i, small = ["feed", "topoff", "ph", "remeasure"];
       const resetDays = open.filter(t => RESET.test(t.title) && t.due).map(t => t.due < T ? T : t.due)
         .concat(logs.filter(l => (l.actions || []).some(a => /water change|flush|transplant/i.test(a)) && diff(l.date, T) <= 1).map(l => l.date));
-      for (const t of open.filter(t => small.includes(kindOf(t)) && !t.mix && t.due && !(t.pin && t.pin.by === "you") && !(t.src === "chat" || (t.pin && t.pin.by === "chat"))))
+      for (const t of open.filter(t => small.includes(kindOf(t)) && !t.urgent && !t.mix && t.due && !(t.pin && t.pin.by === "you") && !(t.src === "chat" || (t.pin && t.pin.by === "chat"))))
         for (const d of resetDays) if (diff(d, t.due) >= 0 && diff(d, t.due) <= 1 && !close.some(c => c.id === t.id)){
           close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" absorbed by the water change on " + d.slice(5) + ": the fresh mix replaces it."}); break; }
       const bigDays = new Set(open.filter(t => t.due && (t.size === "big" || kindOf(t) === "stress")).map(t => t.due < T ? T : t.due)
@@ -684,7 +712,7 @@
       for (const t of open.filter(t => kindOf(t) === "checkin")){ const made = (/(\d{4}-\d{2}-\d{2})/.exec(t.gen || t.id) || [])[1] || t.due || T;
         const l = logs.find(l => l.date >= made && (l.source === "chat" || (l.replies || []).some(r => ["review", "ai", "chat"].includes(r.src) && (r.at || "").slice(0, 10) >= made)));
         if (l) close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" closed: answered on " + l.date.slice(5) + "."}); } }
-    { const hold = holdOf(p, ctx); if (hold) for (const t of open.filter(t => HOLD_KINDS.includes(kindOf(t)) && !pinned(t) && !close.some(c => c.id === t.id)))
+    { const hold = holdOf(p, ctx); if (hold) for (const t of open.filter(t => HOLD_KINDS.includes(kindOf(t)) && !t.urgent && !pinned(t) && !close.some(c => c.id === t.id)))
         close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" held: " + lc(hold.title) + " runs until " + hold.until.slice(5) + "."}); }
     // hydro EC ramp
     const hydro = (p.medium || "hydro") === "hydro", tg = (p.targets || {}).ec;
@@ -715,7 +743,7 @@
         tasks.push(m);
         for (const t of [ta, tb]) close.push({id: t.id, at: now, skipped: true, why: "\"" + t.title + "\" merged into \"" + m.title + "\": both were due today."}); }
       const acts = live().concat(tasks);
-      for (const t of live().filter(t => SUPERSEDE[kindOf(t)] && !pinned(t))){ const ks = SUPERSEDE[kindOf(t)];
+      for (const t of live().filter(t => SUPERSEDE[kindOf(t)] && !t.urgent && !pinned(t))){ const ks = SUPERSEDE[kindOf(t)];
         if (acts.some(o => o.id !== t.id && (ks.includes(kindOf(o)) || (o.mix || []).some(x => ks.includes(x))) && o.due && t.due && o.due <= t.due))
           close.push({id: t.id, at: now, skipped: true, why: "\"" + t.title + "\" dropped: " + SUPER_WHY[kindOf(t)]}); } }
     // v65 conditions (when/until) on any open task, review-made ones included
@@ -737,7 +765,7 @@
   function rankOf(t){ for (const [re, r] of RANK) if (re.test(t.title || "")) return r; return /^check\b/i.test(t.title || "") ? 9 : 8; }
   function session(due){
     const act = (due || []).filter(t => t.status !== "done"); if (act.length < 2) return null;
-    const order = act.slice().sort((a, b) => rankOf(a) - rankOf(b) || (a.order || 0) - (b.order || 0)), why = [], rk = order.map(rankOf);
+    const order = act.slice().sort((a, b) => !!b.urgent - !!a.urgent || rankOf(a) - rankOf(b) || (a.order || 0) - (b.order || 0)), why = [], rk = order.map(rankOf);
     if (rk.includes(1) && rk.some(r => r >= 3 && r <= 6)) why.push("Calibrate first, so every reading after it can be trusted.");
     if (rk.includes(2) && (rk.some(r => r === 5 || r === 6) || order.some(t => /\bph\b/i.test(t.detail || "")))) why.push("Mould or dirt can move the pH too: clean before you judge it.");
     if (rk.includes(3) && rk.includes(7)) why.push("One big change a day: the light waits.");

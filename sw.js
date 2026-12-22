@@ -1,6 +1,8 @@
-// App shell cache: network first, cache as fallback. Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v77";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=68", "./bgart.js?v=68","./stylize.js?v=68","./rules.js?v=68","./feed.js?v=68","./chart.js?v=68","./bridge.js?v=68","./howto.js?v=68","./quiz.js?v=68","./branches.js?v=68","./ai.js?v=68","./steps.js?v=68", "./app.js?v=68", "./icons/icon-192.png", "./icons/icon-512.png"];
+// App shell cache: network first; the cached copy when the network fails, answers with an error or takes over 4 s.
+// Raise CACHE and every ?v= together on a release, so an old page never mixes with new scripts.
+// Data calls to api.github.com are never cached.
+const CACHE = "flowerphile-v78";
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=78", "./bgart.js?v=78","./stylize.js?v=78","./rules.js?v=78","./feed.js?v=78","./chart.js?v=78","./bridge.js?v=78","./howto.js?v=78","./quiz.js?v=78","./branches.js?v=78","./ai.js?v=78","./steps.js?v=78","./outbox.js?v=78", "./app.js?v=78", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
@@ -9,7 +11,13 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  const live = fetch(e.request).then(r => {
+    if (!r.ok) throw r;                                    // an error page never replaces a good copy
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match("./index.html"))));
+  });
+  e.respondWith(caches.match(e.request).then(hit => {
+    const slow = hit && new Promise(res => setTimeout(() => res(hit), 4000));
+    return (hit ? Promise.race([live, slow]) : live).catch(async err => hit
+      || (e.request.mode === "navigate" && await caches.match("./index.html")) || (err instanceof Response ? err : Response.error()));
+  }));
 });
