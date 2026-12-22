@@ -105,10 +105,25 @@ const later = async (name, f) => { try { await f(); n++; } catch(e){ console.err
 await later("an update keeps the offline copy of other apps on the same address", async () => { const on = {}, had = ["flowerphile-v1", "crateboy-pocket-v1"]; let wait;
   vm.runInNewContext(file("sw.js"), {self: {addEventListener: (k, f) => { on[k] = f; }, skipWaiting(){}, clients: {claim(){}}}, caches: {keys: async () => had, delete: async k => { had.splice(had.indexOf(k), 1); }}});
   on.activate({waitUntil: p => { wait = p; }}); await wait; assert.deepEqual(had, ["crateboy-pocket-v1"]); });
-await later("a backup says how many photos are missing", async () => { const src = file("app.js").match(/async function makeBackup\(withMedia\)\{[\s\S]*?\n\}\n/)[0]; let saved;
+await later("a backup says how many photos are missing", async () => { const src = file("store.js").match(/async function makeBackup\(withMedia\)\{[\s\S]*?\n\}\n/)[0]; let saved;
   const make = vm.runInNewContext("(" + src.trim() + ")", {isLocal: () => false, FILES: {"plants.json": "plants"}, getJSON: async () => ({data: []}), S: {logs: [{photos: ["ok.jpg", "gone.jpg"], files: ["cut.csv"]}]},
-    api: async p => { if (p === "cut.csv") throw new Error("no connection"); return {ok: p === "ok.jpg", blob: async () => ({type: "image/jpeg"})}; }, blobToB64: async () => "eA==", APP_V: "t", today: () => T,
+    api: async p => { if (p === "cut.csv") throw new Error("no connection"); return {ok: p === "ok.jpg", blob: async () => ({type: "image/jpeg"})}; }, blobToB64: async () => "eA==", app: {version: () => "t"}, today: () => T,
     Blob: class { constructor(a){ saved = JSON.parse(a[0]); } }, URL: {createObjectURL: () => "", revokeObjectURL(){}}, document: {createElement: () => ({click(){}, remove(){}}), body: {append(){}}}, setTimeout(){}});
   const r = await make(true); assert.deepEqual({n: r.n, missed: r.missed}, {n: 2, missed: 2}); assert.deepEqual(Object.keys(saved.files), ["plants.json", "ok.jpg"]); });
+/* store.js with a pretend GitHub store: files {path: value}, writes stop after `cut` */
+const shop = (files, o = {}) => { const app = {window: {}, S: {cfg: {owner: "o", repo: "r", token: "t"}, pend: 0}}, reply = (status, j) => ({status, ok: status < 300, json: async () => j}); let puts = 0;
+  const box = {window: app.window, navigator: {}, localStorage: {}, AbortSignal: {}, setTimeout, TextEncoder, TextDecoder, btoa, atob, indexedDB: {open(){ const r = {}; setTimeout(() => { r.result = {transaction(){ const t = {objectStore: () => ({getAll: () => ({result: []})})}; setTimeout(() => t.oncomplete()); return t; }}; r.onsuccess(); }); return r; }},
+    fetch: async (url, init) => { const k = url.split("/contents/")[1];
+      if (init.method !== "PUT") return k in files ? reply(200, {content: btoa(JSON.stringify(files[k])), sha: "s", size: 1}) : reply(404);
+      if (o.cut != null && puts++ >= o.cut) throw new TypeError("no connection");
+      const c = atob(JSON.parse(init.body).content); files[k] = k.startsWith("media/") ? c : JSON.parse(c); return reply(200); }};
+  vm.runInNewContext(file("store.js"), box);
+  return app.window.Store({S: app.S, today: () => T, loadAll: async () => {}, setSync(){}, sortLogs: x => x, version: () => "t", ghost: async () => reply(200, {private: !o.open})}); };
+const saved = {app: "flowerphile", files: {"plants.json": {json: [{id: "p"}]}, "logs.json": {json: [{id: "l"}]}, "profile.json": {json: {exp: "pro"}}, "media/a.jpg": {b64: btoa("pic")}}}, pack = (b = saved) => ({text: async () => JSON.stringify(b)});
+await later("a backup goes into an empty private store, also in two goes", async () => { const f = {"plants.json": [], "profile.json": {exp: "new"}};
+  await assert.rejects(shop(f, {cut: 2}).restoreBackup(pack())); assert.deepEqual(f["plants.json"], []);
+  assert.equal(await shop(f).restoreBackup(pack()), 4); assert.equal(JSON.stringify(f["plants.json"]) + f["media/a.jpg"] + f["profile.json"].exp, '[{"id":"p"}]picpro'); });
+await later("a backup never overwrites entries, never goes public and brings no strange files", async () => { const f = {"logs.json": [{id: "other"}]}, was = JSON.stringify(f), sly = JSON.parse(JSON.stringify(saved)); sly.files["index.html"] = {b64: "eA=="};
+  await assert.rejects(shop(f).restoreBackup(pack()), /already has entries/); await assert.rejects(shop(f, {open: true}).restoreBackup(pack()), /public/); await assert.rejects(shop({}).restoreBackup(pack(sly)), /doesn't know/); assert.equal(JSON.stringify(f), was); });
 if (!process.exitCode) console.log(n + " checks passed");
 })();
