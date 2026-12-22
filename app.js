@@ -3029,11 +3029,19 @@ function awayPour(p, c, a, edit){
     b.append(f("clean", "Label on your plain water canister", "e.g. clean"), f("ecMax", "Too strong above EC (then the guest uses the plain water)", String(Math.round(((targetsOf(p).ec || [0, 1.2])[1] + 0.4) * 10) / 10), true)); b.append(h("label",{class:"f"}, "EC of your mix", i), h("p",{class:"sub", style:"margin:0"}, "Keep it closed and out of the light: light lets algae grow. How long a mix keeps is not reliably documented, so mix it fresh just before you leave, and don't use it if it smells or turns cloudy.")); }
   return b;
 }
-function sheetOut(doc, how){
-  const html = Guest.html(doc);
+/* the font travels inside the sheet: whoever opens the file loads nothing from anywhere */
+let sheetFont = null;
+async function sheetLook(){
+  if (sheetFont == null) try { const b64 = async f => { const r = await fetch("fonts/old-standard-tt-latin-" + f + ".woff2"); if (!r.ok) throw 0; return blobToB64(await r.blob()); };
+    sheetFont = (await Promise.all([["400-normal", "400;font-style:normal"], ["400-italic", "400;font-style:italic"], ["700-normal", "700;font-style:normal"]].map(async ([f, w]) => "@font-face{font-family:'Old Standard TT';font-weight:" + w + ";src:url(data:font/woff2;base64," + await b64(f) + ") format('woff2')}"))).join(""); } catch(e){}
+  const p = awayPlants().find(p => ((S.guest || {}).plants || {})[p.id] ? S.guest.plants[p.id].on : true); let plate = "";
+  try { if (p && window.Specimen) plate = '<svg viewBox="' + Specimen.VB + '" aria-hidden="true">' + Specimen.draw(specState(p)) + "</svg>"; } catch(e){}
+  return {font: sheetFont || "", plate}; }
+async function sheetOut(doc, how){
+  const html = Guest.html(doc, await sheetLook());
   if (how === "file"){ const a = h("a",{href:URL.createObjectURL(new Blob([html], {type:"text/html"})), download:"care-sheet.html"}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return; }
   const old = $("#sheetprint"); if (old) old.remove();
-  const f = h("iframe",{id:"sheetprint", title:"Care sheet", style:"position:fixed;width:1px;height:1px;opacity:0;border:0"}); f.srcdoc = html; f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); }; document.body.append(f);
+  const f = h("iframe",{id:"sheetprint", title:"Care sheet", style:"position:fixed;width:1px;height:1px;opacity:0;border:0"}); f.srcdoc = html; f.onload = async () => { try { await f.contentDocument.fonts.ready; } catch(e){} f.contentWindow.focus(); f.contentWindow.print(); }; document.body.append(f);
 }
 function renderAway(){
   const box = $("#s-away"); if (!box) return; box.hidden = !S.cfg || !awayPlants().length || !window.Guest; if (box.hidden) return;
