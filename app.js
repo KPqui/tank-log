@@ -3,7 +3,7 @@
 "use strict";
 const APP = "Flowerphile";
 const CFG_KEY = "tanklog-cfg", CACHE_KEY = "tanklog-cache", SEL_KEY = "ff-plant";
-const BERLIN = {lat:52.4996, lon:13.4180};
+const BERLIN = {lat:52.52, lon:13.405};
 /* where an outdoor plant stands: its own lat/lon (setup questions); without one, no weather in try mode
    (a newcomer shouldn't get Berlin weather); the GitHub setup keeps Berlin as its old default */
 function placeOf(p){ if (p && p.lat != null && p.lon != null) return {lat:p.lat, lon:p.lon}; return isLocal() ? null : BERLIN; }
