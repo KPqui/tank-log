@@ -5,33 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-<title>Care sheet</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Care guide</title>
 <style>
 @font-face{font-family:'Old Standard TT';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/old-standard-tt-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Old Standard TT';font-weight:400;font-style:italic;font-display:swap;src:url(fonts/old-standard-tt-latin-400-italic.woff2) format('woff2')}
 @font-face{font-family:'Old Standard TT';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/old-standard-tt-latin-700-normal.woff2) format('woff2')}
-:root{--paper:#F0E6CC;--ink:#1C1711;--high:#D2654A;--leaf:#8FB063;--warm:#E8A24A;--soak:#6E98C2;--p:#F0E6CC;--i:#1c1711;--m:#5c503f;--l:#cbbf9f;--ok:#2f6b2f;--okb:#e3f0da;--w:#8a4b00;--wb:#fbeccb;--b:#9b2c1c;--bb:#f9ded7;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#17140F;--ink:#F2E8CF;--p:#17140F;--i:#f2e8cf;--m:#c4b697;--l:#51472f;--ok:#a9d68f;--okb:#22331b;--w:#f0c377;--wb:#3b2c10;--b:#f3a898;--bb:#43201a;color-scheme:dark}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0 auto;max-width:560px;padding:16px 16px 60px;background:var(--p);color:var(--i);font:18px/1.45 'Old Standard TT',Georgia,serif}
-h1{font-size:28px;margin:0}h2{font-size:21px;margin:26px 0 6px}p{margin:6px 0}ol{padding-left:24px;margin:8px 0}
-.m{color:var(--m);font-size:16px}.box{border:1px solid var(--l);border-radius:10px;padding:12px 14px;margin:10px 0}
-.fine,.near{background:var(--okb);color:var(--ok)}.far{background:var(--bb);color:var(--b)}.wait{background:var(--wb);color:var(--w)}
-.box ol,.box .safe{color:var(--i)}
-button,a.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border:1.5px solid var(--i);border-radius:10px;background:none;color:var(--i);cursor:pointer;margin:6px 8px 0 0}
-button.main{background:var(--i);color:var(--p)}button.link{border:0;padding:8px 0;font-weight:400;text-decoration:underline}
-button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--w);outline-offset:2px}
-label{display:block;margin:10px 0}input,textarea{display:block;width:100%;font:inherit;min-height:48px;padding:8px 10px;border:1.5px solid var(--l);border-radius:8px;background:var(--p);color:var(--i);margin-top:4px}
-h2{font-variant:small-caps;font-weight:400;letter-spacing:.06em}ol.plates{list-style:none;padding:0}.plates li{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin:10px 0}.plates svg{width:92px;height:92px;overflow:visible}
-.done{opacity:.65}.big{font-size:30px;font-weight:700}
+:root{color-scheme:light;--ok:#2f6b2f;--okb:#dfe6bd;--w:#7a4200;--wb:#f6dfae;--b:#9b2c1c;--bb:#f1cdb9}
+[hidden]{display:none!important}body{font-size:17px;line-height:1.42}.page{padding-bottom:60px}
+.m{color:var(--muted);font-style:italic}.box{background-clip:padding-box}.box b{font-size:18px}
+.fine,.near{background-color:var(--okb);color:var(--ok)}.far{background-color:var(--bb);color:var(--b)}.wait{background-color:var(--wb);color:var(--w)}.box ol,.box .safe{color:var(--ink)}
+button{font:inherit;font-weight:700;min-height:48px;padding:10px 18px;border:1.5px solid var(--ink);border-radius:9px;background:none;color:var(--ink);cursor:pointer;margin:6px 8px 0 0}
+button.main{background:var(--ink);color:var(--paper)}button.link{border:0;padding:8px 0;font-weight:400;text-decoration:underline}button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+label{display:block;margin:12px 0}input,textarea,select{display:block;width:100%;font:inherit;font-size:20px;min-height:46px;padding:6px 2px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:none;color:var(--ink)}
+.visit>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px}.visit>summary::-webkit-details-marker{display:none}.visit>summary::after{content:"+";font-size:26px}.visit[open]>summary::after{content:"\2013"}
+.ttt,.garden{margin:46px auto 0;opacity:.28;text-align:center}.ttt.on{opacity:.85}.garden.on{opacity:.92}.ttt{width:150px}.garden{max-width:360px}
+.grid{position:relative}.grid svg{display:block;width:100%;height:auto;overflow:visible}.grid .cells{position:absolute;inset:0;display:grid}.grid button{min-height:0;margin:0;padding:0;border:0;border-radius:0;opacity:1}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two p{margin:0 0 4px}
+.lead{flex-wrap:wrap}.lead b{margin-left:auto}@media(max-width:620px){.lead b{white-space:nowrap;font-size:16px}}.ev{margin:8px 0}.ev .m{font-size:15px}.done{opacity:.65}.big{font-size:30px;font-weight:700}#plate{width:128px;height:190px}@media(max-width:620px){#plate{width:96px;height:150px}.plates li{font-size:16.5px}}
 </style>
 </head>
 <body>
-<h1>Care sheet</h1>
+<div class="page">
+<div class="hero"><div><p class="kick">Care guide</p><h1>While I am away</h1><p class="sub" id="when"></p><p id="intro"></p></div><img id="plate" alt="" hidden></div>
 <p class="m" id="state" role="status">Loading…</p>
 <main id="main"></main>
 <noscript><p>This page needs JavaScript. Please ask the owner for the printed sheet.</p></noscript>
-<script src="feed.js?v=84"></script><script src="rules.js?v=84"></script><script src="howto.js?v=84"></script><script src="guest.js?v=84"></script><script src="guestpage.js?v=84"></script>
+</div>
+<script src="feed.js?v=86"></script><script src="rules.js?v=86"></script><script src="howto.js?v=86"></script><script src="guest.js?v=86"></script><script src="guestgame.js?v=86"></script><script src="guestpage.js?v=86"></script>
 </body>
 </html>
