@@ -37,9 +37,9 @@
   function plain(t, p, c){
     const k = kind(t), hydro = (p.medium || "hydro") === "hydro", fill = c.fill ? " If the water is lower than " + c.fill + ", fill it up to there with " + water(c.pour) + ", never higher." : "";
     if (/^(check|remeasure)-/.test(t.gen || "") || k === "remeasure" || /^check:/i.test(t.title)) return hydro
-      ? ["Measure and look", "Measure and note the numbers. Then look at the plant: upright and green is good." + fill]
+      ? ["Measure and look", "Look at the plant: upright and green is good. Measuring is optional; it tells you right away if all is well." + fill]
       : ["Lift the pot and look", "Light pot: water slowly with plain water until a little runs out at the bottom. Heavy pot: wait. Too much water does more harm than too little. Upright and green is good."];
-    if (/^dry-check-/.test(t.gen || "")) return ["Check the drying room", "Read the temperature and humidity and note them. Leave everything hanging as it is."];
+    if (/^dry-check-/.test(t.gen || "")) return ["Check the drying room", "Have a look at the temperature and humidity. Leave everything hanging as it is."];
     if (k === "burp") return ["Open the jars", "Open every jar for about 10 minutes, then close it again. If there is a humidity display in the jar, read it before you open it."];
     if (k === "topoff") return ["Fill up the water", pourText(c)];
     if (k === "water") return ["Lift the pot", "Light pot: water slowly with plain water until a little runs out at the bottom. Heavy pot: wait."];
@@ -158,7 +158,7 @@
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"});
   const days = (a, b) => { const out = []; for (const d = new Date(a + "T12:00:00"); out.length < 60; d.setDate(d.getDate() + 1)){ const s = d.toLocaleDateString("sv"); if (s > b) break; out.push(s); } return out; };
   function rangeText(k, R){ if (k === "gap") return R.ok[0] + " cm or more is fine"; if (k === "ppfd") return "about " + R.ok.join("–") + " is fine. Only if you have a light meter or a phone light-meter app; otherwise skip it"; return R.ok.join("–") + (R.far ? " is ideal; " + (R.far[0] == null ? "up to " + R.far[1] : R.far.join("–")) + " is still fine" : " is ideal"); }
-  /* ---- the guide: one visit explained once, in the owner's voice, then what is special here, then a table to fill in ----
+  /* ---- the guide: one visit explained once, in the owner's voice, then what is special here. Nothing to write down: logging is only for the phone page ----
      Facts about growing in water: knowledge/pages.json "dwc-root-health" (sources there). */
   /* too strong is the one thing a guest may put right: pure water instead of the mix, never above the mark */
   const THIN = p => "top up from the canister labelled “" + p.clean + "” instead of my mix, up to the mark. Already at the mark? Then at the next visit.";
@@ -170,8 +170,8 @@
     st.push(["Top up the water", (mix ? "Shake a canister of the water I mixed, then pour it in slowly" : "Pour in plain water, slowly,") + " up to " + mark + ", never above it." + (p.trip ? " After " + every(p) + (every(p) > 1 ? " days" : " day") + " that is usually about " + r1(p.trip.perDay * every(p)) + " L." : "") + " Already at the mark? Skip this." + (mix ? " If my mix runs out, use " + (p.clean ? "the canister labelled “" + p.clean + "”." : "the plain water I left you.") : "")]);
     st.push(["Look at the plant", "Leaves up and green, fresh growth at the tips: all good. Have a quick look between the leaves too."]);
     if (p.ranges.gap) st.push(["Check the lamp", "With the light on, measure from the lamp down to the tallest tip. It grows fast, so this changes. " + p.ranges.gap.ok[0] + " cm or more is fine. Less: raise the lamp a few cm if that is easy, otherwise tell me. Never lower it."]);
-    st.push(["Measure", "Rinse the probe, hold it in the water until the number stands still, and " + (live ? "type it in below." : "note it in the table.")]);
-    st.push(["Close up", "Lid and door shut" + (mix ? ", canister closed and out of the light" : "") + ". A photo from the side and one from above are the best report you can send me."]);
+    st.push(live ? ["Measure, if you like", "Rinse the probe, hold it in the water until the number stands still, and type it in below. You get an answer right away."] : ["Measure", "Rinse the probe, hold it in the water until the number stands still, and compare it with “What the numbers mean”. Nothing to write down."]);
+    st.push(["Close up", "Lid and door shut" + (mix ? ", canister closed and out of the light" : "") + ". If you like, send me a photo."]);
     return st;
   }
   /* everything that is not a tank visit (pots, jars, drying, the owner's own steps): each once, with its days */
@@ -191,8 +191,8 @@
       '@page{size:A4;margin:10mm 12mm}*{box-sizing:border-box}body{font:15px/1.4 Georgia,"Times New Roman",serif;margin:0 auto;max-width:740px;padding:20px 16px;color:#22281f;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'h1{font-size:32px;line-height:1.1;margin:0 0 4px;color:#2f5233}h2{font-size:19px;margin:15px 0 5px;color:#2f5233}p{margin:6px 0}.sub{color:#5a6353}.box{border-radius:12px;padding:12px 16px;margin:12px 0;break-inside:avoid}.when{background:#eef4e6}.note{background:#fdf3d9}.ph{background:#e9f1f6}' +
       '.steps{list-style:none;margin:0;padding:0;counter-reset:n}.steps li{counter-increment:n;position:relative;padding:0 0 7px 40px;break-inside:avoid}.steps li:before{content:counter(n);position:absolute;left:0;top:1px;width:27px;height:27px;border-radius:50%;background:#2f5233;color:#fff;text-align:center;line-height:27px;font-size:15px}' +
-      '.two{display:grid;grid-template-columns:1fr 190px;gap:20px;align-items:start}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols .box{margin:0}.good{background:#eef4e6}.bad{background:#fbe9e3}ul{margin:4px 0;padding-left:20px}li{margin:3px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #b9c2b0;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef4e6;font-weight:700}.log td{height:28px}.b{break-inside:avoid}h2{break-after:avoid}' +
-      '@media(max-width:560px){.two,.cols{grid-template-columns:1fr}.two svg{max-width:220px}.wide{overflow-x:auto}}</style></head><body>'];
+      '.two{display:grid;grid-template-columns:1fr 190px;gap:20px;align-items:start}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols .box{margin:0}.good{background:#eef4e6}.bad{background:#fbe9e3}ul{margin:4px 0;padding-left:20px}li{margin:3px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #b9c2b0;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef4e6;font-weight:700}.b{break-inside:avoid}h2{break-after:avoid}' +
+      '@media(max-width:560px){.two,.cols{grid-template-columns:1fr}.two svg{max-width:220px}}</style></head><body>'];
     o.push("<h1>While I am away</h1><p class=\"sub\">" + esc(day(s.from)) + " to " + esc(day(s.to)) + (s.contact ? " · reach me: <b>" + esc(s.contact) + "</b>" : "") + "</p>",
       "<p>Thank you for looking after " + (many ? "my plants" : "my plant") + "! You need no experience: a visit takes a few minutes, and most of the time everything is simply fine. <b>If you are unsure, do less and ask me.</b></p>");
     if (s.note) o.push('<div class="box note"><b>From me for this time:</b> ' + esc(s.note) + "</div>");
@@ -212,8 +212,6 @@
         if (can) o.push("<p>Only if it is below " + f[0] + " or above " + f[1] + " <b>twice in a row</b>:</p><ol><li>" + [p.ph.down ? "above " + f[1] + ": <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + ": add nothing, tell me", up ? "below " + f[0] + ": <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + ": add nothing and tell me"].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it in slowly, stir gently.</li><li>Wait " + p.ph.wait + " minutes and measure. Back between " + f.join(" and ") + "? Stop, even if it is not in the middle.</li><li>At most " + p.ph.max + (p.ph.max === 1 ? " dose" : " doses") + " a day, and never both bottles on one day. Then stop and tell me.</li></ol><p><b>Careful:</b> " + esc(SAFE) + "</p>");
         o.push("</div>"); } }
     o.push('<div class="b">' + h2("If something is wrong") + "<ul>" + cards(s).filter(c => c[0] !== "other" && !(tanks.length && /^(smell|mould)$/.test(c[0]))).map(c => "<li><b>" + esc(c[1]) + ".</b> " + esc(c[2].replace(/the owner/g, "me")) + "</li>").join("") + "</ul></div>");
-    const cols = [...new Set(s.plants.flatMap(p => Object.keys(p.ranges)).filter(k => k !== "ppfd"))], short = {water: "Water °C", ec: "EC", gap: "Lamp gap cm", air: "Air °C", rh: "Humidity %", jar_rh: "Jar %"}, n = Math.max(4, Math.min(10, Math.ceil(days(s.from, s.to).length / Math.min(...s.plants.map(p => every(p) || 1))) + 2));
-    if (cols.length) o.push('<div class="b">' + h2("Your visits") + '<div class="wide"><table class="log"><tr><th>Date</th>' + (many ? "<th>Which</th>" : "") + (tanks.length ? "<th>Litres added</th>" : "") + cols.map(k => "<th>" + esc(short[k] || NAME[k]) + "</th>").join("") + "<th>Anything you noticed</th></tr>" + ("<tr>" + "<td></td>".repeat(cols.length + 2 + (many ? 1 : 0) + (tanks.length ? 1 : 0)) + "</tr>").repeat(n) + "</table></div></div>");
     o.push("</body></html>"); return o.join("\n");
   }
 
