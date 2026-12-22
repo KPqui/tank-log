@@ -110,6 +110,8 @@ function measure(p){
       const r = Guest.phStep(s.st, x, p); s.st = r.st; s.after = true; s.last = x; s.dose = r.do === "dose" ? {dir: r.dir, ml: r.ml, bottle: r.bottle, n: r.n} : null;
       return {k, v: x, level: r.do === "fine" ? "fine" : r.do === "again" ? "wait" : "far", text: r.text}; });
     D.res = Object.assign({}, D.res, {[p.id]: {day: today(), list}}); send("read", {plant: p.id, values: v}); save(); render(); $("#m-" + CSS.escape(p.id)).scrollIntoView(); }}, "Check my numbers"), msg);
+  if (Guest.NOW(p)) box.append(h("p", {class: "m"}, Guest.NOW(p)));
+  if (p.ranges.gap) box.append(h("p", {class: "m"}, Guest.LAMP(p)));
   if (p.ph) box.append(h("p", {class: "m"}, "Good to know: between " + p.ranges.ph.far.join(" and ") + " pH is fine and needs nothing. It moves by itself" + (p.moves ? ", here usually about " + p.moves + " in a day" : "") + ". Correcting too much does more harm than a number that is a little off."));
   return box;
 }

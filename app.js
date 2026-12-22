@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v80";
+const APP_V = "v81";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2971,7 +2971,18 @@ S.gk = (() => { try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "null
 function gkSave(){ try { S.gk ? localStorage.setItem(GUEST_KEY, JSON.stringify(S.gk)) : localStorage.removeItem(GUEST_KEY); } catch(e){} }
 const ghost = (g, path, init) => net("https://api.github.com/repos/" + encodeURIComponent(g.owner) + "/" + encodeURIComponent(g.repo) + path, Object.assign({cache:"no-store"}, init, {headers: Object.assign({Authorization:"Bearer " + g.token, Accept:"application/vnd.github+json"}, (init || {}).headers)}));
 const awayPlants = () => S.plants.filter(p => p.status === "active");
-const awayEnv = p => ({phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id), back: window.Feed && targetsOf(p).ph ? Feed.phBack(S.logs, p, targetsOf(p).ph[0]) : null, trip: awayTrip(p)});
+/* v81 the sheet fills itself: the plant as it is now, and the owner's fields from the logs (the owner only checks them) */
+function awayNow(p){ const L = S.logs.filter(l => plantOf(l) === p.id && !l.history && l.at > new Date(Date.now() - 3 * 864e5).toISOString()), o = {};
+  for (const k of ["ph", "ec", "water", "gauge"]){ const l = L.find(l => l[k] != null); if (l){ o[k] = +l[k]; o.at = o.at && o.at > l.at ? o.at : l.at; } }
+  const g = L.find(l => l.lamp != null && l.height != null); if (g && +g.lamp > +g.height){ o.gap = Math.round(+g.lamp - +g.height); o.at = o.at && o.at > g.at ? o.at : g.at; }
+  if (o.gauge != null && (p.setup || {}).gaugeFull) o.full = +(p.setup || {}).gaugeFull;
+  const lt = p.light || {}; if (lt.on && lt.hours && (phaseOf(p) === "grow" || phaseOf(p) === "bloom")){ const [hh, mm] = lt.on.split(":").map(Number), e = (hh * 60 + mm + lt.hours * 60) % 1440; o.light = lt.on + "–" + String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); }
+  return o.at || o.light ? o : null; }
+function awayAuto(p, a){ const s = p.setup || {}, L = S.logs.filter(l => plantOf(l) === p.id && !l.history), t = awayTrip(p), n = Math.max(1, daysBetween(a.from || today(), a.to || today()));
+  const adv = t && Guest.advise(t, n, targetsOf(p).ec), mix = L.find(l => l.feed && l.ec != null), dn = Guest.phDose(p, S.logs, -1, targetsOf(p));
+  return {fill: s.gaugeFull ? "gauge " + s.gaugeFull : "", pour: adv ? adv.pour : mix ? "mix" : null, mixEc: mix ? +mix.ec : null, down: dn ? dn.ml : null}; }
+const fillIn = (c, d) => { const got = []; for (const k of Object.keys(d)) if ((c[k] == null || c[k] === "") && d[k] != null && d[k] !== ""){ c[k] = d[k]; got.push(k); } return got; };
+const awayEnv = p => ({now: awayNow(p), phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id), back: window.Feed && targetsOf(p).ph ? Feed.phBack(S.logs, p, targetsOf(p).ph[0]) : null, trip: awayTrip(p)});
 function awayTrip(p){ const t = targetsOf(p).ec; return ["grow","bloom"].includes(phaseOf(p)) && t && window.Feed ? Feed.trip(S.logs, p, (t[0] + t[1]) / 2) : null; }
 const awaySheet = g => Guest.build(awayPlants(), S.tasks, g, awayEnv);
 async function guestPut(g, path, data){
@@ -3034,11 +3045,11 @@ function renderAway(){
     h("div",{class:"fields"}, field(a, "from", "First day", {type:"date"}), field(a, "to", "Back on", {type:"date"})),
     a.to > addDays(T, 7) ? h("p",{class:"sub", style:"margin:0"}, "The plan reaches 7 days ahead. For a longer time, open the app once in between.") : null,
     field(a, "contact", "How to reach you", {placeholder:"optional, the guest sees it"}), field(a, "note", "A line for your guest", {placeholder:"e.g. where the meter is"})];
-  awayPlants().forEach((p, i) => { const c = a.plants[p.id] = Object.assign({on:true, label:"Plant " + (i + 1), fill:"", max:Guest.MAX}, a.plants[p.id]), hydro = !!Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].water;
+  awayPlants().forEach((p, i) => { const c = a.plants[p.id] = Object.assign({on:true, label:"Plant " + (i + 1), fill:"", max:Guest.MAX}, a.plants[p.id]), hydro = !!Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].water, auto = c.auto = (c.auto || []).concat(fillIn(c, Object.fromEntries(Object.entries(awayAuto(p, a)).filter(([k]) => !(c.auto || []).includes(k))))).filter((x, j, A) => A.indexOf(x) === j);
     const hint = dir => { const bk = awayEnv(p).back; if (dir > 0 && bk && bk.back / bk.n >= 0.75) return "Not used: a low pH after a mix came back by itself " + bk.back + " of " + bk.n + " times here, so the guest contacts you instead."; const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
     out.push(fold("aw-" + i, p.name + (c.on ? "" : " · not included"),
       h("label",{style:"display:flex;gap:8px;align-items:center"}, (() => { const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { c.on = e.target.checked; edit(); renderAway(); }}); x.checked = c.on; return x; })(), "The guest looks after this one"),
-      field(c, "label", "Name the guest sees"), hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, hydro ? awayPour(p, c, a, edit) : null,
+      field(c, "label", "Name the guest sees"), auto.length ? h("p",{class:"sub", style:"margin:0"}, "Filled in once from your logs (" + auto.map(k => ({fill:"fill mark", pour:"water", mixEc:"EC of the mix", down:"pH Down dose"})[k] || k).join(", ") + "). Check them; change what is wrong.") : null, hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].ranges.gap ? field(c, "gap", "Lamp: smallest gap to the tallest tip, cm", {inputmode:"numeric", placeholder:"25"}, "The guest raises the lamp or contacts you below this. 0 = no lamp check.") : null, hydro ? awayPour(p, c, a, edit) : null,
       hydro ? h("div",{class:"fields"}, field(c, "down", "One dose pH Down, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(-1)), field(c, "up", "One dose pH Up, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(1)), field(c, "max", "Most doses a day", {inputmode:"numeric"})) : null,
       hydro ? h("p",{class:"sub", style:"margin:0"}, "Used only below 5.4 or above 6.6, after measuring twice, with 15 minutes between doses and never both bottles on one day. Empty = the guest contacts you instead. Try the dose once yourself before you leave.") : null)); });
   const opts = Guest.options(awayPlants(), S.tasks, a);
