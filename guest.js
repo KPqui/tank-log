@@ -12,7 +12,7 @@
    gloves and glasses (Future Harvest pH Up data sheet). Daily pH checks: Oklahoma State Extension, HLA-6722. */
 (function(){
   const WAIT = 15, MAX = 2;
-  const NAME = {ph: "pH", ec: "Strength (EC)", water: "Water temperature °C", air: "Air temperature °C", rh: "Humidity %", jar_rh: "Humidity in the jar %", gap: "Lamp to the tallest tip, cm", ppfd: "Light (PPFD) at the tallest tip, optional"};
+  const NAME = {ph: "pH", ec: "Strength (EC)", water: "Water temperature °C", air: "Air temperature °C", rh: "Humidity %", jar_rh: "Humidity in the jar %", gap: "Lamp to the main leaf canopy, cm", ppfd: "Light (PPFD) at the tallest tip, optional"};
   const LIMIT = {ph: [3, 10], ec: [0, 5], water: [5, 40], air: [0, 50], rh: [5, 100], jar_rh: [5, 100], gap: [1, 200], ppfd: [0, 2500]};   // outside = a typing or meter error
   const NEVER = ["feed", "ph", "light", "stress", "shelf", "topdress", "checkin"];     // water, measure, report: nothing else is handed over
   const kind = t => (t.mix || []).includes("topoff") ? "topoff" : (t.mix || []).includes("water") ? "water" : window.Rules.kindOf(t);
@@ -20,12 +20,12 @@
 
   /* env(p) = {phase, targets, fields} from the app */
   /* v81 a plant under a lamp: the guest checks the gap to the tallest tip (the stretch can close it fast); PPFD only with a meter or app */
-  const GAP = 25, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
+  const GAP = 35, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
   function ranges(p, e, c){
     const t = e.targets || {}, hydro = (p.medium || "hydro") === "hydro", grow = ["grow", "bloom"].includes(e.phase), R = {};
     const put = (k, ok, far) => { if (ok) R[k] = {ok, far}; };
     if (grow && hydro){ const ec = t.ec;
-      put("ph", t.ph || [5.8, 6.2], [5.4, 6.6]); put("ec", ec, ec && [Math.round((ec[0] - 0.15) * 100) / 100, c && +c.ecMax > ec[1] ? +c.ecMax : r1(ec[1] + 0.4)]); put("water", t.water || [18, 23], [null, 25]); }
+      put("ph", t.ph || [5.8, 6.2], [5.4, 6.6]); put("ec", ec, ec && [Math.round((ec[0] - 0.15) * 100) / 100, c && +c.ecMax > ec[1] ? +c.ecMax : r1(ec[1] + 0.4)]); const w = t.water || [18, 23]; put("water", w, [null, w[1]]); }
     if (grow && (e.fields || []).includes("air")) put("air", t.air, [null, 30]);
     if (lit(p, e) && !(c && c.gap === 0)){ const g = Math.round(+(c && c.gap) || GAP); put("gap", [g, 200], [g, null]); if (t.ppfd) put("ppfd", [t.ppfd[0], t.ppfd[1] + 100], [null, t.ppfd[1] + 100]); }
     if (e.phase === "dry"){ put("air", t.air, null); put("rh", t.rh, [50, 65]); }
@@ -146,7 +146,7 @@
     C.push(["leak", "Water on the floor", "Your safety first: do not touch wet plugs or cables; switch off at the fuse. Then wipe up and contact the owner at once."]);
     C.push(["other", "Something else", "Not sure? Leave it as it is, take a photo and ask the owner."]); return C; }
 
-  const LAMP = p => "Each visit, with the lamp on: measure with a ruler or tape from the lamp down to the tallest tip. " + p.ranges.gap.ok[0] + " cm or more: fine. Less: raise the lamp a few cm if that is easy and safe, otherwise contact the owner. Never lower it. Pale, yellow or bleached tops also mean: raise it a little and tell the owner." + (p.ranges.ppfd ? " Light strength is optional: only with a light meter or a phone light-meter app, held at the tallest tip facing the lamp. About " + p.ranges.ppfd.ok.join("–") + " is fine; clearly more: raise the lamp a little." : "");
+  const LAMP = p => "Each visit, with the lamp on: measure with a ruler or tape from the lamp down to the top of most of the plant, not to one shoot that sticks out. " + p.ranges.gap.ok[0] + " cm or more: fine. No shoot may touch the lamp. Less: raise the lamp a few cm if that is easy and safe, otherwise contact the owner. Never lower it. Pale, yellow or bleached tops also mean: raise it a little and tell the owner." + (p.ranges.ppfd ? " Light strength is optional: only with a light meter or a phone light-meter app, held at the tallest tip facing the lamp. About " + p.ranges.ppfd.ok.join("–") + " is fine; clearly more: raise the lamp a little." : "");
   /* the plant when the owner left, and what to expect: so the guest knows what normal looks like */
   function NOW(p){ const n = p.now || {}, a = [];
     if (n.at){ const v = [n.ph != null ? "pH " + n.ph : "", n.ec != null ? "EC " + n.ec : "", n.water != null ? "water " + n.water + " °C" : "", n.gauge != null ? "level " + n.gauge + (n.full ? " of " + n.full : "") : "", n.gap != null ? "lamp " + n.gap + " cm above the tallest tip" : ""].filter(Boolean);
@@ -169,7 +169,7 @@
     st.push(["Listen for the bubbles", "The air pump should hum and the water should bubble. That is how the roots breathe, so this comes first.", "gAir"]);
     st.push(["Top up the water", (mix ? "Shake a canister of the water I mixed, then pour it in slowly" : "Pour in plain water, slowly,") + " up to " + mark + ", never above it." + (p.trip ? " After " + every(p) + (every(p) > 1 ? " days" : " day") + " that is usually about " + r1(p.trip.perDay * every(p)) + " L." : "") + " Already at the mark? Skip this." + (mix ? " If my mix runs out, use " + (p.clean ? "the canister labelled “" + p.clean + "”." : "the plain water I left you.") : ""), "gFill", p.fill]);
     st.push(["Look at the plant", "Leaves up and green, fresh growth at the tips: all good. Have a quick look between the leaves too.", "gLook"]);
-    if (p.ranges.gap) st.push(["Check the lamp", "With the light on, measure from the lamp down to the tallest tip. It grows fast, so this changes. " + p.ranges.gap.ok[0] + " cm or more is fine. Less: raise the lamp a few cm if that is easy, otherwise tell me. Never lower it.", "gLamp", p.ranges.gap.ok[0] + " cm"]);
+    if (p.ranges.gap) st.push(["Check the lamp", "With the light on, measure from the lamp down to the top of most of the plant, not to one shoot that sticks out. " + p.ranges.gap.ok[0] + " cm or more is fine. Less, or a shoot is about to touch the lamp: raise it a few cm if that is easy, otherwise tell me. Never lower it.", "gLamp", p.ranges.gap.ok[0] + " cm"]);
     st.push(live ? ["Measure, if you like", "Rinse the probe, hold it in the water until the number stands still, and type it in below. You get an answer right away.", "gProbe"] : ["Measure", "Rinse the probe, hold it in the water until the number stands still, and compare it with “What the numbers mean”. Nothing to write down.", "gProbe"]);
     st.push(["Close up", "Lid and door shut" + (mix ? ", canister closed and out of the light" : "") + ". If you like, send me a photo.", "gClose"]);
     return st;
@@ -245,7 +245,7 @@
   function toLog(name, b, ctx){
     const f = parseName(name), pl = b && ctx.sheet.plants.find(p => p.id === b.plant); if (!f || !pl || f.kind === "visit") return null;
     const l = {id: "guest-" + name.replace(/\.json$/, ""), run: pl.id, at: f.at, date: new Date(f.at).toLocaleDateString("sv"), source: "guest", actions: [], note: "", photos: [], files: []};
-    if (f.kind === "read"){ let n = 0; const extra = []; for (const k of Object.keys(pl.ranges)){ const v = (b.values || {})[k]; if (typeof v === "number" && v >= LIMIT[k][0] && v <= LIMIT[k][1]){ if (k === "gap") extra.push("Lamp to tallest tip: " + v + " cm."); else if (k === "ppfd") extra.push("PPFD at the tip (guest, rough): " + v + "."); else l[k] = v; n++; } } l.note = extra.join(" "); if (!n) return null; l.ack = "Measured by your guest"; return l; }
+    if (f.kind === "read"){ let n = 0; const extra = []; for (const k of Object.keys(pl.ranges)){ const v = (b.values || {})[k]; if (typeof v === "number" && v >= LIMIT[k][0] && v <= LIMIT[k][1]){ if (k === "gap") extra.push("Lamp to main canopy: " + v + " cm."); else if (k === "ppfd") extra.push("PPFD at the tip (guest, rough): " + v + "."); else l[k] = v; n++; } } l.note = extra.join(" "); if (!n) return null; l.ack = "Measured by your guest"; return l; }
     if (f.kind === "down" || f.kind === "up"){ const ml = pl.ph && pl.ph[f.kind]; if (!ml) return null;
       l.actions = ["pH adjusted"]; l.phfix = {vol: ctx.vol ? ctx.vol(pl.id) : null, phBefore: typeof b.before === "number" && b.before >= 3 && b.before <= 10 ? b.before : null, [f.kind]: ml}; l.ack = "Your guest added " + ml + " ml pH " + (f.kind === "up" ? "Up" : "Down"); return l; }
     if (f.kind === "tick" || f.kind === "undo"){ const t = /^fill-\d{4}-\d\d-\d\d$/.test(b.id) ? {title: "Fill up the water", kind: "topoff", run: pl.id} : ctx.tasks.find(t => t.id === b.id && t.run === pl.id); if (!t) return null; const k = kind(t);

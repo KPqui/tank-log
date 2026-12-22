@@ -19,3 +19,10 @@ Learning
 - Drinking and watering rhythm still use the last few logs. Replays found nothing better yet; try again with more runs.
 - Save the pH product's name with each correction (doses differ between products).
 - Learning from other growers: only with their clear consent, as anonymous numbers (never notes, photos, places or dates), and with a plan for storage and wrong data first.
+
+Guest passes (a planned main feature: the printed guide and the guest page are its first version)
+- Today each owner makes a private repo and a key by hand, and everyone with the link shares that one key.
+- Goal: tap "New pass", pick plants and days, send the link. One pass per person, ends by itself, can be stopped with one tap; the guest needs no account.
+- This needs a small server that hands out and ends passes, so the key never sits in the link. Decide first what it stores, who runs it, what it costs and which privacy duties follow.
+- Before building: learn from real visits what guests used, skipped or misread.
+- Keep the printed guide working without any of it.
