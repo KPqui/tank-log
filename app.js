@@ -103,7 +103,7 @@ function flipOf(p){ return p.flip || (p.phases && p.phases.bloom) || (p.stage ==
 function fieldsFor(p){
   const ph = phaseOf(p);
   if (ph === "germ" || ph === "done") return [];
-  if (ph === "dry") return ["weight"];
+  if (ph === "dry") return liveFor(p) ? ["weight"] : ["weight","rh","air"];   // no sensor (or a silent one): type them in
   if (ph === "cure") return ["jar_rh","weight"];
   const m = p.medium || "hydro", sys = p.system || "hand", indoor = (p.where || "indoor") === "indoor";
   let k;
@@ -443,7 +443,7 @@ async function lput(path, v){ const db = await idb(); return new Promise((res, r
 async function lall(){ const db = await idb(); return new Promise((res, rej) => { const out = {}, q = db.transaction("files").objectStore("files").openCursor(); q.onsuccess = () => { const c = q.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; q.onerror = () => rej(q.error); }); }
 async function lclear(){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("files", "readwrite"); t.objectStore("files").clear(); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
 async function startLocal(){
-  S.cfg = {mode:"local", since:new Date().toISOString()}; saveCfg(S.cfg);
+  S.cfg = {mode:"local", since:new Date().toISOString()}; saveCfg(S.cfg); forget();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}   // ask the browser not to clear it
   await loadAll(); location.hash = S.plants.length ? "#today" : "#plant-new";
 }
@@ -467,11 +467,13 @@ async function restoreBackup(file){
   imgCache.clear(); await loadAll(); return Object.keys(j.files).length;
 }
 
+/* a request on a bad connection gives up instead of hanging forever */
+const net = (url, init, ms) => fetch(url, Object.assign(AbortSignal.timeout ? {signal: AbortSignal.timeout(ms || 3e4)} : {}, init));
 function api(path, init, accept){
   const c = S.cfg;
-  return fetch("https://api.github.com/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+"/contents/"+path, Object.assign({cache:"no-store"}, init, {
+  return net("https://api.github.com/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+"/contents/"+path, Object.assign({cache:"no-store"}, init, {
     headers: Object.assign({ Authorization:"Bearer "+c.token, Accept: accept || "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" }, (init && init.headers) || {})
-  }));
+  }), 6e4);
 }
 class StoreError extends Error { constructor(code, status){ super(code); this.code = code; this.status = status; } }
 async function getJSON(path){
@@ -491,8 +493,60 @@ async function putB64(path, b64, sha, message){
   if (r.status === 401 || r.status === 403) throw new StoreError("auth", r.status);
   return r;
 }
+/* ---------- outbox: a change that can't reach the store is kept on this phone (IndexedDB) and uploaded later ----------
+   mutate and uploadFiles try the store first; without an answer in time, or on any error, the change (outbox.js) or the
+   photo waits here. While something waits, new changes line up behind it. loadAll uploads the outbox, then reads; what
+   still waits is laid over what was read. Items belong to one store, so another store never gets them.
+   LAST = each file as last read or written (JSON): the base a waiting change is worked out from. */
+const LAST = {}, FILES = {"plants.json":"plants","tasks.json":"tasks","logs.json":"logs","changes.json":"changes","tips.json":"tips","strains.json":"strains","library.json":"library","experiments.json":"experiments","sensors.json":"smeta","profile.json":"profile"};
+const clone = v => v == null ? null : JSON.parse(JSON.stringify(v)), last = path => JSON.parse(LAST[path] || "null");
+S.pend = 0;
+let obP = null;
+function obDb(){ if (!obP) obP = new Promise((res, rej) => { const r = indexedDB.open("flowerphile-outbox", 1); r.onupgradeneeded = () => r.result.createObjectStore("items", {keyPath:"n", autoIncrement:true}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }).catch(e => { obP = null; throw e; }); return obP; }
+async function obRun(mode, f){ const db = await obDb(); return new Promise((res, rej) => { const t = db.transaction("items", mode), q = f(t.objectStore("items")); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }); }
+const forget = () => { for (const k of Object.keys(LAST)) delete LAST[k]; };   // another store: its files start from nothing
+const storeKey = () => (S.cfg.owner + "/" + S.cfg.repo).toLowerCase();
+async function obAll(){ if (!S.cfg || isLocal()){ S.pend = 0; return []; } const k = storeKey(), L = (await obRun("readonly", o => o.getAll())).filter(x => x.store === k); S.pend = L.length; return L; }
+async function obAdd(item){
+  await obRun("readwrite", o => o.add(Object.assign({store: storeKey(), at: new Date().toISOString()}, item))); S.pend++;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e){} }
+const obDel = n => obRun("readwrite", o => o.delete(n));
+/* the store's answer, or an error after `ms`; a write that still lands later does no harm, changes can be applied twice */
+const patience = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new StoreError("slow")), ms))]);
+let flushing = null;
+function flushOutbox(){ return flushing || (flushing = flushRun().finally(() => { flushing = null; })); }
+async function flushRun(){
+  let err = null; const stop = e => { err = e; if (!e.status || e.code === "auth") throw e; };   // no answer or no access: later; one refused item doesn't block the rest
+  const items = await obAll(), cfg = S.cfg, moved = () => { if (S.cfg !== cfg) throw new StoreError("moved"); };
+  for (const x of items.filter(x => x.blob)) try { moved();
+    const r = await putB64(x.path, await blobToB64(x.blob), null, "media " + x.path);
+    if (!r.ok && !(r.status === 422 && (await api(x.path)).ok)) throw new StoreError("http", r.status);
+    await obDel(x.n); } catch(e){ stop(e); }
+  for (const path of new Set(items.filter(x => x.op).map(x => x.path))) try { moved(); const mineOps = items.filter(x => x.op && x.path === path);
+    LAST[path] = JSON.stringify(await mutateNow(path, d => mineOps.reduce((a, x) => Outbox.apply(a, x.op), d), mineOps.length === 1 ? mineOps[0].message : "saved offline: " + mineOps.length + " changes"));
+    for (const x of mineOps) await obDel(x.n); } catch(e){ stop(e); }
+  await obAll(); if (err) throw err;
+}
+/* what the app shows = the files as last read + everything still waiting */
+function showFiles(waiting){
+  for (const [path, k] of Object.entries(FILES)){
+    const ops = waiting.filter(x => x.op && x.path === path); if (ops.length) LAST[path] = JSON.stringify(ops.reduce((a, x) => Outbox.apply(a, x.op), last(path)));
+    if (!(path in LAST)) continue; const d = last(path);
+    S[k] = k === "smeta" || k === "profile" ? d : k === "logs" ? sortLogs(d) : k === "changes" ? (d || []).sort((a, b) => (b.date || "").localeCompare(a.date || "")) : d || []; }
+}
 async function mutate(path, fn, message){
   if (isLocal()){ const next = fn(await lget(path)); await lput(path, JSON.parse(JSON.stringify(next))); return next; }
+  let err = null; const waits = await obAll().then(L => L.length > 0, () => false);
+  if (!waits) try { const next = await patience(mutateNow(path, fn, message), 12e3); LAST[path] = JSON.stringify(next); return next; } catch(e){ err = e; }
+  if (!(path in LAST)) throw err || new StoreError("http");
+  const base = last(path), next = fn(clone(base)), op = Outbox.diff(base, next);
+  if (op === undefined) throw err || new StoreError("http");
+  if (op) await obAdd({path, op, message});
+  LAST[path] = JSON.stringify(next);
+  if (waits) flushOutbox().then(() => setSync("Uploaded"), () => {});
+  return next;
+}
+async function mutateNow(path, fn, message){
   for (let i = 0; i < 4; i++){
     const {data, sha} = await getJSON(path);
     const next = fn(data);
@@ -525,8 +579,9 @@ async function uploadFiles(list, kind){
     const path = "media/" + stamp.slice(0,10) + "/" + stamp.replace(/[:.]/g,"-") + "-" + n + "-" + base + "." + ext;
     if (blob.size > 20e6) throw new StoreError("too_large");
     if (isLocal()){ await lput(path, blob); out.push(path); continue; }
-    const r = await putB64(path, await blobToB64(blob), null, "media " + path);
-    if (!r.ok) throw new StoreError("http", r.status);
+    let sent = false;
+    if (!(await obAll().catch(() => [])).length) try { sent = (await patience(putB64(path, await blobToB64(blob), null, "media " + path), 25e3)).ok; } catch(e){}
+    if (!sent) await obAdd({path, blob});
     out.push(path);
   }
   return out;
@@ -534,7 +589,7 @@ async function uploadFiles(list, kind){
 const imgCache = new Map();
 function mediaUrl(path){
   if (imgCache.has(path)) return imgCache.get(path);
-  const p = (isLocal() ? lget(path) : api(path, null, "application/vnd.github.raw").then(r => r.ok ? r.blob() : null)).then(b => b instanceof Blob ? URL.createObjectURL(b) : null).catch(() => null);
+  const p = (isLocal() ? lget(path) : obAll().catch(() => []).then(L => (L.find(x => x.blob && x.path === path) || {}).blob || api(path, null, "application/vnd.github.raw").then(r => r.ok ? r.blob() : null))).then(b => b instanceof Blob ? URL.createObjectURL(b) : null).catch(() => null);
   imgCache.set(path, p); return p;
 }
 
@@ -610,7 +665,7 @@ function bridgeSave(){
 }
 async function fetchDaysGQL(R, days){
   const q = "query{repository(owner:" + JSON.stringify(R.owner) + ",name:" + JSON.stringify(R.repo) + "){" + days.map((d, i) => "d" + i + ":object(expression:" + JSON.stringify("HEAD:readings/" + d) + "){...on Tree{entries{name object{...on Blob{text}}}}}").join(" ") + "}}";
-  const r = await fetch("https://api.github.com/graphql", {method:"POST", headers:{Authorization:"Bearer " + S.cfg.token, "Content-Type":"application/json"}, body:JSON.stringify({query:q})});
+  const r = await net("https://api.github.com/graphql", {method:"POST", headers:{Authorization:"Bearer " + S.cfg.token, "Content-Type":"application/json"}, body:JSON.stringify({query:q})});
   if (!r.ok) throw new Error("gql " + r.status);
   const j = await r.json(); if (!j.data || !j.data.repository) throw new Error("gql: " + ((j.errors && j.errors[0] && j.errors[0].message) || "no repository"));
   const out = {}; days.forEach((d, i) => { const t = j.data.repository["d" + i]; out[d] = t && t.entries ? Bridge.merge(t.entries.map(e => Bridge.parse(e.object && e.object.text))) : []; });
@@ -620,14 +675,14 @@ async function fetchDaysREST(R, days){
   const base = "https://api.github.com/repos/" + encodeURIComponent(R.owner) + "/" + encodeURIComponent(R.repo) + "/contents/readings/", H = {Authorization:"Bearer " + S.cfg.token, "X-GitHub-Api-Version":"2022-11-28"};
   const out = {};
   for (const d of days){
-    const l = await fetch(base + d, {headers:Object.assign({Accept:"application/vnd.github+json"}, H), cache:"no-store"});
+    const l = await net(base + d, {headers:Object.assign({Accept:"application/vnd.github+json"}, H), cache:"no-store"});
     if (l.status === 404){                                 // a missing day is normal; a missing repo means the key can't see it
-      const rr = await fetch("https://api.github.com/repos/" + encodeURIComponent(R.owner) + "/" + encodeURIComponent(R.repo), {headers:Object.assign({Accept:"application/vnd.github+json"}, H), cache:"no-store"});
+      const rr = await net("https://api.github.com/repos/" + encodeURIComponent(R.owner) + "/" + encodeURIComponent(R.repo), {headers:Object.assign({Accept:"application/vnd.github+json"}, H), cache:"no-store"});
       if (!rr.ok) throw new StoreError("auth", rr.status);
       out[d] = []; continue; }
     if (!l.ok) throw new StoreError(l.status === 401 || l.status === 403 ? "auth" : "http", l.status);
     const files = (await l.json()).filter(f => /\.jsonl$/.test(f.name));
-    const texts = await Promise.all(files.map(f => fetch(base + d + "/" + f.name, {headers:Object.assign({Accept:"application/vnd.github.raw"}, H)}).then(r => r.ok ? r.text() : "")));
+    const texts = await Promise.all(files.map(f => net(base + d + "/" + f.name, {headers:Object.assign({Accept:"application/vnd.github.raw"}, H)}).then(r => r.ok ? r.text() : "")));
     out[d] = Bridge.merge(texts.map(Bridge.parse));
   }
   return out;
@@ -722,31 +777,33 @@ async function loadWeather(p){
     "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover"+
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,relative_humidity_2m_mean,sunrise,sunset&timezone=auto&forecast_days=3";
   try {
-    const j = await fetch(url).then(r => r.json());
+    const j = await net(url).then(r => r.json());
     S.weather[key] = {at:Date.now(), j}; return S.weather[key];
   } catch(e){ return null; }
 }
 
 /* ---------- sync ---------- */
-function setSync(text, err){ const b = $("#sync"); b.textContent = text; b.classList.toggle("err", !!err); }
+function setSync(text, err){ const b = $("#sync"); b.textContent = text + (S.pend ? " · " + S.pend + " to upload" : ""); b.classList.toggle("err", !!err); }
 function cache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({plants:S.plants, tasks:S.tasks, logs:S.logs, changes:S.changes, tips:S.tips||[], strains:S.strains||[], library:S.library||[], experiments:S.experiments||[], smeta:S.smeta||null, profile:S.profile||null})); } catch(e){} }
 function sortLogs(list){ return (list||[]).slice().sort((a,b) => (b.at||"").localeCompare(a.at||"")); }
 async function loadAll(){
   if (!S.cfg || S.busy) return;
   S.busy = true; setSync("Syncing…");
   try {
-    let [plants, tasks, logs, changes, tips, strainsRes, libRes, expRes, senRes, profRes] = await Promise.all(["plants.json","tasks.json","logs.json","changes.json","tips.json","strains.json","library.json","experiments.json","sensors.json","profile.json"].map(p => getJSON(p).catch(() => ({data:null}))));
-    S.profile = (profRes && profRes.data) || null;
-    S.tips = (tips && tips.data) || []; S.experiments = (expRes && expRes.data) || []; S.smeta = (senRes && senRes.data) || null; S.strains = (strainsRes && strainsRes.data) || []; S.library = (libRes && libRes.data) || [];
-    if (!plants.data && !isLocal()){
+    await flushOutbox().catch(e => { if (e.code === "auth") throw e; });
+    const cfg = S.cfg, names = Object.keys(FILES), got = await Promise.allSettled(names.map(getJSON));
+    if (S.cfg !== cfg) return;
+    // plants, steps and logs must all have arrived; a smaller file that didn't keeps its last copy (never an empty one)
+    const failed = got.slice(0, 3).find(r => r.status === "rejected"); if (failed) throw failed.reason;
+    if (!got[0].value.data && !isLocal()){
       const run = (await getJSON("run.json")).data;
       if (run){
         const p = Object.assign({}, run, {id:run.id || "tank1", medium:"hydro", system:"dwc", where:"indoor", status:"active", sensor:"Grow Fridge 3000"});
-        plants.data = await mutate("plants.json", d => d && d.length ? d : [p], "plants: migrate run");
+        got[0].value.data = await mutateNow("plants.json", d => d && d.length ? d : [p], "plants: migrate run");
       }
     }
-    S.plants = plants.data || [];
-    S.tasks = tasks.data || []; S.logs = sortLogs(logs.data); S.changes = (changes.data || []).slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    names.forEach((n, i) => { if (got[i].status === "fulfilled") LAST[n] = JSON.stringify(got[i].value.data); });
+    showFiles(await obAll().catch(() => []));
     if (!S.plants.find(p => p.id === S.sel)) S.sel = (S.plants.find(p => p.status !== "done") || S.plants[0] || {}).id || null;
     S.synced = new Date(); cache();
     setSync("↻ " + hm(S.synced.toISOString()));
@@ -754,17 +811,19 @@ async function loadAll(){
     loadKnowledge().then(() => renderAll());
     loadBridge().then(() => { renderAll(); keepPlans(); });
   } catch(e){
+    try { const L = await obAll(); if (L.length){ showFiles(L); cache(); } } catch(x){}
     setSync(e.code === "auth" ? "Key rejected · open Settings" : "Offline · tap to retry", true);
+    if (e.code !== "auth" && S.plants.length) keepPlans();   // the daily steps go on without a connection
   } finally { S.busy = false; renderAll(); }
 }
 function loadCache(){
   try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (c && c.plants){ Object.assign(S, {plants:c.plants, tasks:c.tasks||[], logs:sortLogs(c.logs), changes:c.changes||[], tips:c.tips||[], strains:c.strains||[], library:c.library||[], experiments:c.experiments||[], smeta:c.smeta||null, profile:c.profile||null}); setSync("Saved copy"); try { bridgeFromCache(); } catch(e){} } } catch(e){}
+    if (c && c.plants){ Object.assign(S, {plants:c.plants, tasks:c.tasks||[], logs:sortLogs(c.logs), changes:c.changes||[], tips:c.tips||[], strains:c.strains||[], library:c.library||[], experiments:c.experiments||[], smeta:c.smeta||null, profile:c.profile||null}); for (const [n, k] of Object.entries(FILES)) LAST[n] = JSON.stringify(S[k]); setSync("Saved copy"); try { bridgeFromCache(); } catch(e){} } } catch(e){}
 }
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v77";
+const APP_V = "v78";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1034,7 +1093,7 @@ function libRow(tb, e, F){
     const acts = h("div",{class:"chips", style:"gap:6px"});
     if (e.sh) acts.append(h("button",{type:"button", class:"btn sm", onclick:ev => { ev.stopPropagation(); S.libSheet = e.sh.id; renderLibrary(); window.scrollTo(0, 0); }}, "Open full sheet"));
     else { acts.append(h("button",{type:"button", class:"btn sm", onclick:ev => { ev.stopPropagation(); researchNow(e); }}, "Research now"));
-      acts.append(h("button",{type:"button", class:"btn ghost sm", disabled: e.request ? "" : null, onclick:ev => { ev.stopPropagation(); requestResearch(e); }}, e.request ? "In tonight's review" : "Add to tonight's review")); }
+      acts.append(h("button",{type:"button", class:"btn ghost sm", disabled: e.request ? "" : null, onclick:ev => { ev.stopPropagation(); requestResearch(e); }}, e.request ? "Waiting for a review" : "Add to tonight's review")); }
     acts.append(h("button",{type:"button", class:"btn ghost sm", onclick:ev => { ev.stopPropagation(); F.like = e.id; F.scope = "all"; S.libOpen = null; renderLibrary(); window.scrollTo(0, 0); }}, "Find similar"));
     d.append(acts, h("p",{class:"sub", style:"font-size:13px"}, e.sh ? "Sourced sheet" : "From " + (e.src || "your list") + "."));
     tb.append(h("tr",{class:"ldet"}, h("td",{colspan:"7"}, d)));
@@ -1075,12 +1134,12 @@ async function researchNow(e){
 async function requestResearch(e){
   try { S.library = await mutate("library.json", list => e.cat ? (list || []).concat([{id: e.id.slice(4) + "-" + Date.now().toString(36).slice(-4), name: e.name, breeder: e.breeder, kind: e.kind, genetics: e.genetics, inStash: false, request: today(), src: "starter catalogue"}])
       : (list || []).map(x => x.id === e.id ? Object.assign({}, x, {request: today()}) : x), "library: research request");
-    cache(); renderLibList(); setSync("Requested · the nightly review researches it"); } catch(err){ setSync("Couldn't save · tap to retry", true); }
+    cache(); renderLibList(); setSync("Requested · waits for the next review"); } catch(err){ setSync("Couldn't save · tap to retry", true); }
 }
 async function addToLibrary(name){
   const id = norm(name).replace(/ /g, "-") + "-" + Date.now().toString(36).slice(-4);
   try { S.library = await mutate("library.json", list => (list || []).concat([{id, name, inStash:false, request: today(), src:"your request"}]), "library: add " + id);
-    S.libF.q = ""; S.libOpen = id; cache(); renderLibrary(); setSync("Added · the nightly review researches it"); } catch(err){ setSync("Couldn't save · tap to retry", true); }
+    S.libF.q = ""; S.libOpen = id; cache(); renderLibrary(); setSync("Added · details come with the next review"); } catch(err){ setSync("Couldn't save · tap to retry", true); }
 }
 /* bottom of a plant's strain sheet: a few close relatives from the library, and the way in */
 function similarPanel(p){
@@ -1258,7 +1317,7 @@ async function reactToLog(p, entry, pre){
   if (!window.Rules) return;
   const r = pre || Rules.afterLog(p, entry, ruleCtx(p)); try { const seen = JSON.parse(localStorage.getItem(REACTED_KEY) || "[]"); localStorage.setItem(REACTED_KEY, JSON.stringify(seen.concat(entry.id).slice(-50))); } catch(e){}
   if (!r.tasks.length && !(r.moves || []).length && !(r.close || []).length) return;
-  try { await applyRules([[p.id, r]], "log"); renderAll(); setSync(r.tasks.some(t => t.urgent) ? "Needs a look · check-in added" : "Plan updated after your log"); } catch(e){}
+  try { await applyRules([[p.id, r]], "log"); renderAll(); setSync(r.tasks.some(t => t.urgent) ? "Act today · urgent step added" : "Plan updated after your log"); } catch(e){}
 }
 
 /* ---------- derived ---------- */
@@ -1655,7 +1714,7 @@ function renderStrain(T){
   T = T || {};
   const p = sel(), other = T.sheet || null, x = other || strainOf(p), box = T.box || $("#st-body"), nameEl = T.name || $("#st-name"), byEl = T.by || $("#st-by"); box.replaceChildren();
   if (!x){ nameEl.textContent = p && p.strain ? p.strain : "Strain"; byEl.textContent = "";
-    box.append(h("p",{class:"empty"}, p && p.strain ? "No strain sheet yet. The nightly review will research one." : "Set the strain under the gear → Edit, and a strain sheet appears here."), similarPanel(p)); if (!T.box) renderGuides(); decorateSoon(); return; }
+    box.append(h("p",{class:"empty"}, p && p.strain ? "No strain sheet yet. The next review adds one; the daily plan works without it." : "Set the strain under the gear → Edit, and a strain sheet appears here."), similarPanel(p)); if (!T.box) renderGuides(); decorateSoon(); return; }
   nameEl.textContent = x.name; byEl.textContent = [x.breeder, x.country].filter(Boolean).join(" · ");
   const facts = [["Type", x.type], ["Genetics", x.genetics], ["THC", x.thc], ["CBD", x.cbd], ["Bloom", daysOnly(x.flowering)], ["Height", x.height], ["Yield", x.yield], ["Climate", x.climate], ["How sure", x.confidence ? x.confidence + (x.status === "unreviewed" ? " · not reviewed" : "") : null]].filter(f => f[1]);
   box.append(h("dl",{class:"facts"}, facts.flatMap(f => [h("dt",null,f[0]), h("dd",{class:"num"},f[1])])));
@@ -2100,7 +2159,7 @@ async function saveQuiz(){
   }, (isNew ? "add plant via setup questions" : "setup questions"));
   const tasks = r.tasks.map(t => Object.assign({}, t, {id: t.id.replace(/-(new|undefined)$/, "-" + id), run: id}));
   if (tasks.length) S.tasks = await mutate("tasks.json", list => { const L = list || [], ids = new Set(L.map(t => t.id)); return L.concat(tasks.filter(t => !ids.has(t.id))); }, "setup: first steps");
-  if (r.profile){ try { S.profile = Object.assign({at:T}, S.profile || {}, r.profile); await mutate("profile.json", () => S.profile, "profile: remembered answers"); } catch(e){} }
+  if (r.profile){ try { S.profile = Object.assign({at:T}, S.profile || {}, r.profile); await mutate("profile.json", d => Object.assign({at:T}, d, r.profile), "profile: remembered answers"); } catch(e){} }
   const warn = r.flags.filter(f => f.lvl === "warn").length;
   try { S.changes = (await mutate("changes.json", list => (list || []).concat({id:"c-" + T.replace(/-/g, "") + "-q" + Math.random().toString(36).slice(2, 6), run:id, date:T, src:"app",
     text:"Setup questions answered" + (tasks.length ? "; added " + tasks.map(t => t.title.toLowerCase()).join(", ") : "") + (warn ? "; " + warn + " warning" + (warn > 1 ? "s" : "") + " to watch" : "") + "."}), "setup: why")).slice().sort((x, y) => (y.date||"").localeCompare(x.date||"")); } catch(e){}
@@ -2667,7 +2726,7 @@ $("#logform").addEventListener("submit", async e => {
       reactToLog(p, entry, r);
     }
     cache(); endEdit(); renderAll();
-    st.textContent = wasEdit && S.editAck ? S.editAck : !wasEdit && S.lastAck && S.lastAck.text ? S.lastAck.text : sensor && !sensor.src ? "Saved. Sensor data up to " + fmtTime(sensor.at) + "." : "Saved.";
+    st.textContent = wasEdit && S.editAck ? S.editAck : !wasEdit && S.lastAck && S.lastAck.text ? S.lastAck.text + (S.pend ? " · Kept on this phone, uploads when you're online." : "") : sensor && !sensor.src ? "Saved. Sensor data up to " + fmtTime(sensor.at) + "." : "Saved.";
     setTimeout(() => { st.textContent = ""; if (wasEdit) S.planSeg = "book"; location.hash = wasEdit ? "#plan" : "#today"; }, wasEdit ? (S.editAck ? 1800 : 800) : 1800);
   } catch(err){
     st.textContent = err.code === "auth" ? "The access key was rejected. Open Settings and paste a new one."
@@ -2800,7 +2859,7 @@ function feedbackText(note){
 /* v59: feedback notes are collected in the grower's own store (feedback-notes.json: {notes:[{at, text}], sentAt}); a card on
    Today offers to send them once a week (≥ 1 note and ≥ 7 days since the last send, or since the first note). Sending =
    share sheet (or copy) of all notes + the summary above; then the notes are cleared and sentAt is set. */
-async function loadFbNotes(){ if (S.fb) return S.fb; try { const r = await getJSON("feedback-notes.json"); S.fb = r.data || {notes: []}; } catch(e){ S.fb = {notes: []}; } return S.fb; }
+async function loadFbNotes(){ if (S.fb) return S.fb; try { const r = await getJSON("feedback-notes.json"); LAST["feedback-notes.json"] = JSON.stringify(r.data); S.fb = r.data || {notes: []}; } catch(e){ S.fb = {notes: []}; } return S.fb; }
 async function saveFbNotes(fn){ S.fb = await mutate("feedback-notes.json", d => fn(d || {notes: []}), "feedback notes"); return S.fb; }
 function fbDue(){ const f = S.fb; if (!f || !f.notes || !f.notes.length) return false; const since = f.sentAt || f.notes[0].at; return (Date.now() - new Date(since)) / 864e5 >= 7; }
 async function sendFb(how, st){
@@ -2899,7 +2958,7 @@ function renderSetup(){
 /* Settings → About you: the grower profile (profile.json) that sets hand-holding and which fields show */
 function renderYou(){
   const box = $("#s-you"); if (!box) return; box.hidden = !S.cfg; box.replaceChildren(h("h2",null,"About you"));
-  const pr = S.profile || {}, set = async (k, v) => { S.profile = Object.assign({at:today()}, S.profile || {}, {[k]: v}); cache(); renderAll(); try { await mutate("profile.json", () => S.profile, "profile: " + k); } catch(e){} };
+  const pr = S.profile || {}, set = async (k, v) => { S.profile = Object.assign({at:today()}, S.profile || {}, {[k]: v}); cache(); renderAll(); try { await mutate("profile.json", d => Object.assign({at:today()}, d, {[k]: v}), "profile: " + k); } catch(e){} };
   const row = (k, label, opts) => h("div",null, h("p",{class:"kicker", style:"margin:6px 0 2px"}, label), h("div",{class:"opts"}, opts.map(([v, l]) => h("button",{type:"button", class:"chip", "aria-pressed": pr[k] === v ? "true" : "false", onclick:() => set(k, v)}, l))));
   box.append(row("exp", "Experience", [["new","New · explain"],["some","Some"],["pro","Experienced · all numbers"]]),
     row("meters", "Can measure", [["none","Nothing"],["ph","pH"],["phec","pH + EC"],["sensors","+ sensors"]]),
@@ -2927,6 +2986,7 @@ $("#setupform").addEventListener("submit", async e => {
     const r = await api("");
     if (r.status === 401 || r.status === 403) throw new StoreError("auth", r.status);
     if (!r.ok) throw new StoreError("http", r.status);
+    if (!old || old.owner !== owner || old.repo !== repo) forget();
     saveCfg(S.cfg); st.textContent = "Connected."; document.activeElement.blur(); await loadAll();
     setTimeout(() => { st.textContent = ""; location.hash = "#today"; }, 700);
   } catch(err){
@@ -2950,12 +3010,15 @@ $("#s-local-erase").addEventListener("click", async () => {
 /* a destructive button asks twice (no browser dialogs): first tap arms it for 4 s */
 function confirmTwice(btn, text){ if (btn._armed){ btn._armed = false; btn.textContent = btn._orig; return true; } btn._orig = btn.textContent; btn._armed = true; btn.textContent = text; setTimeout(() => { if (btn._armed){ btn._armed = false; btn.textContent = btn._orig; } }, 4000); return false; }
 $("#s-out").addEventListener("click", () => {
+  if (S.pend && !confirmTwice($("#s-out"), S.pend + " not uploaded yet; they wait on this phone for this store. Tap again")) return;
   saveCfg(null); S.cfg = null; try { localStorage.removeItem(CACHE_KEY); } catch(e){}
   Object.assign(S, {plants:[], tasks:[], logs:[], changes:[]}); renderAll(); renderSetup(); setSync("–");
 });
 
 /* ---------- start ---------- */
 $("#sync").addEventListener("click", loadAll);
+addEventListener("online", () => loadAll());
+setInterval(() => { if (S.pend && navigator.onLine && document.visibilityState === "visible" && !S.busy) flushOutbox().then(() => setSync("Uploaded"), e => { if (e.code === "auth") setSync("Key rejected · open Settings", true); }); }, 60e3);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (!S.synced || Date.now() - S.synced > 60000)) loadAll(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 applyTheme();
@@ -2975,7 +3038,7 @@ try { S.sel = localStorage.getItem(SEL_KEY); } catch(e){}
 if (S.cfg) loadCache();
 if (!S.plants.find(p => p.id === S.sel)) S.sel = (S.plants[0] || {}).id || null;
 lnow(); renderAll(); route();
-if (S.cfg) loadAll();
+if (S.cfg) obAll().catch(() => []).then(loadAll);
 /* ---------- "Ask your AI" (tier 1 check-in, ai.js) ----------
    Plan → Ask your AI: the app builds a check-in packet (manual, grower, setup, logs and photos since the last check-in,
    open steps, flags, 2–3 matching knowledge pages) and hands it to the share sheet or the clipboard. The AI answers
@@ -3032,7 +3095,8 @@ function doseFor(t, p){
   const phLine = () => { const ph = last("ph"), tp = targetsOf(p).ph; if (ph == null || !tp || +ph <= tp[1]) return null;
     const r = Feed.phSuggest(p, S.logs, {from: +ph, to: Math.round((tp[0] + tp[1]) / 2 * 10) / 10, vol}); return r ? "pH last: ~" + r.ml + " ml pH " + (r.dir > 0 ? "Up" : "Down") : null; };
   if (/adjust ph/i.test(t.title)){ const ph = last("ph"), tp = targetsOf(p).ph; if (ph == null || !tp) return null;
-    const to = Math.round((tp[0] + tp[1]) / 2 * 10) / 10, r = Feed.phSuggest(p, S.logs, {from: +ph, to, vol}); return r ? "~" + r.ml + " ml pH " + (r.dir > 0 ? "Up" : "Down") + " → pH ~" + to : null; }
+    const to = Math.round((tp[0] + tp[1]) / 2 * 10) / 10, r = Feed.phSuggest(p, S.logs, {from: +ph, to, vol}); if (!r) return null; const nm = " ml pH " + (r.dir > 0 ? "Up" : "Down");
+    return t.urgent ? "Start with ~" + Math.max(0.1, Math.round(r.ml * 5) / 10) + nm + ", stir, measure, then the rest" : "~" + r.ml + nm + " → pH ~" + to; }
   if (FEED_T.test(t.title) || (t.kind === "feed" && !Array.isArray(t.aim) && t.kind !== "shelf")){
     const ec = last("ec"), m = /EC\s*~?\s*(\d\.\d+)(?:\s*[–-]\s*(\d\.\d+))?/.exec(t.title), a = t.aim || (m ? [+m[1], +(m[2] || m[1])] : tg); if (ec == null || !a) return null;
     const to = Math.round((a[0] + a[1]) / 2 * 100) / 100, w = waterFor(p);
