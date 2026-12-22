@@ -20,7 +20,7 @@
 
   /* env(p) = {phase, targets, fields} from the app */
   /* v81 a plant under a lamp: the guest checks the gap to the tallest tip (the stretch can close it fast); PPFD only with a meter or app */
-  const GAP = 35, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
+  const GAP = 25, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
   function ranges(p, e, c){
     const t = e.targets || {}, hydro = (p.medium || "hydro") === "hydro", grow = ["grow", "bloom"].includes(e.phase), R = {};
     const put = (k, ok, far) => { if (ok) R[k] = {ok, far}; };
@@ -157,7 +157,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"});
   const days = (a, b) => { const out = []; for (const d = new Date(a + "T12:00:00"); out.length < 60; d.setDate(d.getDate() + 1)){ const s = d.toLocaleDateString("sv"); if (s > b) break; out.push(s); } return out; };
-  function rangeText(k, R){ if (k === "gap") return R.ok[0] + " cm or more is fine"; if (k === "ppfd") return "about " + R.ok.join("–") + " is fine. Only if you have a light meter or a phone light-meter app; otherwise skip it"; return R.ok.join("–") + (R.far ? " is ideal; " + (R.far[0] == null ? "up to " + R.far[1] : R.far.join("–")) + " is still fine" : " is ideal"); }
+  function rangeText(k, R){ if (k === "gap") return R.ok[0] + " cm or more is fine"; if (k === "ppfd") return "about " + R.ok.join("–") + " is fine. Only if you have a light meter or a phone light-meter app; otherwise skip it"; return R.ok.join("–") + (R.far && R.far[0] == null && R.far[1] === R.ok[1] ? " is fine" : R.far ? " is ideal; " + (R.far[0] == null ? "up to " + R.far[1] : R.far.join("–")) + " is still fine" : " is ideal"); }
   /* ---- the guide: one visit explained once, in the owner's voice, then what is special here. Nothing to write down: logging is only for the phone page ----
      Facts about growing in water: knowledge/pages.json "dwc-root-health" (sources there). */
   /* too strong is the one thing a guest may put right: pure water instead of the mix, never above the mark */
@@ -193,17 +193,13 @@
     ".plates{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}.plates li{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;break-inside:avoid;font-size:15.5px;line-height:1.32}.plates svg{width:104px;height:104px;color:var(--ink);overflow:visible}.plates b{display:block;font-size:17px}" +
     "ul,ol{margin:4px 0;padding-left:20px}li{margin:3px 0}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cols .fr{margin:0}.lead{display:flex;align-items:baseline;gap:8px;margin:5px 0}.lead i{flex:1;border-bottom:1.5px dotted var(--muted);transform:translateY(-4px)}.lead b{text-align:right}.lead em{color:var(--muted);font-size:15px}.b0{break-inside:avoid}" +
     "@media(max-width:620px){.page{padding:22px 18px}.page+.page{padding-top:0}h1{font-size:40px}.plates,.cols{grid-template-columns:1fr}.hero{grid-template-columns:1fr 96px}.hero svg{width:96px;height:150px}}";
-  function html(s, look){
-    look = look || {}; const tanks = s.plants.filter(p => p.water), many = s.plants.length > 1, name = id => (s.plants.find(p => p.id === id) || {}).label || "", h2 = t => "<h2>" + esc(t) + "</h2>", tag = p => many ? " · " + p.label : "", fig = x => window.HowTo && x[2] ? window.HowTo.fig(x[2], x[3]) : "";
-    const o = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>While I am away</title><style>' + (look.font || "") + CSS + '</style></head><body><div class="page">'];
-    o.push('<div class="hero"><div><p class="kick">Care guide</p><h1>While I am away</h1><p class="sub">' + esc(day(s.from)) + " to " + esc(day(s.to)) + (s.contact ? " · reach me: <b>" + esc(s.contact) + "</b>" : "") + "</p>" +
-      "<p>Thank you for looking after " + (many ? "my plants" : "my plant") + "! You need no experience: a visit takes a few minutes, and most of the time everything is simply fine. <b>If you are unsure, do less and ask me.</b></p></div>" + (look.plate || "") + "</div>");
-    for (const p of tanks){ const n = p.now || {}, fd = s.items.filter(x => x.plant === p.id && (/^fill-/.test(x.id) || x.title === "Fill up the water")).map(x => x.date), N = every(p);
-      o.push('<div class="fr wet"><p><b>When to come' + esc(tag(p)) + ":</b> " + (N ? "at least every " + (N > 1 ? N + " days" : "day") + ", because it drinks about " + p.trip.perDay + " L a day." : "every day or two.") + (fd.length ? " Good days: <b>" + [...new Set(fd)].map(d => esc(day(d))).join(", ") + "</b>." : "") + (n.light ? " Come while the light is on (" + esc(n.light) + "); in the dark, please keep it closed." : "") + "</p></div>");
-      o.push(h2("Every visit" + tag(p)), '<ol class="plates">' + visit(p, s).map((x, i) => "<li>" + (fig(x) || "<span></span>") + "<div><b>" + (i + 1) + ". " + esc(x[0]) + "</b>" + esc(x[1]) + "</div></li>").join("") + "</ol>"); }
-    const oth = others(s); if (oth.length) o.push('<div class="b0">' + h2(tanks.length ? "Also" : "What to do") + "<ul>" + oth.map(x => "<li><b>" + esc((many ? name(x.plant) + ": " : "") + x.title) + "</b> (" + esc(x.when) + "). " + esc(x.text) + "</li>").join("") + "</ul></div>");
-    if (s.note) o.push('<div class="fr b"><p><b>From me for this time:</b> ' + esc(s.note) + "</p></div>");
-    o.push('</div><div class="page">');
+  const h2 = t => "<h2>" + esc(t) + "</h2>", tagOf = s => p => s.plants.length > 1 ? " · " + p.label : "";
+  /* the parts the print and the guest page share, as HTML; every value from the sheet goes through esc() */
+  const intro = s => "Thank you for looking after " + (s.plants.length > 1 ? "my plants" : "my plant") + "! You need no experience: a visit takes a few minutes, and most of the time everything is simply fine. <b>If you are unsure, do less and ask me.</b>";
+  function come(p, s){ const tag = tagOf(s), n = p.now || {}, fd = s.items.filter(x => x.plant === p.id && (/^fill-/.test(x.id) || x.title === "Fill up the water")).map(x => x.date), N = every(p);
+    return '<div class="fr wet"><p><b>When to come' + esc(tag(p)) + ":</b> " + (N ? "at least every " + (N > 1 ? N + " days" : "day") + ", because it drinks about " + p.trip.perDay + " L a day." : "every day or two.") + (fd.length ? " Good days: <b>" + [...new Set(fd)].map(d => esc(day(d))).join(", ") + "</b>." : "") + (n.light ? " Come while the light is on (" + esc(n.light) + "); in the dark, please keep it closed." : "") + "</p></div>"; }
+  function about(s, live){   // live: the page leads through a pH dose itself, so the written dose steps stay out
+    const tanks = s.plants.filter(p => p.water), tag = tagOf(s), o = [];
     for (const p of tanks.slice(0, 1)) o.push('<div class="b0">' + h2("How this plant lives") + "<p>Its roots hang in a tank of water that already contains its food (“hydro”). So there is nothing to water, only the tank to keep topped up. It drinks and grows fast. Four things matter:</p><ul>" +
         "<li><b>Bubbles.</b> Without air in the water the roots suffocate. A silent pump is the one real emergency.</li><li><b>Water level.</b> The roots drink straight from the tank, so it must never run low.</li><li><b>Cool and dark.</b> Warm water carries less air, and light in the tank grows algae. So keep the lid on.</li><li><b>Nothing extra.</b> No plant food, no home remedies: a small amount changes this little tank a lot.</li></ul></div>");
     if (tanks.length) o.push('<div class="cols b0" style="margin-top:16px"><div class="fr"><p><b>All is well</b></p><ul><li>steady bubbles</li><li>leaves up, green, new tips</li><li>water clear, or slightly tinted, no smell</li><li>roots, if you see them: white to cream and firm</li></ul></div><div class="fr b"><p><b>Please send me a photo</b></p><ul><li>pale, spotted or crispy leaves that are spreading</li><li>roots brown and slimy, or a swampy smell: add nothing</li><li>grey fuzz or brown mush anywhere: do not touch or shake it</li></ul></div></div>');
@@ -213,8 +209,20 @@
         "<p>Inside these numbers there is nothing to do, even if they change from visit to visit. Outside: rinse the probe and measure once more, wrong readings are common. Still outside: tell me.</p>" + (p.clean && R.ec ? "<p><b>Strength (EC) above " + R.ec.far[1] + " twice?</b> This one you can fix: " + esc(THIN(p)) + " It is pure water; its own pH does not matter. (Measure the tank, not my canisters: the mix is stronger on purpose.)</p>" : "") + "</div>");
       if (p.ph){ const f = R.ph.far, up = p.ph.up && !p.back, can = p.ph.down || up;
         o.push('<div class="fr wet"><p><b>About pH' + esc(tag(p)) + "</b> (how sour the water is): it wanders by itself" + (p.moves ? ", here about " + p.moves + " in a day" : "") + (p.back ? ", and a low number after topping up usually comes back within a day" : "") + ". Correcting it too eagerly does more harm than a number that is a little off." + (can ? "" : " <b>So please never correct it, just tell me.</b>") + "</p>");
-        if (can) o.push("<p>Only if it is below " + f[0] + " or above " + f[1] + " <b>twice in a row</b>:</p><ol><li>" + [p.ph.down ? "above " + f[1] + ": <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + ": add nothing, tell me", up ? "below " + f[0] + ": <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + ": add nothing and tell me"].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it in slowly, stir gently.</li><li>Wait " + p.ph.wait + " minutes and measure. Back between " + f.join(" and ") + "? Stop, even if it is not in the middle.</li><li>At most " + p.ph.max + (p.ph.max === 1 ? " dose" : " doses") + " a day, and never both bottles on one day. Then stop and tell me.</li></ol><p><b>Careful:</b> " + esc(SAFE) + "</p>");
+        if (can && !live) o.push("<p>Only if it is below " + f[0] + " or above " + f[1] + " <b>twice in a row</b>:</p><ol><li>" + [p.ph.down ? "above " + f[1] + ": <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + ": add nothing, tell me", up ? "below " + f[0] + ": <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + ": add nothing and tell me"].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it in slowly, stir gently.</li><li>Wait " + p.ph.wait + " minutes and measure. Back between " + f.join(" and ") + "? Stop, even if it is not in the middle.</li><li>At most " + p.ph.max + (p.ph.max === 1 ? " dose" : " doses") + " a day, and never both bottles on one day. Then stop and tell me.</li></ol><p><b>Careful:</b> " + esc(SAFE) + "</p>");
         o.push("</div>"); } }
+    return o.join("\n"); }
+  function html(s, look){
+    look = look || {}; const tanks = s.plants.filter(p => p.water), many = s.plants.length > 1, name = id => (s.plants.find(p => p.id === id) || {}).label || "", tag = tagOf(s), fig = x => window.HowTo && x[2] ? window.HowTo.fig(x[2], x[3]) : "";
+    const o = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>While I am away</title><style>' + (look.font || "") + CSS + '</style></head><body><div class="page">'];
+    o.push('<div class="hero"><div><p class="kick">Care guide</p><h1>While I am away</h1><p class="sub">' + esc(day(s.from)) + " to " + esc(day(s.to)) + (s.contact ? " · reach me: <b>" + esc(s.contact) + "</b>" : "") + "</p>" +
+      "<p>" + intro(s) + "</p></div>" + (look.plate || "") + "</div>");
+    for (const p of tanks){ o.push(come(p, s));
+      o.push(h2("Every visit" + tag(p)), '<ol class="plates">' + visit(p, s).map((x, i) => "<li>" + (fig(x) || "<span></span>") + "<div><b>" + (i + 1) + ". " + esc(x[0]) + "</b>" + esc(x[1]) + "</div></li>").join("") + "</ol>"); }
+    const oth = others(s); if (oth.length) o.push('<div class="b0">' + h2(tanks.length ? "Also" : "What to do") + "<ul>" + oth.map(x => "<li><b>" + esc((many ? name(x.plant) + ": " : "") + x.title) + "</b> (" + esc(x.when) + "). " + esc(x.text) + "</li>").join("") + "</ul></div>");
+    if (s.note) o.push('<div class="fr b"><p><b>From me for this time:</b> ' + esc(s.note) + "</p></div>");
+    o.push('</div><div class="page">');
+    o.push(about(s));
     o.push('<div class="b0">' + h2("If something is wrong") + "<ul>" + cards(s).filter(c => c[0] !== "other" && !(tanks.length && /^(smell|mould)$/.test(c[0]))).map(c => "<li><b>" + esc(c[1]) + ".</b> " + esc(c[2].replace(/the owner/g, "me")) + "</li>").join("") + "</ul></div></div></body></html>");
     return o.join("\n");
   }
@@ -237,7 +245,7 @@
   }
 
   /* ---- guest entries: one small file each, the kind and time in its name ---- */
-  const FILE = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z-(visit|tick|undo|read|note|help|down|up)-[a-z0-9]{6}\.json$/;
+  const FILE = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z-(visit|tick|undo|read|note|help|down|up|play)-[a-z0-9]{6}\.json$/;
   const fileName = (kind, now) => new Date(now).toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z-" + kind + "-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("") + ".json";
   function parseName(n){ const m = FILE.exec(n); if (!m) return null; const at = m[1] + "-" + m[2] + "-" + m[3] + "T" + m[4] + ":" + m[5] + ":" + m[6] + ".000Z"; return Number.isFinite(Date.parse(at)) ? {at, kind: m[7]} : null; }
   const txt = (s, n) => typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "";
@@ -255,5 +263,5 @@
     const card = f.kind === "help" ? cards(ctx.sheet).find(c => c[0] === b.card) : null, s = txt(b.text, 500); if (!s && !card) return null;
     l.note = (card ? "Guest needs help: " + card[1] + ". " : "Guest: ") + s; if (f.kind === "help") l.help = true; return l;
   }
-  window.Guest = {proof, visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
+  window.Guest = {CSS, intro, come, about, proof, visit, others, NOW, LAMP, missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
 })();
