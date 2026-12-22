@@ -2,7 +2,7 @@
 // Raise CACHE and every ?v= together on a release, so an old page never mixes with new scripts.
 // Data calls to api.github.com are never cached.
 const CACHE = "flowerphile-v81";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=81", "./bgart.js?v=81","./stylize.js?v=81","./rules.js?v=81","./feed.js?v=81","./chart.js?v=81","./bridge.js?v=81","./howto.js?v=81","./quiz.js?v=81","./branches.js?v=81","./ai.js?v=81","./steps.js?v=81","./outbox.js?v=81","./guest.js?v=81","./guestpage.js?v=81","./guest.html", "./app.js?v=81", "./icons/icon-192.png", "./icons/icon-512.png"];
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=81", "./bgart.js?v=81","./stylize.js?v=81","./rules.js?v=81","./feed.js?v=81","./chart.js?v=81","./bridge.js?v=81","./howto.js?v=81","./quiz.js?v=81","./branches.js?v=81","./ai.js?v=81","./steps.js?v=81","./outbox.js?v=81","./guest.js?v=81","./guestpage.js?v=81","./guest.html", "./app.js?v=81", "./fonts/old-standard-regular.woff2", "./fonts/old-standard-bold.woff2", "./fonts/old-standard-italic.woff2", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("flowerphile-") && k !== CACHE).map(k => caches.delete(k)))));

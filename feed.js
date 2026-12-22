@@ -60,7 +60,7 @@
       const f0 = l.feed; if (!f0 || !f0.ml) return;
       const f = f0.vol ? f0 : Object.assign({}, f0, {vol: p.setup && +p.setup.volume}); if (!f.vol) return;   // v73: no litres typed → the tank's volume
       const sum = ecParts(f.ml).reduce((s, [, v]) => s + +v, 0); if (!sum) return;
-      // v73 (KP Dec 18): the values logged with the mix are the "after", taken minutes after mixing; a later log is only
+      // v73: the values logged with the mix are the "after", taken minutes after mixing; a later log is only
       // the fallback (it already includes drinking and drift, which Feed.settle learns separately)
       let after = l.ec != null ? +l.ec : null;
       if (after == null) for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at); if (h > 36) break; if (isWC(n) || isFeed(n)) break; if (n.ec != null){ after = +n.ec; break; } }

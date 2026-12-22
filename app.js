@@ -44,7 +44,6 @@ const HOWTO_RE = [/\s*Add half, stir, measure, then the rest\./g, /\s*Wait 15 mi
   /\s*In unbuffered water dilute pH Up\/Down about 1:10[^.]*\.[^.]*\./g, /\s*Stir the nutrients into the top-off water, then pour it in[^.]*\./g, /\s*Measure EC and pH 15–30 minutes later[^.]*\./g, /\s*A few drops at a time, stir, wait 10–15 minutes, measure again\./g];
 /* ---------- phases: germinate, grow, dry, cure, done ---------- */
 const PHASES = {germ:"Germination", grow:"Vegetative", bloom:"Bloom", dry:"Drying", cure:"Curing", done:"Finished"};
-const PHASE_ORDER = ["germ","grow","bloom","dry","cure","done"];
 const NEXT = {
   germ:{to:"grow", btn:"It sprouted", hint:"Sets the sprout date. Logging switches to growing values."},
   grow:{to:"bloom", btn:"Bloom started", hint:"Light flipped to 12/12, or first pistils on an autoflower. Sets the bloom date the plan and drawing count from."},
@@ -270,7 +269,6 @@ function ruled(r, x0, y0, x1, y1){             // one hand-ruled line: tiny bow,
   const sx = x0 - ux * a, sy = y0 - uy * a, ex = x1 + ux * b, ey = y1 + uy * b, mx = (sx + ex) / 2 - uy * bow, my = (sy + ey) / 2 + ux * bow;
   return `M${F1(sx)} ${F1(sy)}Q${F1(mx)} ${F1(my)} ${F1(ex)} ${F1(ey)}`;
 }
-function rect4(r, x0, y0, x1, y1){ return ruled(r, x0, y0, x1, y0) + ruled(r, x1, y0, x1, y1) + ruled(r, x1, y1, x0, y1) + ruled(r, x0, y1, x0, y0); }
 /* a water drop drawn properly: ink outline, tinted body, a shadowed crescent on the lower right,
    a bright window top left with a pin highlight, and a soft cast shadow. Hanging drops keep a neck to the edge. */
 function dropSVG(r, x, y, s, o){
@@ -1005,10 +1003,6 @@ function specMini(v){
   return h("span",{class:"mini m4", role:"img", "aria-label": v.l + " to " + v.r + ": " + Math.round(v.v * 10) + " of 10" + (v.est ? ", estimated" : "")}, h("span",{class:"dot" + (v.est ? " est" : ""), style:"left:calc(" + Math.round(v.v * 100) + "% - 4px)"}));
 }
 const specIcon = (i, sz) => raw('<svg aria-hidden="true" viewBox="0 0 24 24" width="' + (sz || 18) + '" height="' + (sz || 18) + '" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + (SPEC_ICONS[i] || "") + '</svg>');
-function feelBar(v){
-  if (v == null) return h("span",{class:"muted"},"–");
-  return h("span",{class:"mini", role:"img", "aria-label": v < 0.4 ? "calming" : v > 0.6 ? "lifting" : "balanced"}, h("span",{class:"dot", style:"left:calc(" + Math.round(v * 100) + "% - 4px)"}));
-}
 S.libGroup = "none"; S.libGrpOpen = new Set(); S.libPick = null; S.libCompare = false;
 function runsText(e){ return e.grown.map(p => p.name + (p.run && p.run.dry_g ? " · " + p.run.dry_g + " g dry" : "") + (p.run && p.run.verdict ? " · " + p.run.verdict : "")).join("; "); }
 function renderLibList(){
@@ -1802,7 +1796,7 @@ function renderToday(){
     const cut = new Date(Date.now() - 4 * 864e5).toISOString();
     const items = mine(S.logs).filter(l => l.at > cut).flatMap(l => (l.replies || []).filter(r => r.src !== "you" && !seen[l.id + "|" + r.at]).map(r => ({l, r}))).slice(0, 3);
     fb.hidden = !items.length;
-    /* v75 (KP Dec 20): Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
+    /* v75: Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
        in a sentence, everything else (went well, watch, older replies) behind the + */
     if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").split(/(?<=[.!?])\s/)[0]; };
       const read = () => { for (const {l, r} of items) seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); };
@@ -2169,7 +2163,7 @@ async function saveQuiz(){
   S.qz = null; renderAll(); location.hash = isNew ? "#today" : "#plan";
   S.planRan = null; keepPlans();                          // a new plant gets its first days planned right away
 }
-/* ---------- v62: glance first, depth on tap (KP Nov 25: a principle for the whole app) ----------
+/* ---------- v62: glance first, depth on tap (a principle for the whole app) ----------
    bar(kicker, line, more): one line in simple words with a + on the right; tapping opens the detail. */
 function bar(kicker, line, more, cls){
   if (!more) return h("div",{class:"gbar" + (cls ? " " + cls : "")}, h("div",{class:"gl"}, kicker ? h("span",{class:"gk"}, kicker) : null, h("span",null, line)));
@@ -3199,7 +3193,7 @@ function aiData(p){
 function phaseOn(p, d){ let cur = null; for (const k of ["germ","grow","bloom","dry","cure","done"]){ const st = phaseStart(p, k); if (st && st <= d) cur = k; } return cur || phaseOf(p); }
 /* v54: the dose line under a water change / feed / top-off step: refill to X L, feed to the target EC, about N ml each
    (learned from the grower's own measured feeds, else the dose note), or the expected top-off from past top-offs. */
-/* v70 (KP Dec 9): a feed step shows what to put in, at a glance, from the same live suggestion the log form uses
+/* v70: a feed step shows what to put in, at a glance, from the same live suggestion the log form uses
    (the learned dose, the phase's bottles: Bloom A/B after the flip). Hydro adds the water to top off with, since the
    nutrients go into the top-off water; a pH fix due the same day joins as "pH last". */
 function waterFor(p){
@@ -3244,7 +3238,7 @@ function doseFor(t, p){
   if (/top.?off/i.test(t.title)){ const w = waterFor(p); return w ? w.text : null; }
   return null;
 }
-/* v70: how-to sentences fade once the grower has done it a few times (KP Dec 9: "after a couple of times you know").
+/* v70: how-to sentences fade once the grower has done it a few times ("after a couple of times you know").
    Counted over all their plants; the how-to card behind + keeps the full method. */
 function seasoned(kind){
   const n = S.logs.filter(l => kind === "ph" ? (l.phfix || (l.actions || []).includes("pH adjusted")) : ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed"))).length;

@@ -151,7 +151,6 @@ function moon(P, x, y, R){
   P.ellipse(x + R * 0.45, y - R * 0.1, R * 0.82, R * 0.9, {from: -1.6, span: Math.PI * 1.05, w: 0.6});
   for (let i = 0; i < 18; i++) P.dots(1, () => [x + P.j(R * 1.6) * 6, y + P.j(R) * 1.5 + 10], {r: 0.7});
 }
-function birds(P, x, y, n){ for (let i = 0; i < n; i++){ const bx = x + P.j(40), by = y + P.j(12), s = 3 + P.r() * 3; P.stroke([[bx - s, by - s * 0.4], [bx - s * 0.4, by - s * 0.6], [bx, by]], {w: 0.5, over: 0}); P.stroke([[bx, by], [bx + s * 0.4, by - s * 0.7], [bx + s, by - s * 0.3]], {w: 0.5, over: 0}); } }
 
 function lampScene(P, W, warm, lit){
   // lit === false: lights off, so no warm wash and no rays (the fixture and fan stay)
