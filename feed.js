@@ -40,7 +40,16 @@
   }
   const nowOf = (logs, p) => { const L = mine(logs, p), e = L.filter(l => l.ec != null).pop(); return {run: p.id, phase: phaseOfP(p), water: (p.setup || {}).water || null, ec: e ? +e.ec : null, at: new Date().toISOString()}; };
   const feedK = (logs, p, ec) => learn(everyone(points, logs, p), Object.assign(nowOf(logs, p), ec != null ? {ec} : {}), {k: prior(p).k, w: 0.3});
-  const phK = (logs, p, dir) => learn(everyone(phPoints, logs, p).filter(x => x.dir === dir), nowOf(logs, p), {k: PH0, w: 0.3});
+  /* pH: the stronger the water, the more it takes to move it. With 5 corrections over a real spread of strengths the app
+     fits that as one curve (k = a × EC^b, over every tank), which predicts clearly better than averages; before that, alike ones count most. */
+  function phK(logs, p, dir){
+    const pts = everyone(phPoints, logs, p).filter(x => x.dir === dir), now = nowOf(logs, p), L = learn(pts, now, {k: PH0, w: 0.3});
+    const E = pts.filter(x => x.ec > 0), ec = E.map(x => x.ec); if (!(now.ec > 0) || E.length < 5 || Math.max(...ec) < 2 * Math.min(...ec)) return L;
+    const X = E.map(x => Math.log(x.ec)), Y = E.map(x => Math.log(x.k)), avg = a => a.reduce((s, v) => s + v, 0) / a.length, mx = avg(X), my = avg(Y);
+    const b = Math.max(-1.5, Math.min(0, X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / (X.reduce((s, x) => s + (x - mx) ** 2, 0) + 0.3)));
+    const at = Math.max(Math.min(...ec), Math.min(Math.max(...ec), now.ec)), k = Math.exp(my + b * (Math.log(at) - mx)), off = Math.exp(Math.sqrt(avg(X.map((x, i) => (Y[i] - my - b * (x - mx)) ** 2))));
+    return {k, lo: k / off, hi: k * off, n: pts.length, curve: true};
+  }
   /* before any measured correction: 1 ml in 8 L moves the pH by about 1. Products differ a lot and too much is worse than
      too little, so the guess is a strong product (= a small dose) */
   const PH0 = 8;
@@ -143,6 +152,8 @@
   }
   /* v56 pH Up/Down: log.phfix = {vol, up?: ml, down?: ml, phBefore}. pH after = the next log 15 min–12 h later
      (nothing else changed in between), else this log's pH. k = pH change per ml/L, per direction. */
+  // the strength at that moment when the log itself has none: the last one within 4 days, in the same water
+  const ecNear = (L, i) => { for (let j = i - 1; j >= 0 && hours(L[j].at, L[i].at) <= 96; j--){ if (L[j].ec != null) return +L[j].ec; if (isWC(L[j])) break; } return null; };
   function phPoints(logs, p){
     const L = mine(logs, p), out = [];
     L.forEach((l, i) => {
@@ -155,7 +166,7 @@
       // v80: nutrients in the same log moved the pH too; their share (from feeds without a correction) is taken out
       const nm = isFeed(l) && l.feed ? Object.values(l.feed.ml || {}).reduce((s, x) => s + (+x || 0), 0) : 0, nut = nm ? (nutPh(logs, p) || {k: 0}).k * nm / f.vol : 0;
       const k = dir * (after - f.phBefore - nut) / (ml / f.vol);
-      if (k > 0.05 && k < 40) out.push({at: l.at, dir, k, ec: l.ec != null ? +l.ec : null, phase: phaseAt(p, l), water: waterOf(p, l), run: p.id});
+      if (k > 0.05 && k < 40) out.push({at: l.at, dir, k, ec: l.ec != null ? +l.ec : ecNear(L, i), phase: phaseAt(p, l), water: waterOf(p, l), run: p.id});
     });
     return out;
   }
@@ -233,7 +244,7 @@
     const dir = o.to > o.from ? 1 : -1, L = phK(logs, p, dir), k = L ? L.k : PH0, N = L ? L.n : 0;
     const ml = Math.abs(o.to - o.from) / k * vol, r = ml < 2 ? Math.max(0.1, Math.round(ml * 10) / 10) : Math.round(ml * 2) / 2;
     const name = dir > 0 ? "pH Up" : "pH Down";
-    return {ml: r, dir, n: N, text: "About " + r + " ml " + name + " in " + vol + " L to go from " + o.from + " to ~" + o.to + " (" + (N ? (N < 3 ? "only " : "from ") + N + " measured correction" + (N > 1 ? "s" : "") + (N < 3 ? " so far, so go carefully" : "") : "a careful first guess, not measured yet") + "). Add half, stir, wait 10–15 min, measure, then the rest."};
+    return {ml: r, dir, n: N, text: "About " + r + " ml " + name + " in " + vol + " L to go from " + o.from + " to ~" + o.to + " (" + (N ? (N < 3 ? "only " : "from ") + N + " measured correction" + (N > 1 ? "s" : "") + (N < 3 ? " so far, so go carefully" : L.curve ? ", at your current strength" : "") : "a careful first guess, not measured yet") + "). Add half, stir, wait 10–15 min, measure, then the rest."};
   }
   /* v57 soil watering rhythm: days between waterings (actions Watered / Reservoir refilled), per phase when there are
      ≥ 2 in this phase; with logged pot weights (pot_kg, weighed BEFORE watering) also the weight it usually gets watered at
