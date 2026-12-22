@@ -67,7 +67,7 @@ async function shared(){
 }
 async function plays(){ const r = await api("play"); if (!r.ok) return; const all = D.all = D.all || {};
   await Promise.all((await r.json()).map(f => f.name).filter(n => Guest.parseName(n) && isPlay(n) && !all[n]).slice(-60).map(async n => { const b = await raw("play/" + n).then(x => x.ok ? x.json() : null).catch(() => null); if (b && typeof b === "object"){ all[n] = b; quick = Date.now(); } })); }
-const crew = s => [...new Set(s.plants.flatMap(p => Array.isArray(p.helpers) ? p.helpers : []))], whose = (s, b) => crew(s).includes(b.by) ? b.by : null;
+const whose = (s, b) => Guest.who(b.by), crew = s => [...new Set([...s.plants.flatMap(p => Array.isArray(p.helpers) ? p.helpers : []), ...Object.values(D.all || {}).map(b => Guest.who(b.by)), D.who].filter(Boolean))].slice(0, 12);   // the owner's list, and whoever typed a name
 /* who comes when: the first one to take a day has it, until they give it back */
 function days(s, from){ const back = new Set(Object.values(D.all || {}).map(b => b.ref).filter(Boolean)), took = {};
   for (const [name, b] of Object.entries(D.all || {}).sort((a, b) => a[0] < b[0] ? -1 : 1)) if (/-take-/.test(name) && !back.has(name) && !took[b.date]) took[b.date] = {name, own: (D.own || []).includes(name), who: whose(s, b)};
@@ -100,8 +100,10 @@ function render(){
      
       d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, title: x.title, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
   const next = s.items.filter(x => x.date > D1 && !done[key(x)]).map(x => x.date).sort()[0]; if (next) out.push(h("p", {class: "m"}, "Next: " + Guest.day(next) + "."));
-  const C = crew(s), W = days(s, D1); if (D.who && !C.includes(D.who)) D.who = null;
-  if (C.length) out.unshift(h("div", {class: "who", role: "group", "aria-label": "Who are you?"}, h("span", null, "Who are you?"), C.map(n => h("button", {type: "button", "aria-pressed": D.who === n ? "true" : "false", onclick: () => { D.who = D.who === n ? null : n; save(); render(); }}, n))));
+  const C = crew(s), W = days(s, D1);
+  const own = keep("who", h("input", {type: "text", maxlength: "20", autocomplete: "off", placeholder: C.length ? "or type your name" : "your name or nickname", "aria-label": "Your name"})), pick = n => { D.who = n; delete vals.who; save(); render(); };
+  out.unshift(h("div", {class: "who", role: "group", "aria-label": "Who are you?"}, h("span", null, "Who are you?"), C.map(n => h("button", {type: "button", "aria-pressed": D.who === n ? "true" : "false", onclick: () => pick(D.who === n ? null : n)}, n)),
+    D.who ? null : h("form", {onsubmit: e => { e.preventDefault(); const n = Guest.who(own.value); if (n) pick(C.find(c => c.toLowerCase() === n.toLowerCase()) || n); }}, own, h("button", {type: "submit"}, "That's me"))));
   if (W.length) out.push(h("h2", null, "Who comes when"), h("div", {class: "fr b", id: "when-who"}, W.map(({date, took: t}) => h("div", {class: "day"}, h("b", null, Guest.day(date)), t ? h("span", null, (t.who || (t.own ? "you" : "the other one")) + " ", t.own ? h("button", {type: "button", class: "link", onclick: () => { send("undo", {plant: s.plants[0].id, ref: t.name}); save(); render(); }}, "Give it back") : null)
     : h("button", {type: "button", onclick: () => { send("take", {plant: s.plants[0].id, date}); render(); }}, "I'll take this one")))));
   const H = sofar(s), row = x => h("p", {class: "ev"}, h("span", {class: "m"}, clock(x.at) + (x.who ? " · " + x.who : x.own ? " · you" : "")), h("br"), x.text);
