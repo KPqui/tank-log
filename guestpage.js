@@ -47,7 +47,7 @@ async function load(){
     save();
   } catch(e){ loaded = false; } finally { busy = false; }
   if (over) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) status(); else render();
-  if (loaded && D.sheet && D.visit !== today()){ D.visit = today(); send("visit", {}); } else flush();
+  if (loaded && D.sheet && D.visit !== today()){ D.visits = (D.visits || 0) + (D.visit ? 1 : 0); D.visit = today(); send("visit", {}); } else flush();
 }
 /* pH doses given today from another phone or browser count too */
 async function dosesToday(){
@@ -73,9 +73,11 @@ function render(){
   const open = items.filter(x => !done[key(x)]).length;
   if (!items.length || !open) out.push(h("div", {class: "box fine"}, h("b", null, items.length ? "All done for today. Thank you!" : "Nothing to do today."), " You can still have a look or measure if you like."));
   for (const x of items){ const d = done[key(x)];
-    out.push(h("div", {class: "box" + (d ? " done" : "")}, h("b", null, (d ? "✓ " : "") + lab(x.plant) + x.title), d ? null : h("p", null, x.text),
-      d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
+    out.push(h("div", {class: "box" + (d ? " done" : "")}, h("b", null, (d ? "✓ " : "") + lab(x.plant) + x.title), d ? null : Object.keys(done).some(k => done[k].title === x.title) ? h("details", null, h("summary", {class: "m"}, "How again?"), h("p", null, x.text)) : h("p", null, x.text),   // explained once, then on request
+     
+      d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, title: x.title, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
   const next = s.items.filter(x => x.date > D1 && !done[key(x)]).map(x => x.date).sort()[0]; if (next) out.push(h("p", {class: "m"}, "Next: " + Guest.day(next) + "."));
+  for (const p of s.plants) if (p.water) out.push(h("details", {class: "box", open: !D.visits}, h("summary", null, h("b", null, "A visit, step by step" + (s.plants.length > 1 ? ": " + p.label : ""))), h("ol", null, Guest.visit(p, s, true).map(v => h("li", null, h("b", null, v[0] + ". "), v[1])))));
   for (const p of s.plants) if (Object.keys(p.ranges).length) out.push(measure(p));
   out.push(h("h2", null, "Something is wrong?"), h("div", null, Guest.cards(s).map(c => h("button", {type: "button", "aria-expanded": D.card === c[0] ? "true" : "false", onclick: () => { D.card = D.card === c[0] ? null : c[0]; render(); }}, c[1]))));
   const c = Guest.cards(s).find(c => c[0] === D.card); if (c) out.push(help(c));

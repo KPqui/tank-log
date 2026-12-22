@@ -309,5 +309,175 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-20"
+ },
+ {
+  "id": "coco-coir-basics",
+  "title": "Coco coir: feeding, runoff and CalMag",
+  "area": "nutrition",
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "coco"
+  ],
+  "summary": "Coco coir is a soil-free fibre from coconut husks that holds lots of water and air but almost no food, so every watering carries nutrients. You feed often, let some solution drain out, and compare the runoff with what went in.",
+  "sections": [
+   {
+    "h": "What it is and who it suits",
+    "text": "Coco coir (coco) is shredded coconut husk, often mixed with 10–30 % perlite for extra air. It holds a lot of water yet stays airy, rewets easily after drying, and has almost no nutrients of its own, so it behaves like hydro in a pot: fast growth and quick response to feed changes, but little room for forgotten waterings. It suits growers who will check the pots daily and like measuring. Buy buffered coco: it has been soaked in a calcium solution so it doesn't pull calcium and magnesium out of your feed in the first weeks. Raw or only washed coco can still release potassium and sodium and hold on to calcium and magnesium."
+   },
+   {
+    "h": "What to measure and what to skip",
+    "text": "Measure the feed going in: EC (how salty, in mS/cm) and pH. Then measure the runoff, the solution that drains out of the pot. A University of Florida guide for soilless crops says runoff EC should stay within about 1.0 of the input EC: much higher means salts are building up (too strong a feed or too little water), much lower means the plants eat more than you give. Feed pH around 5.8–6.2 is the target zone NC State researchers give for soilless media (wider safe range 5.5–6.5). Skip testing nitrogen or other single nutrients at home; skip pot weight once the routine works."
+   },
+   {
+    "h": "The routine",
+    "text": "Water with nutrient solution every time, not plain water. Give enough that 10–20 % of what you pour drains out, the range the Florida guide gives for soilless crops; many coco growers aim for the top of that range or a bit more (grower practice). Small plants in big pots may need feed every 2–3 days; big plants in bloom often need it daily or even 2–3 times a day, because coco works best when it never dries out fully. Commercial growers of other crops feed fine coco 6–8 times a day in small doses. Check runoff EC and pH every 3–7 days, or whenever the plants look off."
+   },
+   {
+    "h": "Common failures and early signs",
+    "text": "1) Calcium or magnesium shortage early on, often in unbuffered coco or with soft or reverse-osmosis water: rusty spots or yellowing between veins. Growers add a CalMag product, roughly to an EC of 0.3–0.5 before the base feed (grower practice, not tested). 2) Salt build-up: runoff EC climbing far above input, leaf tips burning. Water more per feed, or give one larger watering at a lower EC. 3) Letting the pot dry out between feeds: wilting and a sudden EC spike in the leftover water. 4) Feeding plain water or 'flushing' often, which starves the plant: a Clemson study in a peat mix found each week of pre-harvest flushing cost flower weight without changing THC. 5) Drifting pH from alkaline tap water."
+   },
+   {
+    "h": "From veg to bloom",
+    "text": "Feed strength usually rises from veg into early bloom and plants drink far more after the flip, so feeding frequency goes up during the stretch (the first 14–21 days of bloom). Keep the same runoff habit and keep checking runoff EC: as plants drink more, salts can concentrate faster. A Bugbee lab study in hydro found that doubling feed EC from 2 to 4 mS/cm did not raise yield, so stronger is not better. Keep feeding until harvest."
+   }
+  ],
+  "related": [
+   "mineral-soil-bottled-nutrients",
+   "living-soil-basics",
+   "stretch-after-flip"
+  ],
+  "sources": [
+   {
+    "t": "Hochmuth et al. 2016, Water and nutrient management guidelines for greenhouse hydroponic vegetable production in Florida (UF/IFAS HS1274)",
+    "u": "https://ask.ifas.ufl.edu/publication/HS1274",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Whipker, Smith, Cockson & Landis 2019, Research results: optimal pH for cannabis (NC State, via Cannabis Business Times)",
+    "u": "https://www.cannabisbusinesstimes.com/nutrition-plant-health/nutrient-matters/article/15698704/research-results-optimal-ph-for-cannabis",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Camberato & Lopez 2009, In-house pH and EC measurements in soilless substrates (Purdue, OFA Bulletin 917)",
+    "u": "https://www.canr.msu.edu/uploads/resources/pdfs/ofa_ph_and_ec.pdf",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Gnanasekaran 2026, Washed, low-EC, or buffered? How to specify coco substrate (Greenhouse Grower)",
+    "u": "https://www.greenhousegrower.com/?p=180860",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Basiri Jahromi et al. 2020, Optimizing substrate available water and coir amendment rate (Water, MDPI)",
+    "u": "https://ars.usda.gov/ARSUserFiles/50820500/GPRG/2020PublicationsandSummaries/2020_Optimizing Substrate Available Water and Coir.pdf",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Alden & Faust 2025, Exploring the legacy practice of flushing in high-CBD cannabis (HortScience 60:1818)",
+    "u": "https://journals.ashs.org/downloadpdf/view/journals/hortsci/60/10/article-p1818.pdf",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Hershkowitz, Westmoreland & Bugbee 2025, Elevated root-zone P and nutrient concentration do not increase yield in medical cannabis (Frontiers in Plant Science)",
+    "u": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1433985/full",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "CANNA: How to use coco coir",
+    "u": "https://www.canna.com.au/articles/how-use-coco-coir-concept",
+    "d": "2026-12-22",
+    "kind": "lore"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-22"
+ },
+ {
+  "id": "mineral-soil-bottled-nutrients",
+  "title": "Potting soil with bottled nutrients: dosing, runoff and salt build-up",
+  "area": "nutrition",
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "soil"
+  ],
+  "summary": "In ordinary potting soil fed from bottles, the mix holds some food and buffers pH, and you add liquid nutrients on a schedule. Start below the bottle chart, water until some drains out, and watch for salts piling up.",
+  "sections": [
+   {
+    "h": "What it is and who it suits",
+    "text": "This is the most common beginner setup: a bagged potting mix (mostly peat with some perlite, often pre-fertilised for the first 14–28 days) plus mineral nutrients from bottles mixed into the water. It is more forgiving than coco or hydro, because the mix holds water and buffers pH, but faster to steer than living soil, because the food is already dissolved. It suits growers who want a simple routine with a measuring cup and a pH pen."
+   },
+   {
+    "h": "What to measure and what to skip",
+    "text": "Measure the pH of the feed going in. NC State researchers give 5.8–6.2 as the target for soilless (peat) mixes and suggest about 0.5 higher for soil in the field; a common grower range for potting soil is 6.0–6.8 (grower practice). Measuring the feed EC (salt strength) helps you stay below the chart. Runoff EC is worth checking now and then, or a pour-through (see below), to catch salt build-up. Skip daily runoff tests: unlike coco, a soil pot changes slowly."
+   },
+   {
+    "h": "Reading the bottle chart and the routine",
+    "text": "Feeding charts are written for strong, healthy plants under ideal light, and they assume you use every bottle in the line; dosing each bottle at its own label rate can make the mix far too strong. Growers usually start at a quarter to a half of the chart and raise it only while the plants stay dark green with clean leaf tips (grower practice). Water when the top 2–3 cm are dry and the pot feels light, which is often every 2–4 days. Water until about 10–20 % drains out and throw away what collects in the saucer, so salts leave the pot instead of soaking back up. Many growers alternate feed and plain water, or feed every watering at lower strength; both work if the runoff stays in range."
+   },
+   {
+    "h": "Salt build-up: the main failure",
+    "text": "Fertiliser salts and hard-water minerals stay behind when water evaporates. Signs: a white crust on the soil or pot rim, brown leaf tips, yellowing, and wilting although the soil is wet. Colorado State extension advises scraping off the crusted top layer and running plain water through the pot a few times, then cutting back the feed. For a pour-through test, water as usual, wait an hour, pour a little more feed on top and test what drips out: UMass extension rates 2.6–4.6 mS/cm as normal for peat mixes by this method, and over 4.6 as high. Other common failures: overwatering small pots (droop, fungus gnats), feeding a pre-fertilised mix in the first 14 days, and pH drift from alkaline tap water."
+   },
+   {
+    "h": "From veg to bloom",
+    "text": "Switch to the bloom part of the chart at the flip, but raise strength slowly: plants grow fast during the stretch (the first 14–21 days of bloom) and drink more, so they need more water before they need much stronger feed. More is not better: in a Utah State study in a peat mix, tripling phosphorus in bloom did not raise yield or cannabinoids, it just washed out in the runoff. Keep feeding through late bloom; a Clemson study found that weeks of plain-water flushing before harvest cost flower weight without changing THC."
+   }
+  ],
+  "related": [
+   "coco-coir-basics",
+   "living-soil-basics",
+   "stretch-after-flip"
+  ],
+  "sources": [
+   {
+    "t": "Colorado State University Extension PlantTalk 1339: Leaching salts from potting mixes",
+    "u": "https://planttalk.colostate.edu/topics/houseplants/1339-leaching-salts-potting-mixes/",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "UMass Extension 2016, Soluble salts / electrical conductivity (EC) for greenhouse crops",
+    "u": "https://www.umass.edu/agriculture-food-environment/greenhouse-floriculture/fact-sheets/soluble-salts-electrical-conductivity-ec-for-greenhouse-crops",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Whipker, Smith, Cockson & Landis 2019, Research results: optimal pH for cannabis (NC State, via Cannabis Business Times)",
+    "u": "https://www.cannabisbusinesstimes.com/nutrition-plant-health/nutrient-matters/article/15698704/research-results-optimal-ph-for-cannabis",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Hochmuth et al. 2016, Water and nutrient management guidelines for greenhouse hydroponic vegetable production in Florida (UF/IFAS HS1274)",
+    "u": "https://ask.ifas.ufl.edu/publication/HS1274",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Nemali 2017, Pour-thru technique of measuring EC of the substrate (Purdue CEA)",
+    "u": "https://www.purdue.edu/hla/sites/cea/article/pour-thru-technique-of-measuring-electrical-conductivity-of-the-substrate/",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Westmoreland & Bugbee 2022, Elevated root-zone phosphorus increases leachate P and does not improve yield or quality (Frontiers in Plant Science)",
+    "u": "https://www.frontiersin.org/articles/10.3389/fpls.2022.1015652/full",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Alden & Faust 2025, Exploring the legacy practice of flushing in high-CBD cannabis (HortScience 60:1818)",
+    "u": "https://journals.ashs.org/downloadpdf/view/journals/hortsci/60/10/article-p1818.pdf",
+    "d": "2026-12-22"
+   },
+   {
+    "t": "Leafly / General Hydroponics: How to use a feed chart (sponsored)",
+    "u": "https://www.leafly.com/news/growing/how-to-use-a-feed-chart-to-grow-better-marijuana",
+    "d": "2026-12-22",
+    "kind": "lore"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-22"
  }
 ]
