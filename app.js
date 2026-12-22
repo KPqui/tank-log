@@ -450,13 +450,13 @@ async function startLocal(){
 }
 /* backup: every file as JSON (photos and sensor files base64), one download; restore writes them back */
 async function makeBackup(withMedia){
-  const files = {};
+  const files = {}; let missed = 0;
   if (isLocal()){ const all = await lall(); for (const [k, v] of Object.entries(all)){ if (v instanceof Blob){ if (withMedia) files[k] = {b64: await blobToB64(v), type: v.type}; } else files[k] = {json: v}; } }
   else { for (const f of Object.keys(FILES)){ const d = (await getJSON(f)).data; if (d != null) files[f] = {json: d}; }
-    if (withMedia) for (const l of S.logs) for (const pth of (l.photos || []).concat(l.files || [])){ const r = await api(pth, null, "application/vnd.github.raw"); if (r.ok){ const b = await r.blob(); files[pth] = {b64: await blobToB64(b), type: b.type}; } } }
+    if (withMedia) for (const l of S.logs) for (const pth of (l.photos || []).concat(l.files || [])){ try { const r = await api(pth, null, "application/vnd.github.raw"); if (!r.ok) throw 0; const b = await r.blob(); files[pth] = {b64: await blobToB64(b), type: b.type}; } catch(e){ missed++; } } }
   const blob = new Blob([JSON.stringify({app:"flowerphile", version:APP_V, made:new Date().toISOString(), files})], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "flowerphile-backup-" + today() + ".json"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-  return Object.keys(files).length;
+  return {n: Object.keys(files).length, missed};
 }
 async function restoreBackup(file){
   const j = JSON.parse(await file.text()); if (!j || j.app !== "flowerphile" || !j.files) throw new Error("Not a Flowerphile backup");
@@ -3137,7 +3137,7 @@ $("#setupform").addEventListener("submit", async e => {
 $("#s-try").addEventListener("click", () => startLocal());
 $("#s-showconnect").addEventListener("click", () => { S.showConnect = true; renderSetup(); $("#s-owner").focus(); });
 $("#s-bk-save").addEventListener("click", async () => { const st = $("#s-bk-status"); st.textContent = "Packing…";
-  try { const n = await makeBackup($("#s-bk-media").checked); st.textContent = "Saved " + n + " files. Keep the file somewhere safe (cloud drive, e-mail to yourself)."; } catch(e){ st.textContent = "Couldn't make the backup: " + (e.message || e); } });
+  try { const {n, missed} = await makeBackup($("#s-bk-media").checked); st.textContent = (missed ? "NOT COMPLETE: " + missed + (missed === 1 ? " photo or file" : " photos or files") + " could not be loaded. Try again with a good connection. " : "") + "Saved " + n + " files. Keep the file somewhere safe (cloud drive, e-mail to yourself)."; } catch(e){ st.textContent = "Couldn't make the backup: " + (e.message || e); } });
 $("#s-bk-file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; const st = $("#s-bk-status"); st.textContent = "Restoring…";
   try { const n = await restoreBackup(f); st.textContent = "Restored " + n + " files."; } catch(err){ st.textContent = err.message || "Couldn't restore."; } e.target.value = ""; });
 $("#s-local-erase").addEventListener("click", async () => {
