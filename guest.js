@@ -29,8 +29,8 @@
     if (e.phase === "cure") put("jar_rh", t.jar_rh, [55, 65]);
     return R;
   }
-  const water = x => x === "mix" ? "the prepared water" : "plain water";
-  const pourText = c => (c.pour === "mix" ? "Shake the canister with the prepared water and use only that." : "Only plain water, nothing else in it.") + " " + (c.fill ? "Fill up to " + c.fill + "." : "Fill up to the usual mark.") + " Pour slowly.";
+  const water = x => x === "mix" ? "the prepared water" : x === "water" ? "plain water" : "the water the owner names";
+  const pourText = c => (c.pour === "mix" ? "Shake the canister with the prepared water and use only that. Close it again; keep it out of the light." : c.pour === "water" ? "Only plain water, nothing else in it." : "Ask the owner which water to use.") + " " + (c.fill ? "Fill up to " + c.fill + "." : "Fill up to the usual mark.") + " Pour slowly.";
   function plain(t, p, c){
     const k = kind(t), hydro = (p.medium || "hydro") === "hydro", fill = c.fill ? " If the water is lower than " + c.fill + ", fill it up to there with " + water(c.pour) + "." : "";
     if (/^(check|remeasure)-/.test(t.gen || "") || k === "remeasure" || /^check:/i.test(t.title)) return hydro
@@ -61,12 +61,22 @@
       for (const [i, d] of days(cfg.from, cfg.to).entries()) if (i % step === 0 && d < cfg.to && !all.some(r => r.plant === p.id && r.date === d && r.title === "Fill up the water")) fills.push({id: "fill-" + d, key: p.id + "|Fill up the water", plant: p.id, date: d, title: "Fill up the water", text: pourText(c) + " About " + t.perDay * step + (i ? "" : " or less") + " L is normal."}); }
     const items = fills.concat(all).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).filter(r => { const k = r.key + r.date; return !seen.has(k) && seen.add(k); }).map(({id, plant, date, title, text}) => ({id, plant, date, title, text}));
     return {v: 1, from: cfg.from, to: cfg.to, contact: cfg.contact || "", note: cfg.note || "", items,
-      plants: on.map(([p, c]) => { const e = env(p), R = ranges(p, e), hydro = !!R.ph, n = days(cfg.from, cfg.to).length - 1;
-        // strength is expected to fall while nobody feeds: only lower than that is news
-        const mix = c.pour === "mix" ? +c.mixEc || 1.5 : 0, end = e.trip && R.ec ? e.trip.ec(n, mix)[0] : null; if (end != null) R.ec = {ok: R.ec.ok, far: [Math.min(R.ec.far[0], end), R.ec.far[1]]};
-        return {id: p.id, label: c.label, water: hydro, ranges: R, moves: hydro ? e.moves || null : null, pour: c.pour || "water", back: hydro && e.back && e.back.back / e.back.n >= 0.75 ? e.back : null,
+      plants: on.map(([p, c]) => { const e = env(p), R = ranges(p, e), hydro = !!R.ph;
+        // strength is expected to fall while nobody feeds: the lowest normal value for each day, so a faster fall still shows
+        let ecDay = null; if (e.trip && R.ec && c.pour){ const mix = c.pour === "mix" ? +c.mixEc || 0 : 0; ecDay = {}; days(cfg.from, cfg.to).forEach((d, i) => { ecDay[d] = Math.min(R.ec.far[0], e.trip.ec(i, mix)[0]); }); }
+        return {id: p.id, label: c.label, water: hydro, ranges: R, moves: hydro ? e.moves || null : null, pour: hydro ? c.pour || null : null, ecDay, back: hydro && e.back && e.back.back / e.back.n >= 0.75 ? e.back : null,
           ph: hydro ? {down: +c.down || 0, up: +c.up || 0, max: Math.max(1, Math.min(4, Math.round(+c.max || MAX))), wait: WAIT} : null}; })};
   }
+
+  /* what still has to be decided before anything goes to a guest: which water, for every water tank */
+  function missing(plants, cfg, env){
+    for (const [i, p] of plants.entries()){ const c = pcfg(cfg, p, i); if (!c.on || !ranges(p, env(p)).ph) continue;
+      if (c.pour !== "water" && c.pour !== "mix") return {plant: p, text: "choose what the guest pours: plain water or water you mixed before."};
+      if (c.pour === "mix" && !(+c.mixEc > 0)) return {plant: p, text: "enter the EC of the water you mixed."}; } return null; }
+  /* the water to recommend from the tank's own data: plain only if the strength stays in the normal zone until the end */
+  const advise = (trip, n, ec) => { if (!trip || !ec) return null; const w = trip.ec(n, 0); return {pour: w[0] >= ec[0] - 0.15 ? "water" : "mix", litres: Math.ceil(trip.high * n), water: w}; };
+  /* the ranges for one day */
+  const on = (pl, d) => pl.ecDay && pl.ecDay[d] != null && pl.ranges.ec ? Object.assign({}, pl.ranges, {ec: {ok: pl.ranges.ec.ok, far: [pl.ecDay[d], pl.ranges.ec.far[1]]}}) : pl.ranges;
 
   /* how much this plant's pH usually moves in a day by itself (median; at least 3 pairs, nothing added in between) */
   function phMoves(logs, run){
@@ -109,8 +119,9 @@
     const stop = why => ({st: Object.assign(st, {stop: true}), do: "stop", text: why + " " + OWNER});
     if (st.stop) return stop("pH " + v + " is still outside the safe zone.");
     if (st.dir && dir !== st.dir) return stop("pH " + v + " has gone past the other side. Never correct in both directions on one day.");
-    if (dir > 0 && pl.back && v >= pl.back.min && !st.doses) return {st, do: "fine", text: "A bit low, and that is okay here: after filling up it was this low before and came back by itself within a day (" + pl.back.back + " of " + pl.back.n + " times). Please add nothing and measure again tomorrow."};
     if (!st.far && !st.doses) return {st: Object.assign(st, {far: 1}), do: "again", text: "pH " + v + " is outside the safe zone (" + far.join("–") + "). Wrong readings are common, so measure once more first: rinse the probe with clean water, stir the water in the tank, wait until the number stands still."};
+    // low pH that tends to come back by itself is still reported, every time; it only never gets pH Up from a guest
+    if (dir > 0 && pl.back) return stop("Twice too low. After filling up this often comes back by itself here (" + pl.back.back + " of " + pl.back.n + " times), so no pH Up.");
     const ml = dir < 0 ? pl.ph.down : pl.ph.up; if (!ml) return stop("Twice outside the safe zone: this one is for the owner.");
     if (st.doses >= pl.ph.max) return stop("That was the most for one day (" + pl.ph.max + ").");
     return {st, do: "dose", dir, ml, bottle: dir < 0 ? "pH Down" : "pH Up", n: st.doses + 1, text: "Still outside. One small dose, then wait."};
@@ -142,11 +153,11 @@
       for (const p of s.plants){ const k = Object.keys(p.ranges); if (k.length && it.some(x => x.plant === p.id)) o.push("<p>" + (many ? esc(p.label) + ": " : "") + k.map(x => '<span class="l">' + esc(NAME[x]) + " <i>&nbsp;</i></span>").join("") + "</p>"); }
       o.push("</div>"); }
     for (const p of s.plants){ const k = Object.keys(p.ranges); if (!k.length) continue;
-      o.push('<div class="b"><h2>Are the numbers right?' + (many ? " " + esc(p.label) : "") + "</h2><ul>" + k.map(x => "<li><b>" + esc(NAME[x]) + "</b>: " + esc(rangeText(x, p.ranges[x])) + "</li>").join("") + "</ul><p>Inside these numbers: all is well, nothing to do. Outside: measure again. Still outside: tell the owner.</p></div>");
-      if (p.ph){ const f = p.ranges.ph.far, can = p.ph.down || p.ph.up;
-        o.push('<div class="b"><h2>pH' + (many ? " " + esc(p.label) : "") + "</h2><p><b>From " + f[0] + " to " + f[1] + ": this is fine, do nothing.</b> " + esc(drift(p)) + (p.back ? " A low number after filling up comes back by itself within a day here; down to " + p.back.min + " just wait." : "") + " Too much correcting does more harm than a number that is a little off.</p>");
+      o.push('<div class="b"><h2>Are the numbers right?' + (many ? " " + esc(p.label) : "") + "</h2><ul>" + k.map(x => "<li><b>" + esc(NAME[x]) + "</b>: " + esc(rangeText(x, p.ranges[x])) + "</li>").join("") + "</ul>" + (p.ecDay ? "<p>The strength slowly falls, that is expected. Lowest that is still normal: " + esc(Object.entries(p.ecDay).map(([d, v]) => day(d) + " " + v).join(", ")) + ".</p>" : "") + "<p>Inside these numbers: all is well, nothing to do. Outside: measure again. Still outside: tell the owner.</p></div>");
+      if (p.ph){ const f = p.ranges.ph.far, can = p.ph.down || (p.ph.up && !p.back);
+        o.push('<div class="b"><h2>pH' + (many ? " " + esc(p.label) : "") + "</h2><p><b>From " + f[0] + " to " + f[1] + ": this is fine, do nothing.</b> " + esc(drift(p)) + " Too much correcting does more harm than a number that is a little off.</p>");
         if (can) o.push("<p>Only below " + f[0] + " or above " + f[1] + ":</p><ol><li>Rinse the probe with clean water, stir the tank, measure again. Fine now? Stop.</li>" +
-          "<li>Still outside: " + [p.ph.down ? "above " + f[1] + " take <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + " contact the owner", p.ph.up ? "below " + f[0] + " take <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + " contact the owner"].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it slowly into the tank, stir gently.</li>" +
+          "<li>Still outside: " + [p.ph.down ? "above " + f[1] + " take <b>" + p.ph.down + " ml pH Down</b>" : "above " + f[1] + " contact the owner", p.ph.up && !p.back ? "below " + f[0] + " take <b>" + p.ph.up + " ml pH Up</b>" : "below " + f[0] + " add nothing and contact the owner" + (p.back ? " (after filling up it often comes back by itself)" : "")].join("; ") + ". Stir it into a glass with about ten times as much plain water, pour it slowly into the tank, stir gently.</li>" +
           "<li>Wait " + p.ph.wait + " minutes. Measure. Back between " + f.join(" and ") + "? Stop, even if it is not in the middle.</li><li>Still outside: at most " + p.ph.max + (p.ph.max === 1 ? " dose" : " doses") + " a day in total. Never use Up and Down on the same day. Then stop and contact the owner.</li></ol><p><b>Careful:</b> " + esc(SAFE) + "</p>");
         else o.push("<p>Outside, twice in a row: add nothing and contact the owner.</p>");
         o.push("</div>"); } }
@@ -173,5 +184,5 @@
     const card = f.kind === "help" ? cards(ctx.sheet).find(c => c[0] === b.card) : null, s = txt(b.text, 500); if (!s && !card) return null;
     l.note = (card ? "Guest needs help: " + card[1] + ". " : "Guest: ") + s; if (f.kind === "help") l.help = true; return l;
   }
-  window.Guest = {options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
+  window.Guest = {missing, advise, on, options, build, phMoves, phDose, verdict, phStep, dosed, doseSteps, SAFE, cards, html, days, day, fileName, parseName, toLog, rangeText, NAME, LIMIT, WAIT, MAX};
 })();

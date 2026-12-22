@@ -2980,7 +2980,7 @@ async function guestPut(g, path, data){
   const r = await ghost(g, "/contents/" + path, {method:"PUT", body:JSON.stringify(body)}); if (!r.ok) throw new StoreError(r.status === 401 ? "auth" : "http", r.status);
 }
 async function guestSync(){
-  const g = S.gk, a = S.guest; if (!g || !a || !a.on || !window.Guest || S.gBusy) return; S.gBusy = true;
+  const g = S.gk, a = S.guest; if (!g || !a || !a.on || !window.Guest || S.gBusy || Guest.missing(awayPlants(), a, awayEnv)) return; S.gBusy = true;
   try {
     const sheet = awaySheet(a), l = await ghost(g, "/contents/entries"); if (l.status === 401) throw new StoreError("auth", 401);
     if (l.ok){
@@ -3009,11 +3009,12 @@ function guestLine(p){
 }
 /* what the guest pours, with what this tank does in that time (Feed.trip) */
 function awayPour(p, c, a, edit){
-  const t = awayTrip(p), n = Math.max(1, daysBetween(a.from, a.to)), e = +c.mixEc || 1.5, b = h("div",{style:"display:flex;flex-direction:column;gap:6px"}), say = x => x[0] === x[1] ? "~" + x[0] : x[0] + "–" + x[1];
-  if (t) b.append(h("p",{class:"sub", style:"margin:0"}, "From " + t.n + " stretches in this stage: about " + t.perDay + " L a day, up to " + t.high + ". A full tank lasts about " + t.lasts + " days. For " + n + " days have at least " + Math.ceil(t.high * n) + " L ready."),
-    h("p",{class:"sub", style:"margin:0"}, "Strength after " + n + " days: with plain water EC " + say(t.ec(n, 0)) + ", with ready-mixed water (EC " + e + ") " + say(t.ec(n, e)) + "."));
-  b.append(h("div",{class:"chips", role:"group", "aria-label":"What the guest pours"}, [["water","Plain water"],["mix","Water I mixed before"]].map(([v, l]) => h("button",{type:"button", class:"chip", "aria-pressed": (c.pour || "water") === v ? "true" : "false", onclick:() => { c.pour = v; edit(); renderAway(); }}, l))));
-  if (c.pour === "mix"){ const i = h("input",{type:"text", inputmode:"decimal", oninput:x => { c.mixEc = num(x.target.value); edit(); }}); i.value = c.mixEc || ""; i.placeholder = "1.5"; b.append(h("label",{class:"f"}, "EC of your mix", i)); }
+  const t = awayTrip(p), n = Math.max(1, daysBetween(a.from, a.to)), e = +c.mixEc || null, adv = t && Guest.advise(t, n, targetsOf(p).ec), b = h("div",{style:"display:flex;flex-direction:column;gap:6px"}), say = x => x[0] === x[1] ? "~" + x[0] : x[0] + "–" + x[1];
+  if (t) b.append(h("p",{class:"sub", style:"margin:0"}, "From " + t.n + " stretches in this stage: about " + t.perDay + " L a day, up to " + t.high + ". A full tank lasts about " + t.lasts + " days."), h("p",{style:"margin:0"}, h("b",null, "Prepare at least " + adv.litres + " L for " + n + " days"), ", and someone should fill up at least every " + Math.max(1, Math.floor(t.lasts)) + " day" + (t.lasts >= 2 ? "s" : "") + "."),
+    h("p",{style:"margin:0"}, h("b",null, "Recommended: " + (adv.pour === "mix" ? "water you mixed before" : "plain water")), adv.pour === "mix" ? ". With plain water your plant would run out of food." : ". The strength stays in the normal zone."),
+    h("p",{class:"sub", style:"margin:0"}, "Strength after " + n + " days: with plain water EC " + say(t.ec(n, 0)) + "" + (e ? ", with your mix (EC " + e + ") " + say(t.ec(n, e)) : "") + "."));
+  b.append(h("div",{class:"chips", role:"group", "aria-label":"What the guest pours"}, [["water","Plain water"],["mix","Water I mixed before"]].map(([v, l]) => h("button",{type:"button", class:"chip", "aria-pressed": c.pour === v ? "true" : "false", onclick:() => { c.pour = v; edit(); renderAway(); }}, l))));
+  if (c.pour === "mix"){ const i = h("input",{type:"text", inputmode:"decimal", oninput:x => { c.mixEc = num(x.target.value); edit(); }}); i.value = c.mixEc || ""; i.placeholder = "measured"; b.append(h("label",{class:"f"}, "EC of your mix", i), h("p",{class:"sub", style:"margin:0"}, "Keep it closed and out of the light: light lets algae grow. How long a mix keeps is not reliably documented, so mix it fresh just before you leave, and don't use it if it smells or turns cloudy.")); }
   return b;
 }
 function sheetOut(doc, how){
@@ -3034,7 +3035,7 @@ function renderAway(){
     a.to > addDays(T, 7) ? h("p",{class:"sub", style:"margin:0"}, "The plan reaches 7 days ahead. For a longer time, open the app once in between.") : null,
     field(a, "contact", "How to reach you", {placeholder:"optional, the guest sees it"}), field(a, "note", "A line for your guest", {placeholder:"e.g. where the meter is"})];
   awayPlants().forEach((p, i) => { const c = a.plants[p.id] = Object.assign({on:true, label:"Plant " + (i + 1), fill:"", max:Guest.MAX}, a.plants[p.id]), hydro = !!Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].water;
-    const hint = dir => { const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
+    const hint = dir => { const bk = awayEnv(p).back; if (dir > 0 && bk && bk.back / bk.n >= 0.75) return "Not used: a low pH after a mix came back by itself " + bk.back + " of " + bk.n + " times here, so the guest contacts you instead."; const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
     out.push(fold("aw-" + i, p.name + (c.on ? "" : " · not included"),
       h("label",{style:"display:flex;gap:8px;align-items:center"}, (() => { const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { c.on = e.target.checked; edit(); renderAway(); }}); x.checked = c.on; return x; })(), "The guest looks after this one"),
       field(c, "label", "Name the guest sees"), hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, hydro ? awayPour(p, c, a, edit) : null,
@@ -3045,6 +3046,7 @@ function renderAway(){
     const t = h("input",{type:"text", "aria-label":"Title", oninput:e => { it().title = e.target.value; edit(); }}), d = h("textarea",{rows:"3", "aria-label":"What to do", oninput:e => { it().text = e.target.value; edit(); }}); t.value = o.title; d.value = o.text;
     return h("div",{style:"display:grid;grid-template-columns:28px 1fr;gap:6px"}, x, h("div",null, t, d, h("span",{class:"sub"}, o.label + " · " + o.dates.map(short).join(", ")))); }), h("p",{class:"sub", style:"margin:0"}, "Feeding, light, pruning and other big steps are never handed over.")));
   const check = () => { if (!a.from || !a.to || a.to < a.from) return "The day you're back must be after the first day.";
+    { const m = Guest.missing(awayPlants(), a, awayEnv); if (m) return m.plant.name + ": " + m.text; }
     for (const p of awayPlants()){ const c = a.plants[p.id]; for (const [k, dir] of [["down", -1], ["up", 1]]){ const s = c[k] ? Guest.phDose(p, S.logs, dir, targetsOf(p)) : null; if (c[k] < 0 || (s && c[k] > s.full)) return p.name + ": " + c[k] + " ml pH " + (dir > 0 ? "Up" : "Down") + " is more than a full correction (~" + s.full + " ml). Take less."; } } return null; };
   const store = async on => { const bad = check(); if (bad){ say(bad); return false; } a.on = on; try { S.guest = await mutate("guest.json", () => clone(a), "away"); S.awayDraft = null; cache(); return true; } catch(e){ say("Couldn't save. Try again."); return false; } };
   out.push(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { if (await store(true)){ say("Saved." + (S.gk ? " Updating the guest page…" : " Now print the sheet.")); renderAll(); guestSync(); } }}, "Save"),
@@ -3056,7 +3058,8 @@ function renderAway(){
       h("button",{type:"button", class:"btn sm", style:"align-self:flex-start", onclick:async () => { const x = {owner:d.owner.trim(), repo:d.repo.trim(), token:d.token.trim()}, bad = await guestCheck(x); if (bad) return say(bad);
         S.gk = x; S.gDraft = null; gkSave(); if (await store(true)){ await guestSync(); say(S.gk && S.gk.err ? S.gk.err : "Connected. Send the link in a private chat."); } }}, "Connect the guest page"))); }
   else { const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "guest.html#k=" + b64enc(JSON.stringify({o:g.owner, r:g.repo, t:g.token})).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    out.push(fold("aw-live", "Live page for the guest", h("p",{class:"sub", style:"margin:0"}, (g.last ? "Last visit " + fmtTime(g.last) : "No visit yet") + (g.at ? " · updated " + fmtTime(g.at) : "") + (g.exp ? " · key expires " + g.exp : "")), g.err ? h("span",{class:"warnline"}, g.err) : null,
+    if (Guest.missing(awayPlants(), a, awayEnv)) out.push(h("p",{class:"sub", style:"margin:0"}, "The guest link appears once the water is chosen."));
+    else out.push(fold("aw-live", "Live page for the guest", h("p",{class:"sub", style:"margin:0"}, (g.last ? "Last visit " + fmtTime(g.last) : "No visit yet") + (g.at ? " · updated " + fmtTime(g.at) : "") + (g.exp ? " · key expires " + g.exp : "")), g.err ? h("span",{class:"warnline"}, g.err) : null,
       g.exp && g.exp <= a.to ? h("span",{class:"warnline"}, "The key expires before you're back.") : null,
       h("p",{class:"sub", style:"margin:0"}, "Whoever has the link can read and change the guest page (not your own store). Send it to one person, in a private chat."),
       h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { try { if (navigator.share) await navigator.share({url}); else { await navigator.clipboard.writeText(url); say("Link copied."); } } catch(e){ if (e.name !== "AbortError") say("Couldn't share. Try Copy."); } }}, "Send the link"),

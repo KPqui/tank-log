@@ -99,14 +99,14 @@ function measure(p){
   if (waiting) box.append(h("div", {class: "box wait", role: "timer"}, h("p", null, "Let it settle. Measure pH again in"), h("p", {class: "big", "data-until": s.until}, left(s.until)), h("p", null, "You can close this page meanwhile."), h("p", {class: "m"}, "Dose " + s.st.doses + " of at most " + p.ph.max + " today.")));
   else if (s.until && !s.after) box.append(h("div", {class: "box wait"}, h("b", null, "Now measure pH again."), " Stir the water first."));
   const inputs = {}, msg = h("p", {role: "alert"});
-  for (const [k, R] of Object.entries(p.ranges)){ if (k === "ph" && waiting) continue;
+  for (const [k, R] of Object.entries(Guest.on(p, today()))){ if (k === "ph" && waiting) continue;
     box.append(h("label", null, Guest.NAME[k], h("span", {class: "m"}, " · " + Guest.rangeText(k, R)), inputs[k] = keep(p.id + k, h("input", {type: "text", inputmode: "decimal", autocomplete: "off"})))); }
   box.append(h("button", {type: "button", class: "main", disabled: today() < D.sheet.from, onclick: () => { const v = {}, bad = [];
     for (const [k, i] of Object.entries(inputs)){ const t = i.value.trim().replace(",", "."); if (!t) continue; const x = /^\d+(\.\d+)?$/.test(t) ? +t : NaN, L = Guest.LIMIT[k]; if (!(x >= L[0] && x <= L[1])) bad.push(Guest.NAME[k]); else v[k] = x; }
     if (bad.length){ msg.textContent = bad.join(", ") + ": this number cannot be right. Please check the display and type it again."; return; }
     if (!Object.keys(v).length){ msg.textContent = "Type at least one number."; return; }
     for (const k of Object.keys(inputs)) delete vals[p.id + k];
-    const list = Object.entries(v).map(([k, x]) => { if (k !== "ph") return Object.assign({k, v: x}, Guest.verdict(k, x, p.ranges[k], p));
+    const list = Object.entries(v).map(([k, x]) => { if (k !== "ph") return Object.assign({k, v: x}, Guest.verdict(k, x, Guest.on(p, today())[k], p));
       const r = Guest.phStep(s.st, x, p); s.st = r.st; s.after = true; s.last = x; s.dose = r.do === "dose" ? {dir: r.dir, ml: r.ml, bottle: r.bottle, n: r.n} : null;
       return {k, v: x, level: r.do === "fine" ? "fine" : r.do === "again" ? "wait" : "far", text: r.text}; });
     D.res = Object.assign({}, D.res, {[p.id]: {day: today(), list}}); send("read", {plant: p.id, values: v}); save(); render(); $("#m-" + CSS.escape(p.id)).scrollIntoView(); }}, "Check my numbers"), msg);

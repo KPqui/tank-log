@@ -272,14 +272,14 @@
   }
   const touched = l => isFeed(l) || isWC(l) || !!l.phfix || +l.top_l > 0 || (l.actions || []).some(a => /ph adjusted|topped off/i.test(a));
   /* v80 does a low pH after mixing come back by itself? Every reading under `lo` right after a mix or fix, and the next one
-     8–26 h later (a "before" value of the next feed counts). → {n, back, min (lowest that did), rise} from 3 cases on, else null */
+     8–26 h later (a "before" value of the next feed counts). → {n, back, rise} from 3 cases on, else null */
   function phBack(logs, p, lo){
     const L = mine(logs, p), C = [];
     L.forEach((l, i) => { if (l.ph == null || +l.ph >= lo || !touched(l)) return;
       for (let j = i + 1; j < L.length; j++){ const n = L[j], h = hours(l.at, n.at), t = touched(n); if (h > 26) break;
         const v = t ? (n.before || {}).ph ?? (n.feed || {}).phBefore : n.ph; if (h >= 8 && v != null){ C.push({a: +l.ph, b: +v}); break; } if (t) break; } });
     if (C.length < 3) return null; const ok = C.filter(c => c.b >= lo - 0.1), rise = C.map(c => c.b - c.a).sort((a, b) => a - b);
-    return {n: C.length, back: ok.length, min: ok.length ? Math.min(...ok.map(c => c.a)) : null, rise: Math.round(rise[rise.length >> 1] * 10) / 10};
+    return {n: C.length, back: ok.length, rise: Math.round(rise[rise.length >> 1] * 10) / 10};
   }
   /* v80 what a tank does while nobody feeds it, from this stage's own stretches between a fill and the next gauge + EC reading:
      → {perDay, high (litres), lasts (days from full to gauge 0), n, ec(days, pour): [low, high] strength} or null (needs 4 stretches and a gauge) */
