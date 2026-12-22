@@ -62,7 +62,18 @@
     }
     return s;
   }
+  /* the tank for the care guide (guest.js): cut open, water up to a mark, roots, air stone with bubbles */
+  function tank(o){ o = o || {}; const y = o.level || 74; let s = P("M30 58 L36 112 L84 112 L90 58", {w: 1}) + P("M26 58 L94 58", {w: 1.2}) + '<path d="M' + F1(30 + (y - 58) * 0.11) + " " + y + ' q8 -2.5 15 0 t15 0 t15 0 t' + F1(15 - (y - 58) * 0.22) + ' 0 L84 111 L36 111Z" style="fill:var(--soak);fill-opacity:.28"/>';
+    for (let i = 0; i < 6; i++) s += P("M" + (54 + i * 2.6) + " 58 q" + (i % 2 ? 4 : -4) + " 14 " + (i % 2 ? -2 : 2) + " " + (26 + (i * 7) % 11), {w: 0.5, op: 0.8});
+    if (o.air) for (const [x, yy, r] of [[45, 104, 2.2], [48, 96, 1.6], [44, 88, 1.9], [49, 82, 1.2], [75, 103, 2], [72, 95, 1.5], [77, 88, 1.7], [73, 81, 1.1]]) s += '<circle cx="' + x + '" cy="' + yy + '" r="' + r + '" fill="none" stroke="currentColor" stroke-width=".7"/>';
+    return s; }
   const FIG = {
+    gAir: () => svg(tank({air: true}) + P("M60 58 L60 40", {w: 1.2}) + pair(60, 48, 11) + '<rect x="96" y="92" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width=".9"/>' + P("M96 97 Q88 96 88 104 Q87 109 76 109", {w: 0.7}) + '<rect x="66" y="107" width="11" height="4" rx="2" fill="currentColor" opacity=".55"/>' + P("M101 87 q2 -2 0 -4 M106 87 q2 -2 0 -4 M111 87 q2 -2 0 -4", {w: 0.6}) + T(104, 116, "hum", {size: 7}), "18 30 102 90"),
+    gFill: mark => svg(tank({level: 70}) + P("M22 70 L34 70 M86 70 L98 70", {w: 0.8, dash: "2 1.6"}) + T(112, 72.5, mark || "mark", {size: 8.5}) + '<g transform="rotate(38 30 26)"><rect x="16" y="10" width="26" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="1"/><rect x="17" y="24" width="24" height="15" rx="2" style="fill:var(--soak);fill-opacity:.28"/><path d="M21 10 V6 H28 V10 M33 10 q0 -6 5 -4 l2 4" fill="none" stroke="currentColor" stroke-width=".9"/></g>' + P("M46 22 Q52 30 51 56", {w: 0.9}) + P("M48.500 23 Q55 32 54 56", {w: 0.5, op: 0.7}) + P("M60 58 L62 44", {w: 1.1}) + pair(62, 48, 9), "8 4 116 114"),
+    gLook: () => svg(lid() + plant(5), PV),
+    gLamp: gap => svg('<rect x="34" y="14" width="44" height="7" rx="2" style="fill:var(--warm);fill-opacity:.4" stroke="currentColor" stroke-width="1"/>' + P("M56 14 V7 M44 7 H68", {w: 0.7}) + [38, 47, 56, 65, 74].map((x, i) => P("M" + x + " 25 L" + (x + (i - 2) * 2) + " 33", {w: 0.7, col: "var(--warm)"})).join("") + lid() + plant(3) + P("M88 22 V60 M85 27 L88 22 L91 27 M85 55 L88 60 L91 55", {w: 0.8}) + P("M64 61 H92", {w: 0.4, dash: "1.5 1.5"}) + T(94, 40, gap || "", {anchor: "start", size: 8}) + T(94, 49, gap ? "or more" : "", {anchor: "start", size: 7}), "16 2 106 116"),
+    gProbe: () => svg(tank() + '<rect x="66" y="22" width="15" height="68" rx="4" style="fill:var(--paper)" stroke="currentColor" stroke-width="1"/><rect x="68.500" y="29" width="10" height="12" fill="none" stroke="currentColor" stroke-width=".7"/>' + T(73.5, 37.5, "6.0", {size: 6}) + P("M71 90 L73.500 98 L76 90", {w: 0.8}), "18 14 86 104"),
+    gClose: () => svg('<rect x="22" y="18" width="48" height="92" rx="3" fill="none" stroke="currentColor" stroke-width="1.1"/>' + P("M27 24 H65 V104 H27 Z", {w: 0.5, op: 0.6}) + P("M60 58 V72", {w: 1.6}) + '<g transform="rotate(9 92 70)"><rect x="79" y="46" width="26" height="46" rx="4" fill="none" stroke="currentColor" stroke-width="1"/><rect x="82" y="52" width="20" height="32" fill="none" stroke="currentColor" stroke-width=".5"/>' + P("M92 82 V64", {w: 0.9}) + pair(92, 74, 8) + leaf(92, 66, -90, 6) + '</g>', "14 10 104 106"),
     count: () => svg(lid() + plant(5, {numbers: true, mark: 3}), PV),
     cut3: () => svg(lid() + plant(5, {cutAt: 3}), PV),
     twoTops: () => svg(lid() + plant(3, {noTip: true}) + vShoots(60, 67, 30, {nodes: 2}) + arrow(30, 50, 44, 40, {bend: 4}) + T(26, 56, "2 new tops"), "10 30 100 90"),
@@ -228,6 +239,6 @@
   ];
   const byId = id => H.find(x => x.id === id) || null;
   function find(title){ if (!title) return null; for (const x of H) if (x.match.test(title)) return x; return null; }
-  function fig(id){ return FIG[id] ? FIG[id]() : ""; }
+  function fig(id, label){ return FIG[id] ? FIG[id](label && String(label).replace(/[&<>"]/g, "").slice(0, 12)) : ""; }
   window.HowTo = {all: H, byId, find, fig};
 })();
