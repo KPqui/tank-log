@@ -1,8 +1,8 @@
 // App shell cache: network first; the cached copy when the network fails, answers with an error or takes over 4 s.
 // Raise CACHE and every ?v= together on a release, so an old page never mixes with new scripts.
 // Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v81";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=81", "./bgart.js?v=81","./stylize.js?v=81","./rules.js?v=81","./feed.js?v=81","./chart.js?v=81","./bridge.js?v=81","./howto.js?v=81","./quiz.js?v=81","./branches.js?v=81","./ai.js?v=81","./steps.js?v=81","./outbox.js?v=81","./guest.js?v=81","./guestpage.js?v=81","./guest.html", "./app.js?v=81", "./icons/icon-192.png", "./icons/icon-512.png"];
+const CACHE = "flowerphile-v82";
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=82", "./bgart.js?v=82","./stylize.js?v=82","./rules.js?v=82","./feed.js?v=82","./chart.js?v=82","./bridge.js?v=82","./howto.js?v=82","./quiz.js?v=82","./branches.js?v=82","./ai.js?v=82","./steps.js?v=82","./outbox.js?v=82","./guest.js?v=82","./guestpage.js?v=82","./guest.html", "./app.js?v=82", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
