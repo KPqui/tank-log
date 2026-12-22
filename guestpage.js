@@ -23,14 +23,14 @@ const raw = path => api(path, {headers: {Accept: "application/vnd.github.raw"}})
 /* ---- sending ---- */
 const isPlay = n => /-play-/.test(n), at = n => (isPlay(n) ? "play/" : "entries/") + n;   // game moves in their own folder: they never crowd out or reach the owner's log
 let quick = 0, sending = false, over = false;
-function send(kind, body){ const name = Guest.fileName(kind, Date.now()); (D.queue = D.queue || []).push({name, body}); (D.all = D.all || {})[name] = body; (D.own = D.own || []).push(name); save(); flush(); return name; }
+function send(kind, body){ if (D.who && kind !== "visit" && kind !== "play") body.by = D.who; const name = Guest.fileName(kind, Date.now()); (D.queue = D.queue || []).push({name, body}); (D.all = D.all || {})[name] = body; (D.own = D.own || []).push(name); save(); flush(); return name; }
 async function flush(){
   if (sending || !D.cfg || over) return status(); sending = true; let ok = true;
   try { while ((D.queue || []).length){ const x = D.queue[0];
       const r = await api(at(x.name), {method: "PUT", body: JSON.stringify({message: "entry", content: b64(JSON.stringify(x.body)), committer: {name: "guest", email: "guest@example.invalid"}, author: {name: "guest", email: "guest@example.invalid"}})});
       if (r.status === 401){ ended(); break; }
       if (!r.ok && !(r.status === 422 && (await api(at(x.name))).ok)){ ok = false; break; }   // 422 = it had already arrived
-      D.queue = D.queue.filter(q => q.name !== x.name); if (!/^(visit|play)$/.test(Guest.parseName(x.name).kind)) D.sent = today(); save(); }
+      D.queue = D.queue.filter(q => q.name !== x.name); if (!/^(visit|play|take)$/.test(Guest.parseName(x.name).kind)) D.sent = today(); save(); }
   } catch(e){ ok = false; }
   sending = false; status(ok ? null : "off");
 }
@@ -67,13 +67,18 @@ async function shared(){
 }
 async function plays(){ const r = await api("play"); if (!r.ok) return; const all = D.all = D.all || {};
   await Promise.all((await r.json()).map(f => f.name).filter(n => Guest.parseName(n) && isPlay(n) && !all[n]).slice(-60).map(async n => { const b = await raw("play/" + n).then(x => x.ok ? x.json() : null).catch(() => null); if (b && typeof b === "object"){ all[n] = b; quick = Date.now(); } })); }
+const crew = s => [...new Set(s.plants.flatMap(p => Array.isArray(p.helpers) ? p.helpers : []))], whose = (s, b) => crew(s).includes(b.by) ? b.by : null;
+/* who comes when: the first one to take a day has it, until they give it back */
+function days(s, from){ const back = new Set(Object.values(D.all || {}).map(b => b.ref).filter(Boolean)), took = {};
+  for (const [name, b] of Object.entries(D.all || {}).sort((a, b) => a[0] < b[0] ? -1 : 1)) if (/-take-/.test(name) && !back.has(name) && !took[b.date]) took[b.date] = {name, own: (D.own || []).includes(name), who: whose(s, b)};
+  return [...new Set(s.items.filter(x => x.date >= from && !(D.done || {})[key(x)]).map(x => x.date))].sort().slice(0, 10).map(date => ({date, took: took[date]})); }
 const localDay = at => new Date(at).toLocaleDateString("sv"), clock = at => Guest.day(localDay(at)) + ", " + new Date(at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
 /* what happened so far, newest first: [when, text, whose] */
 function sofar(s){
   const all = D.all || {}, back = new Set(Object.values(all).map(b => b.ref).filter(Boolean)), txt = x => String(x || "").slice(0, 500);
   return Object.entries(all).map(([name, b]) => { const n = Guest.parseName(name); if (!n || back.has(name) || isPlay(name) || localDay(n.at) < s.from || !s.plants.some(p => p.id === b.plant)) return null; const it = s.items.find(x => x.id === b.id), c = Guest.cards(s).find(c => c[0] === b.card);
     const t = n.kind === "tick" ? it && it.title : n.kind === "read" ? Object.keys(Guest.NAME).filter(k => b.values && typeof b.values[k] === "number").map(k => Guest.NAME[k] + " " + b.values[k]).join(", ") : n.kind === "up" || n.kind === "down" ? "One dose pH " + (n.kind === "up" ? "Up" : "Down") : n.kind === "note" ? "“" + txt(b.text) + "”" : n.kind === "help" ? "Needs help: " + (c ? c[1] : "") + (b.text ? ". “" + txt(b.text) + "”" : "") : null;
-    return t ? {at: n.at, text: lab(b.plant) + t, own: (D.own || []).includes(name), fill: n.kind === "tick" && it.title === "Fill up the water" ? b.plant : null} : null; }).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1); }
+    return t ? {at: n.at, text: lab(b.plant) + t, own: (D.own || []).includes(name), who: whose(s, b), fill: n.kind === "tick" && it.title === "Fill up the water" ? b.plant : null} : null; }).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1); }
 
 /* ---- the page ---- */
 const ph = id => { D.ph = D.ph || {}; if (!D.ph[id] || D.ph[id].date !== today()) D.ph[id] = {date: today(), st: {}}; return D.ph[id]; };
@@ -95,7 +100,11 @@ function render(){
      
       d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, title: x.title, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
   const next = s.items.filter(x => x.date > D1 && !done[key(x)]).map(x => x.date).sort()[0]; if (next) out.push(h("p", {class: "m"}, "Next: " + Guest.day(next) + "."));
-  const H = sofar(s), row = x => h("p", {class: "ev"}, h("span", {class: "m"}, clock(x.at) + (x.own ? " · you" : "")), h("br"), x.text);
+  const C = crew(s), W = days(s, D1); if (D.who && !C.includes(D.who)) D.who = null;
+  if (C.length) out.unshift(h("div", {class: "who", role: "group", "aria-label": "Who are you?"}, h("span", null, "Who are you?"), C.map(n => h("button", {type: "button", "aria-pressed": D.who === n ? "true" : "false", onclick: () => { D.who = D.who === n ? null : n; save(); render(); }}, n))));
+  if (W.length) out.push(h("h2", null, "Who comes when"), h("div", {class: "fr b", id: "when-who"}, W.map(({date, took: t}) => h("div", {class: "day"}, h("b", null, Guest.day(date)), t ? h("span", null, (t.who || (t.own ? "you" : "the other one")) + " ", t.own ? h("button", {type: "button", class: "link", onclick: () => { send("undo", {plant: s.plants[0].id, ref: t.name}); save(); render(); }}, "Give it back") : null)
+    : h("button", {type: "button", onclick: () => { send("take", {plant: s.plants[0].id, date}); render(); }}, "I'll take this one")))));
+  const H = sofar(s), row = x => h("p", {class: "ev"}, h("span", {class: "m"}, clock(x.at) + (x.who ? " · " + x.who : x.own ? " · you" : "")), h("br"), x.text);
   if (H.length) out.push(h("h2", null, "So far"), h("div", {class: "fr", id: "sofar"}, H.slice(0, 5).map(row), H.length > 5 ? h("details", null, h("summary", {class: "m"}, "Earlier (" + (H.length - 5) + ")"), H.slice(5).map(row)) : null));
   for (const p of s.plants){ const f = H.find(x => x.fill === p.id); if (f && p.trip){ const by = new Date(f.at); by.setDate(by.getDate() + Math.max(1, Math.floor(p.trip.lasts))); out.push(h("p", null, h("b", null, lab(p.id) + "Next fill-up by " + Guest.day(by.toLocaleDateString("sv")) + "."))); } }
   if (s.note) out.push(h("div", {class: "fr b"}, h("p", null, h("b", null, "From me for this time: "), s.note)));
