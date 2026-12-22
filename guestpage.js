@@ -116,9 +116,13 @@ function render(){
   const c = Guest.cards(s).find(c => c[0] === D.card); if (c) out.push(help(c));
   const n = h("textarea", {rows: "2", id: "note", oninput: e => { D.note = e.target.value; save(); }}); n.value = D.note || "";
   out.push(h("h2", null, "Message"), h("label", null, "Anything you noticed. The owner reads it, and so does everyone with this link.", n), h("button", {type: "button", onclick: () => { if (!n.value.trim()) return; send("note", {plant: s.plants[0].id, text: n.value.trim().slice(0, 500)}); D.note = ""; save(); render(); }}, "Send"), contact(),
-    part(Guest.about(s, true)), h("p", {class: "m"}, "Water, measure, report. Please never add anything else, no plant food. When in doubt, do less and ask."), GuestGame.draw({moves: Object.entries(D.all || {}).filter(x => isPlay(x[0])), me: D.me = D.me || Math.random().toString(36).slice(2, 8), send: b => { quick = Date.now(); send("play", b); render(); }}));
+    part(Guest.about(s, true)), h("button", {type: "button", onclick: paper}, "Print or save as PDF"), h("p", {class: "m"}, "Water, measure, report. Please never add anything else, no plant food. When in doubt, do less and ask."), GuestGame.draw({moves: Object.entries(D.all || {}).filter(x => isPlay(x[0])), me: D.me = D.me || Math.random().toString(36).slice(2, 8), send: b => { quick = Date.now(); send("play", b); render(); }}));
   $("#main").replaceChildren(...out.filter(Boolean)); status();
 }
+/* the printed guide, the same one the owner's app makes: laid out next to the page and shown only on paper */
+function paper(){ const s = D.sheet, old = $("#paper"), pic = plate(s.plate); if (old) old.remove();
+  const e = part(Guest.html(s, {plate: pic ? '<img alt="" src="' + pic + '">' : ""}).replace(/^[\s\S]*<body>|<\/body>[\s\S]*$/g, "")); e.id = "paper"; document.body.append(e);
+  Promise.all([...e.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => window.print()); }
 function undo(x){ const k = key(x), d = D.done[k], q = (D.queue || []).findIndex(e => e.name === d.name && !(sending && D.queue[0] === e)); delete D.done[k];
   if (q >= 0){ D.queue.splice(q, 1); delete (D.all || {})[d.name]; } else send("undo", {plant: x.plant, id: x.id, ref: d.name}); save(); render(); }
 function help(c){ const t = keep("help", h("textarea", {rows: "2"})), pick = D.sheet.plants.length > 1 ? h("select", null, D.sheet.plants.map(p => h("option", {value: p.id}, p.label))) : null;
