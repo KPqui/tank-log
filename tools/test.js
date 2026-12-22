@@ -95,4 +95,17 @@ const tank = plant({setup: {volume: 10, gaugeFull: 10}}), run = [0, 1, 2, 3, 4, 
 test("trip: what a tank drinks and eats, and how long it lasts", () => { const t = Feed.trip(run, tank, 1.2); assert.equal(t.perDay, 1); assert.equal(t.lasts, 10); assert(t.ec(5, 0)[1] < 0.6 && t.ec(5, 1.5)[0] > t.ec(5, 0)[1]); assert.equal(Feed.trip(run.slice(0, 3), tank, 1.2), null); });
 test("the owner's own steps stay private until ticked; a tank that empties gets fill-up days", () => { const e = () => Object.assign(env(), {trip: {perDay: 1, high: 1.2, lasts: 2.4, n: 5, ec: () => [0.3, 0.5]}}), s = Guest.build([plant()], [job("x", "Private errand", T)], cfg, e);
   assert(!/Private errand/.test(JSON.stringify(s))); assert.deepEqual(s.items.map(x => x.date), [T, day(2), day(4)]); assert.equal(Guest.toLog(Guest.fileName("tick", Date.now()), {plant: "p", id: s.items[0].id}, {sheet: s, tasks: []}).actions[0], "Topped off"); });
+/* these two need time: run last */
+const file = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const later = async (name, f) => { try { await f(); n++; } catch(e){ console.error("FAIL " + name + "\n  " + e.message); process.exitCode = 1; } };
+(async () => {
+await later("an update keeps the offline copy of other apps on the same address", async () => { const on = {}, had = ["flowerphile-v1", "crateboy-pocket-v1"]; let wait;
+  vm.runInNewContext(file("sw.js"), {self: {addEventListener: (k, f) => { on[k] = f; }, skipWaiting(){}, clients: {claim(){}}}, caches: {keys: async () => had, delete: async k => { had.splice(had.indexOf(k), 1); }}});
+  on.activate({waitUntil: p => { wait = p; }}); await wait; assert.deepEqual(had, ["crateboy-pocket-v1"]); });
+await later("a backup says how many photos are missing", async () => { const src = file("app.js").match(/async function makeBackup\(withMedia\)\{[\s\S]*?\n\}\n/)[0]; let saved;
+  const make = vm.runInNewContext("(" + src.trim() + ")", {isLocal: () => false, FILES: {"plants.json": "plants"}, getJSON: async () => ({data: []}), S: {logs: [{photos: ["ok.jpg", "gone.jpg"], files: ["cut.csv"]}]},
+    api: async p => { if (p === "cut.csv") throw new Error("no connection"); return {ok: p === "ok.jpg", blob: async () => ({type: "image/jpeg"})}; }, blobToB64: async () => "eA==", APP_V: "t", today: () => T,
+    Blob: class { constructor(a){ saved = JSON.parse(a[0]); } }, URL: {createObjectURL: () => "", revokeObjectURL(){}}, document: {createElement: () => ({click(){}, remove(){}}), body: {append(){}}}, setTimeout(){}});
+  const r = await make(true); assert.deepEqual({n: r.n, missed: r.missed}, {n: 2, missed: 2}); assert.deepEqual(Object.keys(saved.files), ["plants.json", "ok.jpg"]); });
 if (!process.exitCode) console.log(n + " checks passed");
+})();
