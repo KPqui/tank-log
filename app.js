@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v84";
+const APP_V = "v85";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2942,8 +2942,16 @@ function renderInbox(){
     try { const r = await putB64(path, b64enc(t + "\n"), null, "feedback inbox"); if (!r || r.ok === false) throw new Error("put"); ta.value = ""; st.textContent = "Saved. The next weekly round picks it up."; }
     catch(e){ st.textContent = "Couldn't save. Check the connection and try again."; } };
 }
+/* v85 which version this phone runs, and whether a newer one is out; a phone app kept open never reloads by itself */
+let verAt = 0;
+async function renderVer(){
+  const e = $("#s-ver"), me = +APP_V.slice(1); if (!e || Date.now() - verAt < 60000) return; verAt = Date.now(); e.textContent = "Version " + me;
+  let v = 0; try { v = +((await (await fetch("sw.js?check", {cache:"no-store"})).text()).match(/flowerphile-v(\d+)/) || [])[1] || 0; } catch(x){}
+  if (v > me) e.append(" · version " + v + " is out ", h("button",{type:"button", class:"btn sm", onclick:() => location.reload()}, "Update now"));
+  else e.append(v ? " · up to date" : " · couldn't check for a newer one");
+}
 function renderSetup(){
-  const c = S.cfg; renderFeedback(); renderInbox();
+  const c = S.cfg; renderVer(); renderFeedback(); renderInbox();
   const tb = $("#s-theme"); tb.replaceChildren(); for (const [v,l] of [["auto","Follow phone"],["day","Day"],["night","Night"],["plant","Follow the lamp"]]) tb.append(h("button",{type:"button",class:"chip","aria-pressed": themePref()===v ? "true":"false", onclick:() => { try { localStorage.setItem(THEME_KEY, v); } catch(e){} applyTheme(); renderSetup(); }}, l));
   renderThemeNote();
   // first visit: a welcome with two ways in; the GitHub form only shows when asked for

@@ -1,8 +1,8 @@
 // App shell cache: network first; the cached copy when the network fails, answers with an error or takes over 4 s.
 // Raise CACHE and every ?v= together on a release, so an old page never mixes with new scripts.
 // Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v84";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=84", "./bgart.js?v=84","./stylize.js?v=84","./rules.js?v=84","./feed.js?v=84","./chart.js?v=84","./bridge.js?v=84","./howto.js?v=84","./quiz.js?v=84","./branches.js?v=84","./ai.js?v=84","./steps.js?v=84","./outbox.js?v=84","./guest.js?v=84","./guestpage.js?v=84","./guest.html", "./app.js?v=84", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/old-standard-tt-latin-400-normal.woff2", "./fonts/old-standard-tt-latin-400-italic.woff2", "./fonts/old-standard-tt-latin-700-normal.woff2"];
+const CACHE = "flowerphile-v85";
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=85", "./bgart.js?v=85","./stylize.js?v=85","./rules.js?v=85","./feed.js?v=85","./chart.js?v=85","./bridge.js?v=85","./howto.js?v=85","./quiz.js?v=85","./branches.js?v=85","./ai.js?v=85","./steps.js?v=85","./outbox.js?v=85","./guest.js?v=85","./guestpage.js?v=85","./guest.html", "./app.js?v=85", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/old-standard-tt-latin-400-normal.woff2", "./fonts/old-standard-tt-latin-400-italic.woff2", "./fonts/old-standard-tt-latin-700-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("flowerphile-") && k !== CACHE).map(k => caches.delete(k)))));
@@ -10,7 +10,7 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.search === "?check") return;   // ?check: the version check asks the server only
   const live = fetch(e.request).then(r => {
     if (!r.ok) throw r;                                    // an error page never replaces a good copy
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
