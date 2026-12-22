@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Care sheet</title>
+<style>
+:root{--p:#fbf7ec;--i:#1c1711;--m:#5c503f;--l:#cbbf9f;--ok:#2f6b2f;--okb:#e3f0da;--w:#8a4b00;--wb:#fbeccb;--b:#9b2c1c;--bb:#f9ded7;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--p:#17140f;--i:#f2e8cf;--m:#c4b697;--l:#51472f;--ok:#a9d68f;--okb:#22331b;--w:#f0c377;--wb:#3b2c10;--b:#f3a898;--bb:#43201a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:560px;padding:16px 16px 60px;background:var(--p);color:var(--i);font:18px/1.45 Georgia,serif}
+h1{font-size:28px;margin:0}h2{font-size:21px;margin:26px 0 6px}p{margin:6px 0}ol{padding-left:24px;margin:8px 0}
+.m{color:var(--m);font-size:16px}.box{border:1px solid var(--l);border-radius:10px;padding:12px 14px;margin:10px 0}
+.fine,.near{background:var(--okb);color:var(--ok)}.far{background:var(--bb);color:var(--b)}.wait{background:var(--wb);color:var(--w)}
+.box ol,.box .safe{color:var(--i)}
+button,a.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border:1.5px solid var(--i);border-radius:10px;background:none;color:var(--i);cursor:pointer;margin:6px 8px 0 0}
+button.main{background:var(--i);color:var(--p)}button.link{border:0;padding:8px 0;font-weight:400;text-decoration:underline}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+label{display:block;margin:10px 0}input,textarea{display:block;width:100%;font:inherit;min-height:48px;padding:8px 10px;border:1.5px solid var(--l);border-radius:8px;background:var(--p);color:var(--i);margin-top:4px}
+.done{opacity:.65}.big{font-size:30px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Care sheet</h1>
+<p class="m" id="state" role="status">Loading…</p>
+<main id="main"></main>
+<noscript><p>This page needs JavaScript. Please ask the owner for the printed sheet.</p></noscript>
+<script src="feed.js?v=79"></script><script src="rules.js?v=79"></script><script src="guest.js?v=79"></script><script src="guestpage.js?v=79"></script>
+</body>
+</html>

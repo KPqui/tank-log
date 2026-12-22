@@ -451,7 +451,7 @@ async function startLocal(){
 async function makeBackup(withMedia){
   const files = {};
   if (isLocal()){ const all = await lall(); for (const [k, v] of Object.entries(all)){ if (v instanceof Blob){ if (withMedia) files[k] = {b64: await blobToB64(v), type: v.type}; } else files[k] = {json: v}; } }
-  else { for (const f of ["plants.json","tasks.json","logs.json","changes.json","tips.json","strains.json","library.json","experiments.json","sensors.json","profile.json"]){ const d = (await getJSON(f)).data; if (d != null) files[f] = {json: d}; }
+  else { for (const f of Object.keys(FILES)){ const d = (await getJSON(f)).data; if (d != null) files[f] = {json: d}; }
     if (withMedia) for (const l of S.logs) for (const pth of (l.photos || []).concat(l.files || [])){ const r = await api(pth, null, "application/vnd.github.raw"); if (r.ok){ const b = await r.blob(); files[pth] = {b64: await blobToB64(b), type: b.type}; } } }
   const blob = new Blob([JSON.stringify({app:"flowerphile", version:APP_V, made:new Date().toISOString(), files})], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "flowerphile-backup-" + today() + ".json"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -498,7 +498,7 @@ async function putB64(path, b64, sha, message){
    photo waits here. While something waits, new changes line up behind it. loadAll uploads the outbox, then reads; what
    still waits is laid over what was read. Items belong to one store, so another store never gets them.
    LAST = each file as last read or written (JSON): the base a waiting change is worked out from. */
-const LAST = {}, FILES = {"plants.json":"plants","tasks.json":"tasks","logs.json":"logs","changes.json":"changes","tips.json":"tips","strains.json":"strains","library.json":"library","experiments.json":"experiments","sensors.json":"smeta","profile.json":"profile"};
+const LAST = {}, FILES = {"plants.json":"plants","tasks.json":"tasks","logs.json":"logs","changes.json":"changes","tips.json":"tips","strains.json":"strains","library.json":"library","experiments.json":"experiments","sensors.json":"smeta","profile.json":"profile","guest.json":"guest"};
 const clone = v => v == null ? null : JSON.parse(JSON.stringify(v)), last = path => JSON.parse(LAST[path] || "null");
 S.pend = 0;
 let obP = null;
@@ -532,7 +532,7 @@ function showFiles(waiting){
   for (const [path, k] of Object.entries(FILES)){
     const ops = waiting.filter(x => x.op && x.path === path); if (ops.length) LAST[path] = JSON.stringify(ops.reduce((a, x) => Outbox.apply(a, x.op), last(path)));
     if (!(path in LAST)) continue; const d = last(path);
-    S[k] = k === "smeta" || k === "profile" ? d : k === "logs" ? sortLogs(d) : k === "changes" ? (d || []).sort((a, b) => (b.date || "").localeCompare(a.date || "")) : d || []; }
+    S[k] = k === "smeta" || k === "profile" || k === "guest" ? d : k === "logs" ? sortLogs(d) : k === "changes" ? (d || []).sort((a, b) => (b.date || "").localeCompare(a.date || "")) : d || []; }
 }
 async function mutate(path, fn, message){
   if (isLocal()){ const next = fn(await lget(path)); await lput(path, JSON.parse(JSON.stringify(next))); return next; }
@@ -784,7 +784,7 @@ async function loadWeather(p){
 
 /* ---------- sync ---------- */
 function setSync(text, err){ const b = $("#sync"); b.textContent = text + (S.pend ? " · " + S.pend + " to upload" : ""); b.classList.toggle("err", !!err); }
-function cache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({plants:S.plants, tasks:S.tasks, logs:S.logs, changes:S.changes, tips:S.tips||[], strains:S.strains||[], library:S.library||[], experiments:S.experiments||[], smeta:S.smeta||null, profile:S.profile||null})); } catch(e){} }
+function cache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({plants:S.plants, tasks:S.tasks, logs:S.logs, changes:S.changes, tips:S.tips||[], strains:S.strains||[], library:S.library||[], experiments:S.experiments||[], smeta:S.smeta||null, profile:S.profile||null, guest:S.guest||null})); } catch(e){} }
 function sortLogs(list){ return (list||[]).slice().sort((a,b) => (b.at||"").localeCompare(a.at||"")); }
 async function loadAll(){
   if (!S.cfg || S.busy) return;
@@ -809,7 +809,7 @@ async function loadAll(){
     setSync("↻ " + hm(S.synced.toISOString()));
     if (SHARED){ const t = SHARED; SHARED = null; setTimeout(() => takeAnswer(t), 50); }
     loadKnowledge().then(() => renderAll());
-    loadBridge().then(() => { renderAll(); keepPlans(); });
+    loadBridge().then(async () => { renderAll(); await keepPlans(); await guestSync(); });
   } catch(e){
     try { const L = await obAll(); if (L.length){ showFiles(L); cache(); } } catch(x){}
     setSync(e.code === "auth" ? "Key rejected · open Settings" : "Offline · tap to retry", true);
@@ -818,12 +818,12 @@ async function loadAll(){
 }
 function loadCache(){
   try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (c && c.plants){ Object.assign(S, {plants:c.plants, tasks:c.tasks||[], logs:sortLogs(c.logs), changes:c.changes||[], tips:c.tips||[], strains:c.strains||[], library:c.library||[], experiments:c.experiments||[], smeta:c.smeta||null, profile:c.profile||null}); for (const [n, k] of Object.entries(FILES)) LAST[n] = JSON.stringify(S[k]); setSync("Saved copy"); try { bridgeFromCache(); } catch(e){} } } catch(e){}
+    if (c && c.plants){ Object.assign(S, {plants:c.plants, tasks:c.tasks||[], logs:sortLogs(c.logs), changes:c.changes||[], tips:c.tips||[], strains:c.strains||[], library:c.library||[], experiments:c.experiments||[], smeta:c.smeta||null, profile:c.profile||null, guest:c.guest||null}); for (const [n, k] of Object.entries(FILES)) LAST[n] = JSON.stringify(S[k]); setSync("Saved copy"); try { bridgeFromCache(); } catch(e){} } } catch(e){}
 }
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v78";
+const APP_V = "v79";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1795,6 +1795,7 @@ function renderToday(){
   $("#t-count").textContent = "";
   const lastLog = mine(S.logs)[0], ackEl = $("#t-ack");
   ackEl.textContent = lastLog && lastLog.ack && lastLog.date === T ? lastLog.ack.replace(/^Noted/, "Noted " + hm(lastLog.at)) : ""; ackEl.hidden = !ackEl.textContent;
+  guestLine(p);
   /* v61: feedback on a step (nightly review or your AI) shows on Today until you tap "Got it" */
   const fb = $("#t-feedback"); if (fb){ fb.replaceChildren(); let seen = {}; try { seen = JSON.parse(localStorage.getItem("ff-fb-seen") || "{}"); } catch(e){}
     const cut = new Date(Date.now() - 4 * 864e5).toISOString();
@@ -2946,7 +2947,7 @@ function renderSetup(){
   $("#s-local").hidden = !local; $("#s-backup").hidden = !c;
   if (local) $("#s-localsince").textContent = "Since " + fmtDay(c.since.slice(0, 10)) + ". Nothing leaves this phone. Browsers can clear site data, so save a backup now and then.";
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#setupform")) return;
-  renderYou();
+  renderYou(); renderAway();
   if (local){ $("#s-plants").hidden = false; $("#s-connected").hidden = true; renderSensorList(); renderPlantList(); return; }
   $("#s-owner").value = c ? c.owner : ""; $("#s-repo").value = c ? c.repo : "tank-log-data"; $("#s-token").value = "";
   $("#s-token").placeholder = c ? "saved · paste a new one to replace" : "github_pat_…";
@@ -2954,6 +2955,114 @@ function renderSetup(){
   $("#s-save").textContent = c ? "Save" : "Connect";
   $("#s-plants").hidden = !c;
   renderSensorList(); renderPlantList();
+}
+/* ---------- away: a guest looks after things (guest.js, guest.html) ----------
+   guest.json in the private store = {on, from, to, contact, note, plants: {id: {on, label, fill, down, up, max}}, items: {key: {on, title, text}}}.
+   The print sheet needs only that. The live page uses a separate small private repo with its own key: the app writes
+   steps.json there and reads entries/ back; each entry becomes one new log row (source "guest"), nothing is ever edited
+   or deleted because of one. That key and what was read stay on this phone (GUEST_KEY). */
+const GUEST_KEY = "ff-guest";
+S.gk = (() => { try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); } catch(e){ return null; } })();
+function gkSave(){ try { S.gk ? localStorage.setItem(GUEST_KEY, JSON.stringify(S.gk)) : localStorage.removeItem(GUEST_KEY); } catch(e){} }
+const ghost = (g, path, init) => net("https://api.github.com/repos/" + encodeURIComponent(g.owner) + "/" + encodeURIComponent(g.repo) + path, Object.assign({cache:"no-store"}, init, {headers: Object.assign({Authorization:"Bearer " + g.token, Accept:"application/vnd.github+json"}, (init || {}).headers)}));
+const awayPlants = () => S.plants.filter(p => p.status === "active");
+const awayEnv = p => ({phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id)});
+const awaySheet = g => Guest.build(awayPlants(), S.tasks, g, awayEnv);
+async function guestPut(g, path, data){
+  const cur = await ghost(g, "/contents/" + path); if (!cur.ok && cur.status !== 404) throw new StoreError(cur.status === 401 ? "auth" : "http", cur.status);
+  const who = {name:"app", email:"app@example.invalid"}, body = {message:"update", content:b64enc(JSON.stringify(data)), committer:who, author:who}; if (cur.ok) body.sha = (await cur.json()).sha;
+  const r = await ghost(g, "/contents/" + path, {method:"PUT", body:JSON.stringify(body)}); if (!r.ok) throw new StoreError(r.status === 401 ? "auth" : "http", r.status);
+}
+async function guestSync(){
+  const g = S.gk, a = S.guest; if (!g || !a || !a.on || !window.Guest || S.gBusy) return; S.gBusy = true;
+  try {
+    const sheet = awaySheet(a), l = await ghost(g, "/contents/entries"); if (l.status === 401) throw new StoreError("auth", 401);
+    if (l.ok){
+      const seen = new Set(g.seen || []), all = (await l.json()).map(f => Object.assign({f}, Guest.parseName(f.name))).filter(x => x.at && Date.parse(x.at) < Date.now() + 36e5);
+      g.last = all.map(x => x.at).sort().pop() || null; g.many = all.length > 400;
+      const fresh = g.many ? [] : all.filter(x => x.kind !== "visit" && !seen.has(x.f.name) && x.f.size < 4000).slice(0, 60), got = [];
+      for (const x of fresh){ const r = await ghost(g, "/contents/entries/" + x.f.name, {headers:{Accept:"application/vnd.github.raw"}}); if (!r.ok) continue; let b = null; try { b = await r.json(); } catch(e){} got.push([x.f.name, x.kind, b]); }
+      const back = new Set(got.filter(x => x[1] === "undo" && x[2]).map(x => x[2].ref)), both = new Set(got.map(x => x[0]).filter(n => back.has(n)));   // ticked and taken back before we looked: neither
+      const vol = id => { const p = S.plants.find(p => p.id === id); return (p && p.setup && p.setup.volume) || null; };
+      const rows = got.filter(x => x[2] && !both.has(x[0]) && !(x[1] === "undo" && both.has(x[2].ref))).map(x => Guest.toLog(x[0], x[2], {sheet, tasks:S.tasks, vol})).filter(Boolean);
+      if (rows.length){ S.logs = sortLogs(await mutate("logs.json", list => { const have = new Set((list || []).map(x => x.id)); return (list || []).concat(rows.filter(r => !have.has(r.id))); }, "guest entries")); cache(); }
+      g.seen = [...seen, ...got.map(x => x[0])].slice(-1000); gkSave();
+      if (rows.length){ S.planRan = null; await keepPlans(); }
+    }
+    // written whenever it differs, so steps changed by someone else with the link are put right again
+    const doc = awaySheet(a), now = await ghost(g, "/contents/steps.json", {headers:{Accept:"application/vnd.github.raw"}}); if (!now.ok || await now.text() !== JSON.stringify(doc)) await guestPut(g, "steps.json", doc);
+    g.err = null; g.at = new Date().toISOString();
+  } catch(e){ g.err = e.code === "auth" ? "The guest key no longer works (expired or deleted)." : "Guest page not updated yet; next try with the next sync."; }
+  finally { S.gBusy = false; gkSave(); renderAll(); }
+}
+function guestLine(p){
+  const box = $("#t-guest"); if (!box) return; box.replaceChildren(); const a = S.guest, g = S.gk; box.hidden = !(a && a.on); if (box.hidden) return;
+  const L = p ? mine(S.logs).filter(l => l.source === "guest" && l.at > new Date(Date.now() - 3 * 864e5).toISOString()) : [], help = L.filter(l => l.help);
+  box.append(...[h("p",{class:"sub", style:"margin:0"}, h("b",null, "Guest "), short(a.from) + "–" + short(a.to) + (a.to < today() ? " · time is over: end it in Settings → Away" : "") + (g ? " · last visit " + (g.last ? fmtTime(g.last) : "none yet") : "")),
+    ...help.slice(0, 3).map(l => h("span",{class:"warnline"}, fmtTime(l.at) + " · " + l.note)), g && g.err ? h("span",{class:"warnline"}, g.err) : null, g && g.many ? h("span",{class:"warnline"}, "Far more guest entries than normal; import stopped. The link may be in the wrong hands: delete the guest key.") : null].filter(Boolean));
+}
+function sheetOut(doc, how){
+  const html = Guest.html(doc);
+  if (how === "file"){ const a = h("a",{href:URL.createObjectURL(new Blob([html], {type:"text/html"})), download:"care-sheet.html"}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return; }
+  const old = $("#sheetprint"); if (old) old.remove();
+  const f = h("iframe",{id:"sheetprint", title:"Care sheet", style:"position:fixed;width:1px;height:1px;opacity:0;border:0"}); f.srcdoc = html; f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); }; document.body.append(f);
+}
+function renderAway(){
+  const box = $("#s-away"); if (!box) return; box.hidden = !S.cfg || !awayPlants().length || !window.Guest; if (box.hidden) return;
+  if (box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const T = today(), a = S.awayDraft || clone(S.guest) || {from:T, to:addDays(T, 5)}; a.plants = a.plants || {}; a.items = a.items || {};
+  const edit = () => { S.awayDraft = a; }, opened = new Set([...box.querySelectorAll("details[open]")].map(d => d.id)), body = $("#s-awaybody"), st = h("p",{class:"status", role:"status"}, S.awayMsg || ""); S.awayMsg = "";
+  const say = t => { S.awayMsg = t; renderAway(); }, field = (o, k, label, attrs, sub) => { const i = h("input", Object.assign({type:"text", autocomplete:"off", oninput:e => { o[k] = attrs && attrs.inputmode ? num(e.target.value) : e.target.value; edit(); }}, attrs)); i.value = o[k] != null ? o[k] : ""; return h("label",{class:"f"}, label, i, sub ? h("span",{class:"sub"}, sub) : null); };
+  const fold = (id, title, ...k) => h("details",{id, open:opened.has(id)}, h("summary",null, title), h("div",{style:"display:flex;flex-direction:column;gap:10px;margin-top:8px"}, k));
+  const out = [h("p",{class:"sub", style:"margin:0"}, "Someone else waters while you're gone. They only water, measure and report; a pH correction only if you allow it below."),
+    h("div",{class:"fields"}, field(a, "from", "First day", {type:"date"}), field(a, "to", "Back on", {type:"date"})),
+    a.to > addDays(T, 7) ? h("p",{class:"sub", style:"margin:0"}, "The plan reaches 7 days ahead. For a longer time, open the app once in between.") : null,
+    field(a, "contact", "How to reach you", {placeholder:"optional, the guest sees it"}), field(a, "note", "A line for your guest", {placeholder:"e.g. where the meter is"})];
+  awayPlants().forEach((p, i) => { const c = a.plants[p.id] = Object.assign({on:true, label:"Plant " + (i + 1), fill:"", max:Guest.MAX}, a.plants[p.id]), hydro = !!Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].water;
+    const hint = dir => { const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
+    out.push(fold("aw-" + i, p.name + (c.on ? "" : " · not included"),
+      h("label",{style:"display:flex;gap:8px;align-items:center"}, (() => { const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { c.on = e.target.checked; edit(); renderAway(); }}); x.checked = c.on; return x; })(), "The guest looks after this one"),
+      field(c, "label", "Name the guest sees"), hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null,
+      hydro ? h("div",{class:"fields"}, field(c, "down", "One dose pH Down, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(-1)), field(c, "up", "One dose pH Up, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(1)), field(c, "max", "Most doses a day", {inputmode:"numeric"})) : null,
+      hydro ? h("p",{class:"sub", style:"margin:0"}, "Used only below 5.4 or above 6.6, after measuring twice, with 15 minutes between doses and never both bottles on one day. Empty = the guest contacts you instead. Try the dose once yourself before you leave.") : null)); });
+  const opts = Guest.options(awayPlants(), S.tasks, a);
+  out.push(fold("aw-steps", "Steps for the guest (" + opts.filter(o => o.on).length + ")", opts.length ? null : h("p",{class:"empty"}, "No steps in this time yet."), ...opts.map(o => { const it = () => (a.items[o.key] = a.items[o.key] || {}); const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", "aria-label":"Include " + o.title, onchange:e => { it().on = e.target.checked; edit(); }}); x.checked = o.on;
+    const t = h("input",{type:"text", "aria-label":"Title", oninput:e => { it().title = e.target.value; edit(); }}), d = h("textarea",{rows:"3", "aria-label":"What to do", oninput:e => { it().text = e.target.value; edit(); }}); t.value = o.title; d.value = o.text;
+    return h("div",{style:"display:grid;grid-template-columns:28px 1fr;gap:6px"}, x, h("div",null, t, d, h("span",{class:"sub"}, o.label + " · " + o.dates.map(short).join(", ")))); }), h("p",{class:"sub", style:"margin:0"}, "Feeding, light, pruning and other big steps are never handed over.")));
+  const check = () => { if (!a.from || !a.to || a.to < a.from) return "The day you're back must be after the first day.";
+    for (const p of awayPlants()){ const c = a.plants[p.id]; for (const [k, dir] of [["down", -1], ["up", 1]]){ const s = c[k] ? Guest.phDose(p, S.logs, dir, targetsOf(p)) : null; if (c[k] < 0 || (s && c[k] > s.full)) return p.name + ": " + c[k] + " ml pH " + (dir > 0 ? "Up" : "Down") + " is more than a full correction (~" + s.full + " ml). Take less."; } } return null; };
+  const store = async on => { const bad = check(); if (bad){ say(bad); return false; } a.on = on; try { S.guest = await mutate("guest.json", () => clone(a), "away"); S.awayDraft = null; cache(); return true; } catch(e){ say("Couldn't save. Try again."); return false; } };
+  out.push(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { if (await store(true)){ say("Saved." + (S.gk ? " Updating the guest page…" : " Now print the sheet.")); renderAll(); guestSync(); } }}, "Save"),
+    h("button",{type:"button", class:"btn ghost sm", onclick:() => { const b = check(); b ? say(b) : sheetOut(awaySheet(a), "print"); }}, "Print the sheet"), h("button",{type:"button", class:"btn ghost sm", onclick:() => { const b = check(); b ? say(b) : sheetOut(awaySheet(a), "file"); }}, "Sheet as a file")), st);
+  const g = S.gk;
+  if (!g){ const d = S.gDraft = S.gDraft || {owner:(S.cfg || {}).owner || "", repo:"", token:""};
+    out.push(fold("aw-live", "Live page for the guest (optional)", h("p",{class:"sub", style:"margin:0"}, "Needs a second, empty private repo and a key that opens only that repo (Contents: read and write) and expires a few days after you're back. Never use the key of your own store."),
+      field(d, "owner", "Account name"), field(d, "repo", "Guest store name"), field(d, "token", "Guest key", {type:"password", placeholder:"github_pat_…"}),
+      h("button",{type:"button", class:"btn sm", style:"align-self:flex-start", onclick:async () => { const x = {owner:d.owner.trim(), repo:d.repo.trim(), token:d.token.trim()}, bad = await guestCheck(x); if (bad) return say(bad);
+        S.gk = x; S.gDraft = null; gkSave(); if (await store(true)){ await guestSync(); say(S.gk && S.gk.err ? S.gk.err : "Connected. Send the link in a private chat."); } }}, "Connect the guest page"))); }
+  else { const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "guest.html#k=" + b64enc(JSON.stringify({o:g.owner, r:g.repo, t:g.token})).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    out.push(fold("aw-live", "Live page for the guest", h("p",{class:"sub", style:"margin:0"}, (g.last ? "Last visit " + fmtTime(g.last) : "No visit yet") + (g.at ? " · updated " + fmtTime(g.at) : "") + (g.exp ? " · key expires " + g.exp : "")), g.err ? h("span",{class:"warnline"}, g.err) : null,
+      g.exp && g.exp <= a.to ? h("span",{class:"warnline"}, "The key expires before you're back.") : null,
+      h("p",{class:"sub", style:"margin:0"}, "Whoever has the link can read and change the guest page (not your own store). Send it to one person, in a private chat."),
+      h("div",{style:"display:flex;gap:8px;flex-wrap:wrap"}, h("button",{type:"button", class:"btn sm", onclick:async () => { try { if (navigator.share) await navigator.share({url}); else { await navigator.clipboard.writeText(url); say("Link copied."); } } catch(e){ if (e.name !== "AbortError") say("Couldn't share. Try Copy."); } }}, "Send the link"),
+        h("button",{type:"button", class:"btn ghost sm", onclick:async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch(e){ say("Couldn't copy here."); } }}, "Copy"),
+        h("a",{class:"btn ghost sm", href:url, target:"_blank", rel:"noopener"}, "Look at it")))); }
+  if (S.guest && S.guest.on) out.push(h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start", onclick:async e => { if (!confirmTwice(e.currentTarget, "Tap again to end it")) return; let left = "";
+    if (S.gk){ await guestSync(); try { await guestPut(S.gk, "steps.json", {v:1, ended:true}); } catch(x){ left = " The page couldn't be emptied."; } }
+    const had = !!S.gk; try { S.guest = await mutate("guest.json", d => Object.assign({}, d, {on:false}), "back"); } catch(x){ return say("Couldn't save. Try again."); }
+    S.gk = null; S.awayDraft = null; gkSave(); cache(); renderAll(); say("Ended." + left + (had ? " Now delete the guest key on GitHub (Settings → Developer settings → Fine-grained tokens): only that really closes the link." : "")); }}, "I'm back: end it"));
+  body.replaceChildren(...out.filter(Boolean)); decorateSoon();
+}
+/* the guest key must open one private repo and nothing of the owner's store */
+async function guestCheck(x){
+  if (!x.owner || !x.repo || !x.token) return "Fill in the guest store and its key.";
+  if (!/^github_pat_/.test(x.token)) return "Use a fine-grained key (it starts with github_pat_). Other keys open too much.";
+  const own = S.cfg && !isLocal() ? S.cfg : null; if (own && (x.token === own.token || storeKey() === (x.owner + "/" + x.repo).toLowerCase())) return "This is your own store or its key. The guest needs a separate one.";
+  try { const r = await ghost(x, ""); if (r.status === 401) return "GitHub rejected the key."; if (!r.ok) return "Guest store not found with this key.";
+    if (!(await r.json()).private) return "This repo is public. The guest store must be private.";
+    for (const o of [own, bridgeRepo()]) if (o && (await ghost(Object.assign({}, x, {repo:o.repo, owner:o.owner}), "")).ok) return "This key also opens your own data. Make one for \u201cOnly select repositories\u201d: just the guest store.";
+    const exp = r.headers.get("github-authentication-token-expiration"); if (exp) x.exp = exp.slice(0, 10); return null;
+  } catch(e){ return "Couldn't reach GitHub. Try again with a connection."; }
 }
 /* Settings → About you: the grower profile (profile.json) that sets hand-holding and which fields show */
 function renderYou(){
