@@ -20,12 +20,12 @@
 
   /* env(p) = {phase, targets, fields} from the app */
   /* v81 a plant under a lamp: the guest checks the gap to the tallest tip (the stretch can close it fast); PPFD only with a meter or app */
-  const GAP = 25, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
+  const GAP = 35, lit = (p, e) => ["grow", "bloom"].includes(e.phase) && (((p.setup || {}).where === "indoor") || !!(p.setup || {}).light);
   function ranges(p, e, c){
     const t = e.targets || {}, hydro = (p.medium || "hydro") === "hydro", grow = ["grow", "bloom"].includes(e.phase), R = {};
     const put = (k, ok, far) => { if (ok) R[k] = {ok, far}; };
     if (grow && hydro){ const ec = t.ec;
-      put("ph", t.ph || [5.8, 6.2], [5.4, 6.6]); put("ec", ec, ec && [Math.round((ec[0] - 0.15) * 100) / 100, c && +c.ecMax > ec[1] ? +c.ecMax : r1(ec[1] + 0.4)]); put("water", t.water || [18, 23], [null, 25]); }
+      put("ph", t.ph || [5.8, 6.2], [5.4, 6.6]); put("ec", ec, ec && [Math.round((ec[0] - 0.15) * 100) / 100, c && +c.ecMax > ec[1] ? +c.ecMax : r1(ec[1] + 0.4)]); const w = t.water || [18, 23]; put("water", w, [null, w[1]]); }
     if (grow && (e.fields || []).includes("air")) put("air", t.air, [null, 30]);
     if (lit(p, e) && !(c && c.gap === 0)){ const g = Math.round(+(c && c.gap) || GAP); put("gap", [g, 200], [g, null]); if (t.ppfd) put("ppfd", [t.ppfd[0], t.ppfd[1] + 100], [null, t.ppfd[1] + 100]); }
     if (e.phase === "dry"){ put("air", t.air, null); put("rh", t.rh, [50, 65]); }
