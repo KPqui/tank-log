@@ -1,7 +1,7 @@
 /* Small checks for the app's own logic, no dependencies: node tools/test.js   (invented data only) */
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 global.window = global;
-for (const f of ["feed", "rules", "branches", "steps", "outbox"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
+for (const f of ["feed", "rules", "branches", "steps", "outbox", "guest"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
 const T = "2030-05-20", day = n => { const d = new Date(T + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const plant = o => Object.assign({id: "p", kind: "photo", medium: "hydro", where: "indoor", sprout: day(-30), targets: {ph: [5.8, 6.2], ec: [0.8, 1.2], water: [18, 23]}, setup: {volume: 20}}, o);
 const ctx = o => Object.assign({today: T, phase: "grow", phaseStart: day(-30), tasks: [], logs: []}, o);
@@ -49,4 +49,23 @@ test("outbox: changes made offline land on newer data, twice does no harm", () =
   assert.deepEqual(once, [{id: "a", v: 2, other: 5}, {id: "c", status: "done"}, {id: "z"}, {id: "d", note: "new"}]); assert.deepEqual(Outbox.apply(once, op), once);
   assert.equal(Outbox.diff(base, base), null); assert.equal(Outbox.diff([], [{noid: 1}]), undefined);
   assert.deepEqual(Outbox.apply({x: 1, y: 2}, Outbox.diff({x: 1}, {x: 3})), {x: 3, y: 2}); assert.deepEqual(Outbox.apply(null, Outbox.diff(null, [{id: 1}])), [{id: 1}]); });
+/* ---- guest ---- */
+const cfg = {from: T, to: day(5), plants: {p: {down: 1, up: 1.5}}}, env = () => ({phase: "grow", targets: plant().targets, fields: ["ph", "ec", "water"], moves: 0.2});
+const job = (id, title, due, o) => Object.assign({id, run: "p", status: "open", due, title, src: "app"}, o), sheet = (t, c) => Guest.build([plant()], t || [], Object.assign({}, cfg, c), env), one = sheet().plants[0];
+test("a guest never gets feeding, pH, light or cutting steps; a mixed step becomes plain water", () => {
+  const s = sheet([job("a", "Feed to EC 1.2", T, {kind: "feed"}), job("b", "Adjust pH", T, {kind: "ph"}), job("c", "Light up to ~400 PPFD", T), job("d", "Topping above node 5", T), job("e", "Top off ~3 L with nutrients", T, {kind: "feed", mix: ["feed", "topoff"]}), job("f", "Check: values", day(1)), job("g", "Check: values", day(9))]);
+  assert.deepEqual(s.items.map(x => x.id), ["e", "f"]); assert.equal(s.items[0].title, "Fill up with plain water"); assert(!/nutrient/i.test(JSON.stringify(s.items))); });
+test("numbers in the safe zone are called fine", () => { for (const v of [5.4, 5.6, 6, 6.5, 6.6]){ const r = Guest.phStep({}, v, one); assert.equal(r.do, "fine"); assert(/^Fine/.test(r.text)); }
+  assert.equal(Guest.verdict("water", 20, one.ranges.water).level, "fine"); assert.equal(Guest.verdict("water", 24, one.ranges.water).level, "near"); assert.equal(Guest.verdict("water", 26, one.ranges.water).level, "far"); });
+test("pH: measure twice, one dose at a time, a daily maximum, then the owner", () => { let r = Guest.phStep({}, 7, one); assert.equal(r.do, "again"); r = Guest.phStep(r.st, 7, one); assert.equal(r.do, "dose"); assert.equal(r.ml, 1); assert.equal(r.bottle, "pH Down");
+  let st = Guest.dosed(r.st, r.dir); assert(/Stop here/.test(Guest.phStep(st, 6.5, one).text)); r = Guest.phStep(st, 6.8, one); assert.equal(r.do, "dose"); assert.equal(r.n, 2); st = Guest.dosed(r.st, r.dir); r = Guest.phStep(st, 6.8, one); assert.equal(r.do, "stop"); assert.equal(Guest.phStep(r.st, 6.9, one).do, "stop"); });
+test("pH: never both ways on one day, and no dose the owner didn't set", () => { assert.equal(Guest.phStep(Guest.dosed({far: 1}, -1), 5.2, one).do, "stop");
+  const none = sheet([], {plants: {}}).plants[0]; assert.equal(Guest.phStep(Guest.phStep({}, 7, none).st, 7, none).do, "stop"); });
+test("one wrong reading in between resets the double check", () => { const a = Guest.phStep({}, 7, one).st, b = Guest.phStep(a, 6, one).st; assert.equal(Guest.phStep(b, 7, one).do, "again"); });
+test("guest entries only become new rows with checked content", () => { const s = sheet(), c = {sheet: s, tasks: [job("e", "Top off", T, {kind: "topoff"})]}, nm = k => Guest.fileName(k, Date.parse(T + "T10:00:00Z"));
+  const r = Guest.toLog(nm("read"), {plant: "p", values: {ph: 6, ec: 99, id: "x", note: "x"}, id: "l-1", targets: 1}, c); assert.equal(r.ph, 6); assert(!("ec" in r) && !("targets" in r)); assert(/^guest-/.test(r.id)); assert.equal(r.source, "guest");
+  assert.equal(Guest.toLog(nm("read"), {plant: "other", values: {ph: 6}}, c), null); assert.equal(Guest.toLog("../logs.json", {plant: "p"}, c), null); assert.equal(Guest.toLog(nm("tick"), {plant: "p", id: "nope"}, c), null); assert.equal(Guest.toLog(nm("read"), null, c), null);
+  assert.deepEqual(Guest.toLog(nm("tick"), {plant: "p", id: "e"}, c).actions, ["Topped off"]); assert.equal(Guest.toLog(nm("down"), {plant: "p", ml: 500, before: 7}, c).phfix.down, 1); assert.equal(Guest.toLog(nm("note"), {plant: "p", text: "x".repeat(9999)}, c).note.length, 507); });
+test("the printed sheet carries the same limits and escapes text", () => { const t = Guest.html(sheet([job("f", "Check: values", T)], {contact: "<b>x</b>"})); assert(/From 5\.4 to 6\.6: this is fine, do nothing/.test(t) && /1 ml pH Down/.test(t) && /at most 2 doses/.test(t) && /Never mix/.test(t)); assert(!t.includes("<b>x</b>")); });
+test("normal pH movement is learned only from untouched readings", () => { const L = [6, 6.2, 6, 6.2].map((ph, i) => log({id: "m" + i, ph, date: day(i - 4), at: day(i - 4) + "T10:00:00Z"})); assert.equal(Guest.phMoves(L, "p"), 0.2); assert.equal(Guest.phMoves(L.map(l => Object.assign({}, l, {phfix: {down: 1}})), "p"), null); });
 if (!process.exitCode) console.log(n + " checks passed");

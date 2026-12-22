@@ -1,0 +1,126 @@
+/* Flowerphile · guestpage.js — the guest's page (guest.html). It knows one small separate store, from the link's #fragment
+   (browsers never send that part to a server), and only ever writes new files there. Nothing private is in this file:
+   dates, names and steps arrive from that store. Entries wait on this phone until they are sent. */
+(function(){
+"use strict";
+const KEY = "guest-page", $ = s => document.querySelector(s), today = () => new Date().toLocaleDateString("sv");
+const h = (tag, a, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(a || {})){ if (v == null || v === false) continue; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v); }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k))); return e; };
+let D = {}; try { D = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} };
+const b64 = s => { let o = ""; for (const x of new TextEncoder().encode(s)) o += String.fromCharCode(x); return btoa(o); };
+function link(){ const m = /^#k=([\w-]+)$/.exec(location.hash); if (!m) return;
+  try { const c = JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); if (c && c.o && c.r && c.t){ if (!D.cfg || D.cfg.r !== c.r || D.cfg.o !== c.o) D = {}; D.cfg = c; save(); } } catch(e){}
+  history.replaceState(null, "", location.pathname); }
+link(); addEventListener("hashchange", () => { link(); load(); });
+const api = (path, init) => fetch("https://api.github.com/repos/" + encodeURIComponent(D.cfg.o) + "/" + encodeURIComponent(D.cfg.r) + "/contents/" + path, Object.assign({cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(3e4) : undefined}, init,
+  {headers: Object.assign({Authorization: "Bearer " + D.cfg.t, Accept: "application/vnd.github+json"}, (init || {}).headers)}));
+const raw = path => api(path, {headers: {Accept: "application/vnd.github.raw"}});
+
+/* ---- sending ---- */
+let sending = false, over = false;
+function send(kind, body){ const name = Guest.fileName(kind, Date.now()); (D.queue = D.queue || []).push({name, body}); save(); flush(); return name; }
+async function flush(){
+  if (sending || !D.cfg || over) return status(); sending = true; let ok = true;
+  try { while ((D.queue || []).length){ const x = D.queue[0];
+      const r = await api("entries/" + x.name, {method: "PUT", body: JSON.stringify({message: "entry", content: b64(JSON.stringify(x.body)), committer: {name: "guest", email: "guest@example.invalid"}, author: {name: "guest", email: "guest@example.invalid"}})});
+      if (r.status === 401){ ended(); break; }
+      if (!r.ok && !(r.status === 422 && (await api("entries/" + x.name)).ok)){ ok = false; break; }   // 422 = it had already arrived
+      D.queue = D.queue.filter(q => q.name !== x.name); if (Guest.parseName(x.name).kind !== "visit") D.sent = today(); save(); }
+  } catch(e){ ok = false; }
+  sending = false; status(ok ? null : "off");
+}
+let loaded = null;
+function status(){ if (over) return; const n = (D.queue || []).length;
+  $("#state").textContent = n ? (sending ? "Sending…" : n + (n === 1 ? " entry is" : " entries are") + " saved on this phone and will be sent when there is a connection. Please open this page again later.") : loaded === false ? "No connection. You see the last saved version." : D.sent === today() ? "All sent. Thank you!" : ""; }
+function ended(){ over = true; const lost = (D.queue || []).length; D = {}; try { localStorage.removeItem(KEY); } catch(e){}
+  $("#state").textContent = ""; $("#main").replaceChildren(h("div", {class: "box"}, h("p", null, "This page is closed. Thank you for your help!"), lost ? h("p", null, "Your last " + lost + " entries could not be sent. Please tell the owner directly.") : null)); }
+
+/* ---- loading ---- */
+let busy = false;
+async function load(){
+  if (busy) return; if (!D.cfg){ $("#state").textContent = ""; $("#main").replaceChildren(h("div", {class: "box"}, "Please open the full link the owner sent you.")); return; }
+  over = false; busy = true;
+  try { const r = await raw("steps.json"); if (r.status === 401) return ended();
+    if (r.status === 404){ D.sheet = null; loaded = true; } else if (!r.ok) loaded = false;
+    else { const s = await r.json(); if (s.ended) return ended(); D.sheet = s; loaded = true; await dosesToday(); }
+    save();
+  } catch(e){ loaded = false; } finally { busy = false; }
+  if (over) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) status(); else render();
+  if (loaded && D.sheet && D.visit !== today()){ D.visit = today(); send("visit", {}); } else flush();
+}
+/* pH doses given today from another phone or browser count too */
+async function dosesToday(){
+  const r = await api("entries"); if (!r.ok) return; const mine = D.mine || [];
+  for (const f of (await r.json()).slice(-300)){ const n = Guest.parseName(f.name); if (!n || !/^(up|down)$/.test(n.kind) || mine.includes(f.name) || new Date(n.at).toLocaleDateString("sv") !== today()) continue;
+    const b = await raw("entries/" + f.name).then(x => x.ok ? x.json() : null).catch(() => null); mine.push(f.name); if (!b || !D.sheet.plants.some(p => p.id === b.plant)) continue;
+    const s = ph(b.plant); s.st = Guest.dosed(s.st, n.kind === "up" ? 1 : -1); s.until = Math.max(s.until || 0, Date.parse(n.at) + Guest.WAIT * 6e4); }
+  D.mine = mine.slice(-50);
+}
+
+/* ---- the page ---- */
+const ph = id => { D.ph = D.ph || {}; if (!D.ph[id] || D.ph[id].date !== today()) D.ph[id] = {date: today(), st: {}}; return D.ph[id]; };
+const vals = {}, keep = (id, el) => { el.value = vals[id] || ""; el.addEventListener("input", () => { vals[id] = el.value; }); return el; };   // typed but not sent: survives a redraw
+const lab = id => D.sheet.plants.length > 1 ? D.sheet.plants.find(p => p.id === id).label + ": " : "";
+const contact = () => D.sheet.contact ? h("p", null, "Owner: ", h("b", null, D.sheet.contact)) : null;
+const key = x => x.id + "|" + x.date;
+function render(){
+  const s = D.sheet, T = today(), out = []; if (!s){ $("#main").replaceChildren(h("div", {class: "box"}, loaded ? "Nothing here yet. The owner is still preparing this page." : "No connection. Please try again later.")); return status(); }
+  if (T > s.to){ $("#main").replaceChildren(h("div", {class: "box"}, h("p", null, "The time is over. Thank you for your help!"), contact())); return status(); }
+  if (T < s.from) out.push(h("div", {class: "box wait"}, "This starts on " + Guest.day(s.from) + ". Until then you can have a look."));
+  const D1 = T < s.from ? s.from : T, done = D.done = D.done || {}, items = s.items.filter(x => done[key(x)] ? done[key(x)].day === T : x.date <= D1);
+  out.push(h("h2", null, D1 === T ? "Today, " + Guest.day(T) : Guest.day(D1)), s.note ? h("p", null, s.note) : null);
+  const open = items.filter(x => !done[key(x)]).length;
+  if (!items.length || !open) out.push(h("div", {class: "box fine"}, h("b", null, items.length ? "All done for today. Thank you!" : "Nothing to do today."), " You can still have a look or measure if you like."));
+  for (const x of items){ const d = done[key(x)];
+    out.push(h("div", {class: "box" + (d ? " done" : "")}, h("b", null, (d ? "✓ " : "") + lab(x.plant) + x.title), d ? null : h("p", null, x.text),
+      d ? h("button", {type: "button", class: "link", onclick: () => undo(x)}, "Undo") : h("button", {type: "button", class: "main", disabled: T < s.from, onclick: () => { done[key(x)] = {day: T, name: send("tick", {plant: x.plant, id: x.id})}; save(); render(); }}, "Done"))); }
+  const next = s.items.filter(x => x.date > D1 && !done[key(x)]).map(x => x.date).sort()[0]; if (next) out.push(h("p", {class: "m"}, "Next: " + Guest.day(next) + "."));
+  for (const p of s.plants) if (Object.keys(p.ranges).length) out.push(measure(p));
+  out.push(h("h2", null, "Something is wrong?"), h("div", null, Guest.cards(s).map(c => h("button", {type: "button", "aria-expanded": D.card === c[0] ? "true" : "false", onclick: () => { D.card = D.card === c[0] ? null : c[0]; render(); }}, c[1]))));
+  const c = Guest.cards(s).find(c => c[0] === D.card); if (c) out.push(help(c));
+  const n = h("textarea", {rows: "2", id: "note", oninput: e => { D.note = e.target.value; save(); }}); n.value = D.note || "";
+  out.push(h("h2", null, "Message to the owner"), h("label", null, "Anything you noticed", n), h("button", {type: "button", onclick: () => { if (!n.value.trim()) return; send("note", {plant: s.plants[0].id, text: n.value.trim().slice(0, 500)}); D.note = ""; save(); render(); }}, "Send"), contact(),
+    h("p", {class: "m"}, "Water, measure, report. Please never add plant food. When in doubt, do less and ask."));
+  $("#main").replaceChildren(...out.filter(Boolean)); status();
+}
+function undo(x){ const k = key(x), d = D.done[k], q = (D.queue || []).findIndex(e => e.name === d.name && !(sending && D.queue[0] === e)); delete D.done[k];
+  if (q >= 0) D.queue.splice(q, 1); else send("undo", {plant: x.plant, id: x.id, ref: d.name}); save(); render(); }
+function help(c){ const t = keep("help", h("textarea", {rows: "2"})), pick = D.sheet.plants.length > 1 ? h("select", null, D.sheet.plants.map(p => h("option", {value: p.id}, p.label))) : null;
+  return h("div", {class: "box wait"}, h("b", null, c[1]), h("p", null, c[2]), contact(), pick ? h("label", null, "Which one?", pick) : null, h("label", null, "What do you see? (optional)", t),
+    h("button", {type: "button", class: "main", onclick: () => { send("help", {plant: pick ? pick.value : D.sheet.plants[0].id, card: c[0], text: t.value.trim().slice(0, 500)}); delete vals.help; D.card = null; render(); $("#state").scrollIntoView(); }}, "Note it for the owner"),
+    h("p", {class: "m"}, "The owner sees this only when they open their app. If it is urgent, please call or write.")); }
+
+/* readings: every number gets a clear answer; pH far out leads into the guided steps */
+function measure(p){
+  const s = ph(p.id), box = h("div", {id: "m-" + p.id}, h("h2", null, "Measure" + (D.sheet.plants.length > 1 ? ": " + p.label : ""))), res = (D.res || {})[p.id], waiting = s.until && s.until > Date.now();
+  if (res && res.day === today()) for (const r of res.list) box.append(h("div", {class: "box " + r.level}, h("b", null, Guest.NAME[r.k] + " " + r.v), h("p", null, r.text), r.level === "far" ? contact() : null));
+  if (s.dose) return box.append(doseBox(p, s)), box;
+  if (waiting) box.append(h("div", {class: "box wait", role: "timer"}, h("p", null, "Let it settle. Measure pH again in"), h("p", {class: "big", "data-until": s.until}, left(s.until)), h("p", null, "You can close this page meanwhile."), h("p", {class: "m"}, "Dose " + s.st.doses + " of at most " + p.ph.max + " today.")));
+  else if (s.until && !s.after) box.append(h("div", {class: "box wait"}, h("b", null, "Now measure pH again."), " Stir the water first."));
+  const inputs = {}, msg = h("p", {role: "alert"});
+  for (const [k, R] of Object.entries(p.ranges)){ if (k === "ph" && waiting) continue;
+    box.append(h("label", null, Guest.NAME[k], h("span", {class: "m"}, " · " + Guest.rangeText(k, R)), inputs[k] = keep(p.id + k, h("input", {type: "text", inputmode: "decimal", autocomplete: "off"})))); }
+  box.append(h("button", {type: "button", class: "main", disabled: today() < D.sheet.from, onclick: () => { const v = {}, bad = [];
+    for (const [k, i] of Object.entries(inputs)){ const t = i.value.trim().replace(",", "."); if (!t) continue; const x = /^\d+(\.\d+)?$/.test(t) ? +t : NaN, L = Guest.LIMIT[k]; if (!(x >= L[0] && x <= L[1])) bad.push(Guest.NAME[k]); else v[k] = x; }
+    if (bad.length){ msg.textContent = bad.join(", ") + ": this number cannot be right. Please check the display and type it again."; return; }
+    if (!Object.keys(v).length){ msg.textContent = "Type at least one number."; return; }
+    for (const k of Object.keys(inputs)) delete vals[p.id + k];
+    const list = Object.entries(v).map(([k, x]) => { if (k !== "ph") return Object.assign({k, v: x}, Guest.verdict(k, x, p.ranges[k], p));
+      const r = Guest.phStep(s.st, x, p); s.st = r.st; s.after = true; s.last = x; s.dose = r.do === "dose" ? {dir: r.dir, ml: r.ml, bottle: r.bottle, n: r.n} : null;
+      return {k, v: x, level: r.do === "fine" ? "fine" : r.do === "again" ? "wait" : "far", text: r.text}; });
+    D.res = Object.assign({}, D.res, {[p.id]: {day: today(), list}}); send("read", {plant: p.id, values: v}); save(); render(); $("#m-" + CSS.escape(p.id)).scrollIntoView(); }}, "Check my numbers"), msg);
+  if (p.ph) box.append(h("p", {class: "m"}, "Good to know: between " + p.ranges.ph.far.join(" and ") + " pH is fine and needs nothing. It moves by itself" + (p.moves ? ", here usually about " + p.moves + " in a day" : "") + ". Correcting too much does more harm than a number that is a little off."));
+  return box;
+}
+function doseBox(p, s){ const d = s.dose;
+  return h("div", {class: "box wait"}, h("b", null, "Dose " + d.n + " of at most " + p.ph.max + " today"), h("p", {class: "safe"}, Guest.SAFE), h("ol", null, Guest.doseSteps(d.bottle, d.ml, p.ph.wait).map(x => h("li", null, x))),
+    h("button", {type: "button", class: "main", onclick: () => { s.st = Guest.dosed(s.st, d.dir); s.until = Date.now() + p.ph.wait * 6e4; s.after = false; s.dose = null; D.res = {}; (D.mine = D.mine || []).push(send(d.dir > 0 ? "up" : "down", {plant: p.id, before: s.last})); save(); render(); $("#m-" + CSS.escape(p.id)).scrollIntoView(); }}, "I added " + d.ml + " ml"),
+    h("button", {type: "button", onclick: () => { s.dose = null; s.st.stop = true; send("note", {plant: p.id, text: "pH " + s.last + " was outside the safe zone; I added nothing."}); save(); render(); }}, "I added nothing"), h("p", {class: "m"}, "Not sure? Add nothing and contact the owner. That is always okay."), contact()); }
+const left = t => { const x = Math.max(0, Math.ceil((t - Date.now()) / 1000)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+setInterval(() => { const e = $("[data-until]"); if (e){ const t = +e.dataset.until; if (t <= Date.now()) render(); else e.textContent = left(t); } if ((D.queue || []).length && navigator.onLine && Date.now() % 30000 < 1000) flush(); }, 1000);
+addEventListener("online", load); $("#state").addEventListener("click", load);
+document.addEventListener("visibilitychange", () => { const a = document.activeElement; if (document.visibilityState === "visible" && !(a && /INPUT|TEXTAREA/.test(a.tagName))) load(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (D.sheet) render(); load();
+})();
