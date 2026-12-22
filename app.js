@@ -1292,7 +1292,7 @@ async function keepPlans(){
   // the newest log of each plant also gets the instant reaction once (catches logs saved before an update or on another phone)
   let seen = []; try { seen = JSON.parse(localStorage.getItem(REACTED_KEY) || "[]"); } catch(e){}
   for (const p of S.plants.filter(x => x.status === "active")){
-    const l = S.logs.find(x => plantOf(x) === p.id); if (!l || seen.includes(l.id) || l.date < addDays(today(), -1)) continue;
+    const l = S.logs.find(x => plantOf(x) === p.id); if (!l || l.history || seen.includes(l.id) || l.date < addDays(today(), -1)) continue;   // v77: imported history never reacts
     const r = Rules.afterLog(p, l, ruleCtx(p)); seen.push(l.id);
     if (r.tasks.length || (r.moves || []).length) by.push([p.id, Object.assign(r, {kind: "log"})]);
   }
