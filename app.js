@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v85";
+const APP_V = "v86";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -3005,7 +3005,7 @@ async function guestSync(){
     if (l.ok){
       const seen = new Set(g.seen || []), all = (await l.json()).map(f => Object.assign({f}, Guest.parseName(f.name))).filter(x => x.at && Date.parse(x.at) < Date.now() + 36e5);
       g.last = all.map(x => x.at).sort().pop() || null; g.many = all.length > 400;
-      const fresh = g.many ? [] : all.filter(x => x.kind !== "visit" && !seen.has(x.f.name) && x.f.size < 4000).slice(0, 60), got = [];
+      const fresh = g.many ? [] : all.filter(x => x.kind !== "visit" && x.kind !== "play" && !seen.has(x.f.name) && x.f.size < 4000).slice(0, 60), got = [];
       for (const x of fresh){ const r = await ghost(g, "/contents/entries/" + x.f.name, {headers:{Accept:"application/vnd.github.raw"}}); if (!r.ok) continue; let b = null; try { b = await r.json(); } catch(e){} got.push([x.f.name, x.kind, b]); }
       const back = new Set(got.filter(x => x[1] === "undo" && x[2]).map(x => x[2].ref)), both = new Set(got.map(x => x[0]).filter(n => back.has(n)));   // ticked and taken back before we looked: neither
       const vol = id => { const p = S.plants.find(p => p.id === id); return (p && p.setup && p.setup.volume) || null; };
@@ -3015,7 +3015,7 @@ async function guestSync(){
       if (rows.length){ S.planRan = null; await keepPlans(); }
     }
     // written whenever it differs, so steps changed by someone else with the link are put right again
-    const doc = awaySheet(a), now = await ghost(g, "/contents/steps.json", {headers:{Accept:"application/vnd.github.raw"}}); if (!now.ok || await now.text() !== JSON.stringify(doc)) await guestPut(g, "steps.json", doc);
+    const doc = Object.assign(awaySheet(a), {plate: awayPlate(true)}), now = await ghost(g, "/contents/steps.json", {headers:{Accept:"application/vnd.github.raw"}}); if (!now.ok || await now.text() !== JSON.stringify(doc)) await guestPut(g, "steps.json", doc);
     g.err = null; g.at = new Date().toISOString();
   } catch(e){ g.err = e.code === "auth" ? "The guest key no longer works (expired or deleted)." : "Guest page not updated yet; next try with the next sync."; }
   finally { S.gBusy = false; gkSave(); renderAll(); }
@@ -3039,12 +3039,13 @@ function awayPour(p, c, a, edit){
 }
 /* the font travels inside the sheet: whoever opens the file loads nothing from anywhere */
 let sheetFont = null;
+/* the plant's plate; alone = a picture file of its own, which knows no colours of the page around it */
+function awayPlate(alone){ const p = awayPlants().find(p => ((S.guest || {}).plants || {})[p.id] ? S.guest.plants[p.id].on : true);
+  try { if (p && window.Specimen) return '<svg viewBox="' + Specimen.VB + '" ' + (alone ? 'xmlns="http://www.w3.org/2000/svg" style="color:#1C1711;--ink:#1C1711;--paper:#F0E6CC;--high:#D2654A;--low:#E0AE45;--leaf:#8FB063;--warm:#E8A24A;--soak:#6E98C2;--soakline:#2E4E72"' : 'aria-hidden="true"') + ">" + Specimen.draw(specState(p)) + "</svg>"; } catch(e){} return ""; }
 async function sheetLook(){
   if (sheetFont == null) try { const b64 = async f => { const r = await fetch("fonts/old-standard-tt-latin-" + f + ".woff2"); if (!r.ok) throw 0; return blobToB64(await r.blob()); };
     sheetFont = (await Promise.all([["400-normal", "400;font-style:normal"], ["400-italic", "400;font-style:italic"], ["700-normal", "700;font-style:normal"]].map(async ([f, w]) => "@font-face{font-family:'Old Standard TT';font-weight:" + w + ";src:url(data:font/woff2;base64," + await b64(f) + ") format('woff2')}"))).join(""); } catch(e){}
-  const p = awayPlants().find(p => ((S.guest || {}).plants || {})[p.id] ? S.guest.plants[p.id].on : true); let plate = "";
-  try { if (p && window.Specimen) plate = '<svg viewBox="' + Specimen.VB + '" aria-hidden="true">' + Specimen.draw(specState(p)) + "</svg>"; } catch(e){}
-  return {font: sheetFont || "", plate}; }
+  return {font: sheetFont || "", plate: awayPlate()}; }
 async function sheetOut(doc, how){
   const html = Guest.html(doc, await sheetLook());
   if (how === "file"){ const a = h("a",{href:URL.createObjectURL(new Blob([html], {type:"text/html"})), download:"care-sheet.html"}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return; }
@@ -3066,7 +3067,7 @@ function renderAway(){
     const hint = dir => { const bk = awayEnv(p).back; if (dir > 0 && bk && bk.back / bk.n >= 0.75) return "Not used: a low pH after a mix came back by itself " + bk.back + " of " + bk.n + " times here, so the guest contacts you instead."; const s = Guest.phDose(p, S.logs, dir, targetsOf(p)); return s ? "Suggestion: " + s.ml + " ml = half of a full correction in your tank" + (s.measured ? ", from " + s.measured + " of your own" : ", only a first guess: check it against your bottle") : "Set the tank volume in the plant's setup for a suggestion."; };
     out.push(fold("aw-" + i, p.name + (c.on ? "" : " · not included"),
       h("label",{style:"display:flex;gap:8px;align-items:center"}, (() => { const x = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { c.on = e.target.checked; edit(); renderAway(); }}); x.checked = c.on; return x; })(), "The guest looks after this one"),
-      field(c, "label", "Name the guest sees"), auto.length ? h("p",{class:"sub", style:"margin:0"}, "Filled in once from your logs (" + auto.map(k => ({fill:"fill mark", pour:"water", mixEc:"EC of the mix", down:"pH Down dose"})[k] || k).join(", ") + "). Check them; change what is wrong.") : null, hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].ranges.gap ? field(c, "gap", "Lamp: smallest gap to the main canopy, cm", {inputmode:"numeric", placeholder:"35"}, "The guest raises the lamp or contacts you below this. 0 = no lamp check.") : null, hydro ? awayPour(p, c, a, edit) : null,
+      field(c, "label", "Name the guest sees"), auto.length ? h("p",{class:"sub", style:"margin:0"}, "Filled in once from your logs (" + auto.map(k => ({fill:"fill mark", pour:"water", mixEc:"EC of the mix", down:"pH Down dose"})[k] || k).join(", ") + "). Check them; change what is wrong.") : null, hydro ? field(c, "fill", "Fill up with water to", {placeholder:"e.g. the red mark"}) : null, Guest.build([p], [], Object.assign({}, a, {plants:{}}), awayEnv).plants[0].ranges.gap ? field(c, "gap", "Lamp: smallest gap to the main canopy, cm", {inputmode:"numeric", placeholder:"25"}, "The guest raises the lamp or contacts you below this. 0 = no lamp check.") : null, hydro ? awayPour(p, c, a, edit) : null,
       hydro ? h("div",{class:"fields"}, field(c, "down", "One dose pH Down, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(-1)), field(c, "up", "One dose pH Up, ml", {inputmode:"decimal", placeholder:"empty = never"}, hint(1)), field(c, "max", "Most doses a day", {inputmode:"numeric"})) : null,
       hydro ? h("p",{class:"sub", style:"margin:0"}, "Used only below 5.4 or above 6.6, after measuring twice, with 15 minutes between doses and never both bottles on one day. Empty = the guest contacts you instead. Try the dose once yourself before you leave.") : null)); });
   const opts = Guest.options(awayPlants(), S.tasks, a);
