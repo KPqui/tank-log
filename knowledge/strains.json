@@ -6090,5 +6090,478 @@
   "level": 1,
   "status": "unreviewed",
   "updated": "2026-12-23"
+ },
+ {
+  "id": "tropicana-cookies-purple-automatic-royal-queen-seeds",
+  "name": "Tropicana Cookies Purple Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto, about 60 % sativa / 40 % indica; Tropicana Cookies Purple x OG Kush Auto",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 100 cm indoors, 150 cm outdoors",
+  "yield": "up to 500 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; easy",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "fruity",
+   "pineapple"
+  ],
+  "effects": [
+   "uplifting",
+   "euphoric",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Tropicana Cookies Purple Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Tropicana Cookies Purple"
+    },
+    {
+     "name": "OG Kush Auto"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds' autoflowering version of Tropicana Cookies, sold as the purple-tinted Tropicana Cookies Purple Automatic. It brings the citrus flavour of the Tropicana line to a quick, easy auto.",
+  "growNotes": [
+   "Purple tones are genetic and often stronger with cooler nights.",
+   "Sativa side gives some stretch early in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Tropicana Cookies Purple Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/12704-royal-queen-seeds-tropicana-cookies-purple-automatic.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "girl-scout-cookies-auto-fast-buds",
+  "name": "Girl Scout Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; selected GSC phenotypes x Canadian ruderalis",
+  "flowering": "56–70 days from seed (vendor lists both 56–63 and 63–70)",
+  "height": "60–100 cm",
+  "yield": "500–650 g/m² indoors, 70–300 g/plant (vendor listing)",
+  "thc": "20–22 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "earthy",
+   "mint",
+   "chocolate"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "cerebral"
+  ],
+  "lineage": {
+   "name": "Girl Scout Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering Girl Scout Cookies, made by crossing chosen GSC phenotypes with Canadian ruderalis. It aims to keep the sweet, minty Californian flavour in a fast auto.",
+  "growNotes": [
+   "Mid-size auto that takes light training well.",
+   "Sweet, earthy aroma builds late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Girl Scout Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/3924-girl-scout-cookies-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "blue-cheese-automatic-royal-queen-seeds",
+  "name": "Blue Cheese Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Blueberry x Cheese x ruderalis",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "about 70 cm indoors, 110 cm outdoors",
+  "yield": "up to 400 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 16 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; easy; listed as cold, mould and pest resistant",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "cheese",
+   "skunk",
+   "spicy"
+  ],
+  "effects": [
+   "uplifting",
+   "creative",
+   "calming"
+  ],
+  "lineage": {
+   "name": "Blue Cheese Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Blueberry Automatic"
+    },
+    {
+     "name": "Cheese Automatic"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds paired two classic flavours, fruity Blueberry and pungent UK Cheese, in a compact auto. It is sold as a stocky, easy plant for small spaces.",
+  "growNotes": [
+   "Short, stocky build suits small tents.",
+   "Cheese side is pungent; plan odour control."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Blue Cheese Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/royal-queen-seeds/3695-blue-cheese-automatic-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "forbidden-runtz-auto-fast-buds",
+  "name": "Forbidden Runtz Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 65 % indica / 35 % sativa; Forbidden Fruit x Runtz x an undisclosed auto",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "90–130 cm",
+  "yield": "up to 550 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 26 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fruity",
+   "earthy",
+   "candy"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Forbidden Runtz Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Forbidden Fruit"
+    },
+    {
+     "name": "Runtz"
+    }
+   ]
+  },
+  "story": "A three-way cross that brings the candy-sweet Runtz and fruity Forbidden Fruit into Fast Buds' auto line. It is sold as one of their high-THC dessert autos.",
+  "growNotes": [
+   "Can reach over a metre; leave headroom.",
+   "Sweet terpene profile is easy to lose with hot drying; dry cool and slow."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Forbidden Runtz Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/6848-fastbuds-forbidden-runtz-auto.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "cookies-gelato-automatic-royal-queen-seeds",
+  "name": "Cookies Gelato Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 75 % indica; Cookies Gelato x Big Skunk Auto",
+  "flowering": "70–84 days from seed (vendor listing)",
+  "height": "about 140 cm",
+  "yield": "up to 500 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "honey",
+   "fruity",
+   "spicy"
+  ],
+  "effects": [
+   "relaxing",
+   "dreamy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Cookies Gelato Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Cookies Gelato"
+    },
+    {
+     "name": "Big Skunk Auto"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Royal Queen Seeds' Cookies Gelato, crossed with Big Skunk Auto for speed. The breeder describes a honey-cookie flavour with glazed fruit notes.",
+  "growNotes": [
+   "Tall for an auto; plan for height.",
+   "Longer than many autos; allow up to 84 days."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cookies Gelato Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/8080-royal-queen-seeds-cookies-gelato-automatic.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "lemon-ak-auto-fast-buds",
+  "name": "Lemon AK Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-leaning auto (no percentages given); AK-47 x auto",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "70–100 cm",
+  "yield": "up to 650 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "high (breeder claim, no figure)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "lemon",
+   "earthy",
+   "citrus"
+  ],
+  "effects": [
+   "uplifting",
+   "energetic",
+   "balanced"
+  ],
+  "lineage": {
+   "name": "Lemon AK Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "AK-47"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "Fast Buds' lemon-scented take on the classic AK-47, made automatic. It is one of their older bestsellers and is sold as a fast, productive sativa-leaning auto.",
+  "growNotes": [
+   "Quick finisher; plan training in the first 3 weeks.",
+   "Lemon aroma is strong late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Lemon AK Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/5456-lemon-ak-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "northern-lights-auto-fast-buds",
+  "name": "Northern Lights Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); Northern Lights x ruderalis",
+  "flowering": "about 63 days from seed (breeder)",
+  "height": "90–120 cm",
+  "yield": "500–600 g/m² (breeder)",
+  "thc": "up to 20 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; hardy",
+  "terpenes": [],
+  "taste": [
+   "spicy",
+   "pepper",
+   "earthy",
+   "fruity"
+  ],
+  "effects": [
+   "relaxing",
+   "heavy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Northern Lights Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Northern Lights"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' version of the old-school Northern Lights, also sold as Original Auto Northern Lights. The breeder kept the toughness of the classic and aimed for bigger yields, pitching it as a beginner-friendly auto.",
+  "growNotes": [
+   "Forgiving and resilient; a good first auto.",
+   "Aroma is earthy rather than loud."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Original Auto Northern Lights (Fast Buds)",
+    "u": "https://seedfinder.eu/en/strain-info/original-auto-northern-lights/fast-buds-company",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "pineapple-express-auto-fast-buds",
+  "name": "Pineapple Express Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; Skunk, Hawaiian and Trainwreck lines with ruderalis",
+  "flowering": "63–77 days from seed (vendor lists both)",
+  "height": "110–140 cm",
+  "yield": "up to 550 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [],
+  "taste": [
+   "pineapple",
+   "tropical",
+   "sweet"
+  ],
+  "effects": [
+   "euphoric",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Pineapple Express Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Skunk"
+    },
+    {
+     "name": "Hawaiian"
+    },
+    {
+     "name": "Trainwreck"
+    }
+   ]
+  },
+  "story": "Fast Buds built this auto from Skunk, Hawaiian and Trainwreck genetics to echo the tropical Pineapple Express. It is one of their long-standing autos and is known for a sweet pineapple nose.",
+  "growNotes": [
+   "Can top a metre; leave headroom.",
+   "Tropical aroma is easy to lose with a warm dry; dry cool."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Pineapple Express Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/3211-pineapple-express-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
  }
 ]
