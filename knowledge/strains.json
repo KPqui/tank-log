@@ -5388,5 +5388,430 @@
   "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
   "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
   "confidence": "low"
+ },
+ {
+  "id": "ghost-toof-mephisto-genetics",
+  "name": "Ghost Toof",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; Fantasmo Express x Toof Decay (F3)",
+  "flowering": "75–85 days from sprout (breeder)",
+  "height": "80–110 cm",
+  "yield": "90–130 g/plant",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; intermediate difficulty",
+  "terpenes": [],
+  "taste": [
+   "lemon sherbet",
+   "fruit candy",
+   "citrus",
+   "pine"
+  ],
+  "effects": [
+   "relaxing",
+   "heavy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Ghost Toof",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Fantasmo Express"
+    },
+    {
+     "name": "Toof Decay"
+    }
+   ]
+  },
+  "story": "First released as a limited Illuminauto in 2015 and reworked in 2018, Ghost Toof returned to Mephisto's regular catalogue after growers kept asking for it. It combines two of the breeder's own autos and is known for a sweet lemon-candy nose.",
+  "growNotes": [
+   "Responds well to low-stress training.",
+   "One of the longer Mephisto autos; allow close to 80 days."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Ghost Toof (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/ghost-toof/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "cream-caramel-auto-sweet-seeds",
+  "name": "Cream Caramel Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); Cream Caramel x autoflowering line",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 90 cm",
+  "yield": "up to 500 g/m² indoors, up to 100 g/plant outdoors (vendor listing)",
+  "thc": "about 18 % (breeder claim)",
+  "cbd": "about 1 % (breeder claim)",
+  "climate": "Indoors or outdoors; listed as easy",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "caramel",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Cream Caramel Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Cream Caramel"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Sweet Seeds' Cream Caramel, one of the breeder's long-running indica favourites. It is sold as an easy, short auto with sticky, resin-heavy buds.",
+  "growNotes": [
+   "Compact indica build suits small spaces.",
+   "Dense buds; keep air moving late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Caramel Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/294-cream-caramel-autoflowering.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "manbearalienpig-mephisto-genetics",
+  "name": "ManBearAlienPig",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 65 % indica / 35 % sativa; 3 Bears OG x Ripley's OG",
+  "flowering": "70–80 days from sprout (breeder)",
+  "height": "medium to tall for an auto",
+  "yield": "high indoors (no figure given)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; good cold tolerance",
+  "terpenes": [],
+  "taste": [
+   "fruity",
+   "dank",
+   "OG"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "ManBearAlienPig",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "3 Bears OG"
+    },
+    {
+     "name": "Ripley's OG"
+    }
+   ]
+  },
+  "story": "An OG-heavy Mephisto cross of two of their own lines, tested by autoflower forum growers before release. The breeder describes fruity, dank OG flowers on a vigorous plant.",
+  "growNotes": [
+   "Dense, hard buds with a good bud-to-leaf ratio.",
+   "Can get fairly large for an auto; leave headroom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: ManBearAlienPig (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/manbearalienpig/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "cream-mandarine-xl-auto-sweet-seeds",
+  "name": "Cream Mandarine XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Cream Mandarine Auto x Super Tai '98 elite clone",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "about 110 cm indoors, 150 cm outdoors",
+  "yield": "up to 650 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "spicy",
+   "woody",
+   "nutty"
+  ],
+  "effects": [
+   "uplifting",
+   "energetic"
+  ],
+  "lineage": {
+   "name": "Cream Mandarine XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Cream Mandarine Auto"
+    },
+    {
+     "name": "Super Tai '98"
+    }
+   ]
+  },
+  "story": "Part of Sweet Seeds' XL line of larger autos. The breeder crossed Cream Mandarine Auto with a Super Tai '98 clone to add size, yield and more sativa influence while keeping the resin of the indica side.",
+  "growNotes": [
+   "Bigger than a typical auto; give it room and a larger pot.",
+   "Sativa side can stretch early in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Mandarine XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/3905-cream-mandarine-xl-auto.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "green-poison-xl-auto-sweet-seeds",
+  "name": "Green Poison XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Slightly indica-dominant auto, about 56 % indica; selected from Green Poison Auto over three generations",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 130 cm indoors, 80–125 cm outdoors",
+  "yield": "up to 600 g/m² indoors, up to 250 g/plant outdoors (vendor listing)",
+  "thc": "15–20 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fruity",
+   "skunky",
+   "nutty"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Green Poison XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Green Poison Auto"
+    }
+   ]
+  },
+  "story": "A taller, heavier version of Sweet Seeds' popular Green Poison Auto. The breeder says three generations of selection gave more bud sites and better resin while keeping the fast finish.",
+  "growNotes": [
+   "Taller than most autos; avoid topping late.",
+   "Fast finisher, so set up support early."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Green Poison XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/5097-green-poison-xl-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "sour-crack-mephisto-genetics",
+  "name": "Sour Crack",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); 24 Carat x Auto Cush (Green Crack x ruderalis), F2",
+  "flowering": "55–60 days from sprout (breeder)",
+  "height": "45–55 cm",
+  "yield": "not stated",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; suited to sea of green",
+  "terpenes": [],
+  "taste": [
+   "sour",
+   "citrus"
+  ],
+  "effects": [
+   "energetic",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Sour Crack",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "24 Carat"
+    },
+    {
+     "name": "Auto Cush"
+    }
+   ]
+  },
+  "story": "One of Mephisto's early fast autos, bred to be fully automatic for quick, low-profile grows and sea-of-green setups. It is also a parent of the breeder's well-known Sour Stomper.",
+  "growNotes": [
+   "Very short; many small plants (sea of green) suit it.",
+   "Short life leaves little time to recover from stress."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Sour Crack (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/sour-crack/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "ice-cool-auto-sweet-seeds",
+  "name": "Ice Cool Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 53 % sativa / 45 % indica; Ice Cool x Fast Bud #2 Auto",
+  "flowering": "about 60 days from seed (breeder)",
+  "height": "50–110 cm",
+  "yield": "400–500 g/m² indoors, 40–150 g/plant outdoors (breeder)",
+  "thc": "16–21 % (breeder claim)",
+  "cbd": "about 1.5 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "diesel",
+   "sweet",
+   "spicy",
+   "cypress"
+  ],
+  "effects": [
+   "energetic",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Ice Cool Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Ice Cool"
+    },
+    {
+     "name": "Fast Bud #2 Auto"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Sweet Seeds' Ice Cool, a Diesel-family photo. The breeder describes a sweet, spicy Diesel nose with a cypress note and a lively effect.",
+  "growNotes": [
+   "Height varies a lot between plants; expect some spread.",
+   "Diesel-type aroma is strong late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Ice Cool Auto (Sweet Seeds)",
+    "u": "https://seedfinder.eu/en/strain-info/ice-cool-auto/sweet-seeds",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "sour-stomper-mephisto-genetics",
+  "name": "Sour Stomper",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 50 % indica / 50 % sativa; Sour Crack x Grapestomper OG (Gage Green)",
+  "flowering": "65–70 days from germination (breeder)",
+  "height": "60–120 cm",
+  "yield": "120–150 g/plant (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; cool nights bring out colour",
+  "terpenes": [],
+  "taste": [
+   "grape",
+   "funky",
+   "sweet"
+  ],
+  "effects": [
+   "happy",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Sour Stomper",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Sour Crack"
+    },
+    {
+     "name": "Grapestomper OG"
+    }
+   ]
+  },
+  "story": "One of Mephisto's best-known autos and the base of many of their later crosses. A grape-leaning Sour Crack was crossed with a Gage Green Grapestomper OG male and then stabilised as an auto, selected for grape flavour and resin.",
+  "growNotes": [
+   "Cool night temperatures can turn leaves blue or purple; this is genetic.",
+   "Takes training well and fills out a small tent."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Sour Stomper (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/sour-stomper/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
  }
 ]
