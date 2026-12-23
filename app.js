@@ -3,10 +3,9 @@
 "use strict";
 const APP = "Flowerphile";
 const CFG_KEY = "tanklog-cfg", CACHE_KEY = "tanklog-cache", SEL_KEY = "ff-plant";
-const BERLIN = {lat:52.52, lon:13.405};
-/* where an outdoor plant stands: its own lat/lon (setup questions); without one, no weather in try mode
-   (a newcomer shouldn't get Berlin weather); the GitHub setup keeps Berlin as its old default */
-function placeOf(p){ if (p && p.lat != null && p.lon != null) return {lat:p.lat, lon:p.lon}; return isLocal() ? null : BERLIN; }
+/* where the weather comes from: the plant's own lat/lon (setup questions), else the grower's place from the private
+   profile.json; without either, no weather */
+function placeOf(p){ const at = [p, (S.profile || {}).place].find(x => x && x.lat != null && x.lon != null); return at ? {lat:at.lat, lon:at.lon} : null; }
 
 /* ---------- grow styles ---------- */
 const MEDIA = {
@@ -824,7 +823,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v88";
+const APP_V = "v89";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1802,7 +1801,7 @@ function renderToday(){
     const cut = new Date(Date.now() - 4 * 864e5).toISOString();
     const items = mine(S.logs).filter(l => l.at > cut).flatMap(l => (l.replies || []).filter(r => r.src !== "you" && !seen[l.id + "|" + r.at]).map(r => ({l, r}))).slice(0, 3);
     fb.hidden = !items.length;
-    /* v75 (KP Dec 20): Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
+    /* v75 (Dec 20): Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
        in a sentence, everything else (went well, watch, older replies) behind the + */
     if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").split(/(?<=[.!?])\s/)[0]; };
       const read = () => { for (const {l, r} of items) seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); };
@@ -2169,7 +2168,7 @@ async function saveQuiz(){
   S.qz = null; renderAll(); location.hash = isNew ? "#today" : "#plan";
   S.planRan = null; keepPlans();                          // a new plant gets its first days planned right away
 }
-/* ---------- v62: glance first, depth on tap (KP Nov 25: a principle for the whole app) ----------
+/* ---------- v62: glance first, depth on tap (Nov 25: a principle for the whole app) ----------
    bar(kicker, line, more): one line in simple words with a + on the right; tapping opens the detail. */
 function bar(kicker, line, more, cls){
   if (!more) return h("div",{class:"gbar" + (cls ? " " + cls : "")}, h("div",{class:"gl"}, kicker ? h("span",{class:"gk"}, kicker) : null, h("span",null, line)));
@@ -2930,9 +2929,9 @@ function renderFbCard(){
   const tk = $("#t-tasks"); if (tk) tk.closest(".panel").after(card);
 }
 /* v58: the developer's feedback inbox. Shown to a GitHub-connected phone that opted in (Settings link "?dev" once, or the
-   owner KPqui). Each paste becomes feedback/inbox/<time>.txt in the private store; the weekly feedback round (a scheduled
+   account that hosts the app). Each paste becomes feedback/inbox/<time>.txt in the private store; the weekly feedback round (a scheduled
    Claude task) summarises it into the project doc and deletes the raw files. No new platform. */
-function devPhone(){ try { if (/[?&]dev\b/.test(location.search)) localStorage.setItem("ff-dev", "1"); } catch(e){} return !isLocal() && S.cfg && (S.cfg.owner === "KPqui" || localStorage.getItem("ff-dev") === "1"); }
+function devPhone(){ try { if (/[?&]dev\b/.test(location.search)) localStorage.setItem("ff-dev", "1"); } catch(e){} return !isLocal() && S.cfg && (S.cfg.owner.toLowerCase() === location.hostname.split(".")[0] || localStorage.getItem("ff-dev") === "1"); }
 function renderInbox(){
   const b = $("#s-inbox"); if (!b) return; b.hidden = !devPhone(); if (b.hidden) return;
   const ta = $("#s-in-text"), st = $("#s-in-status");
@@ -3220,7 +3219,7 @@ function aiData(p){
 function phaseOn(p, d){ let cur = null; for (const k of ["germ","grow","bloom","dry","cure","done"]){ const st = phaseStart(p, k); if (st && st <= d) cur = k; } return cur || phaseOf(p); }
 /* v54: the dose line under a water change / feed / top-off step: refill to X L, feed to the target EC, about N ml each
    (learned from the grower's own measured feeds, else the dose note), or the expected top-off from past top-offs. */
-/* v70 (KP Dec 9): a feed step shows what to put in, at a glance, from the same live suggestion the log form uses
+/* v70 (Dec 9): a feed step shows what to put in, at a glance, from the same live suggestion the log form uses
    (the learned dose, the phase's bottles: Bloom A/B after the flip). Hydro adds the water to top off with, since the
    nutrients go into the top-off water; a pH fix due the same day joins as "pH last". */
 function waterFor(p){
@@ -3265,7 +3264,7 @@ function doseFor(t, p){
   if (/top.?off/i.test(t.title)){ const w = waterFor(p); return w ? w.text : null; }
   return null;
 }
-/* v70: how-to sentences fade once the grower has done it a few times (KP Dec 9: "after a couple of times you know").
+/* v70: how-to sentences fade once the grower has done it a few times (Dec 9: "after a couple of times you know").
    Counted over all their plants; the how-to card behind + keeps the full method. */
 function seasoned(kind){
   const n = S.logs.filter(l => kind === "ph" ? (l.phfix || (l.actions || []).includes("pH adjusted")) : ((l.feed && l.feed.ml && Object.keys(l.feed.ml).length) || (l.actions || []).includes("Fed"))).length;

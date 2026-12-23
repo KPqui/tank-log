@@ -5,7 +5,7 @@
    hand-holding and which measurements make sense:
      profile = {at, exp: "new"|"some"|"pro", germ: "yes"|"rough"|"no", meters: "none"|"ph"|"phec"|"sensors",
                 known: {any:{water, waterEc, feed}, indoor:{light, lampMax, floor}, outdoor:{loc, heightLimit, spot, sun, roof}}}
-   No profile (KP's own GitHub setup) = the full, precise behaviour of v46. */
+   No profile (the owner's GitHub setup) = the full, precise behaviour of v46. */
 (function(){
   const D = s => new Date(s + "T12:00:00");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
