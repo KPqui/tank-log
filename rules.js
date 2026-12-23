@@ -167,12 +167,12 @@
       prev = b; }
   }
 
-  /* v70 a new phase is a moment to look at everything at once (KP Dec 8: the flip changed nothing else in the plan).
+  /* v70 a new phase is a moment to look at everything at once (Dec 8: the flip changed nothing else in the plan).
      In the first 3 days of veg or bloom: one step "Bloom started: what changes", its glance lines (t.lines) one per area
      that changes in THIS setup: nutrients (the line's stage parts swap, Grow → Bloom), extra bottles on the grower's
      shelf for this phase (profile.shelf [{name, phase, from: phase day, note}] → each also gets its own start step),
      EC, light, humidity, stretch, and the grower's own plan notes that mention this phase. Medium and place decide the
-     wording; nothing in it is KP-only. */
+     wording; nothing in it is for one grower only. */
   function phaseStep(p, ctx, want){
     const T = ctx.today, ph = ctx.phase, st = ctx.phaseStart; if (!["grow", "bloom"].includes(ph) || !st) return;
     const d0 = diff(st, T); if (d0 < 0) return; const fresh = d0 <= 3;   // the summary only in the first days; shelf steps all phase long
@@ -699,7 +699,7 @@
       if (taken.has(d)){ const nd = t.size === "big" ? nextSuitable(p, add(d, 1), [...taken]) : (() => { let x = add(d, 1); while (taken.has(x)) x = add(x, 1); return x; })();
         const m = moves.find(m => m.id === t.id); if (m){ m.due = nd; m.why = "\"" + t.title + "\" was overdue; moved to " + nd.slice(5) + " (next free weekend/off day, one stressful step per day)."; } else moves.push({id: t.id, due: nd, why: "\"" + t.title + "\" moved to " + nd.slice(5) + ": never two stressful steps on one day."}); d = nd; }
       taken.add(d); }
-    /* v71 (KP Dec 15, plant-chat request 9): steps that know about each other.
+    /* v71 (Dec 15, plant-chat request 9): steps that know about each other.
        ABSORB: a reset (water change, flush, repot, re-amend) due today or logged in the last day takes over the small
        feed / top-off / pH / re-measure steps due the same or the next day: the fresh mix replaces them.
        UNSTACK: a light or feed-ramp step on the day of a big step moves a day, with a line saying why.
@@ -765,7 +765,7 @@
     const seen = new Set(), uniq = close.filter(c => !seen.has(c.id) && seen.add(c.id));
     return guard(p, Object.assign({tasks, moves, close: uniq}, Object.keys(targets).length ? {targets} : {}, edits.length ? {edits} : {}), ctx);
   }
-  /* v71 steps due together become one ordered session on Today (KP Dec 15): measure-what-is first, calibrate, clean,
+  /* v71 steps due together become one ordered session on Today (Dec 15): measure-what-is first, calibrate, clean,
      reset/refill/feed, pH, re-measure, light, the rest. why = one line per pair that explains the order. */
   const HANDS_OFF = /hands.?off|don'?t (feed|touch)|leave (it|her|him) alone/i;
   const RANK = [[HANDS_OFF, 8], [/^check:/i, 0], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],

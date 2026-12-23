@@ -90,7 +90,7 @@
     const n = String(note || "");
     return /\?/.test(n) || /(^|[.!\n]\s*)(how|why|what|when|should|is it|are they|can i|do i|does)\b/i.test(n);
   }
-  /* v72 (KP Dec 18): a note that talks *about* a step ("a friend suggested trimming at day 21, thoughts?") is not a step
+  /* v72 (Dec 18): a note that talks *about* a step ("a friend suggested trimming at day 21, thoughts?") is not a step
      done. Only sentences that report something done count: no question mark, no advice/plan/maybe words. */
   const HYPO = /\?|\b(should|would|could|will|shall|might|maybe|perhaps|plan(ning)?|consider(ing)?|suggest(ed|s|ion)?|recommend(ed|s)?|advis|thinking|idea|future|next (week|time|run)|later|until|tomorrow|thoughts|whether|if)\b/i;
   const doneText = note => String(note || "").split(/(?<=[.!?])\s+|\n+/).filter(x => x.trim() && !HYPO.test(x)).join(" ");
