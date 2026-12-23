@@ -5440,7 +5440,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.16,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.35,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.26,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "cream-caramel-auto-sweet-seeds",
@@ -5496,7 +5519,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.24,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.37,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "manbearalienpig-mephisto-genetics",
@@ -5544,7 +5596,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.35,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.39,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "cream-mandarine-xl-auto-sweet-seeds",
@@ -5605,7 +5680,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.66,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "green-poison-xl-auto-sweet-seeds",
@@ -5659,7 +5763,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.44,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.46,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "sour-crack-mephisto-genetics",
@@ -5709,7 +5842,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "ice-cool-auto-sweet-seeds",
@@ -5761,7 +5917,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.61,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.52,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "sour-stomper-mephisto-genetics",
@@ -5812,7 +5997,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "red-poison-auto-sweet-seeds",
@@ -5865,7 +6073,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.5,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "super-orange-haze-mephisto-genetics",
@@ -5913,7 +6150,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.75,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.68,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "cream-cookies-auto-fast-buds",
@@ -5972,7 +6232,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.2,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "bubble-kush-automatic-royal-queen-seeds",
@@ -6036,7 +6325,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.4,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "gorilla-cookies-auto-fast-buds",
@@ -6089,7 +6407,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.37,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.38,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.86,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "tropicana-cookies-purple-automatic-royal-queen-seeds",
@@ -6150,7 +6497,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.84,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.65,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "girl-scout-cookies-auto-fast-buds",
@@ -6212,7 +6588,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.4,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.51,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "blue-cheese-automatic-royal-queen-seeds",
@@ -6274,7 +6679,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.58,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "forbidden-runtz-auto-fast-buds",
@@ -6336,7 +6770,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.35,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.48,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.86,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "cookies-gelato-automatic-royal-queen-seeds",
@@ -6398,7 +6861,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.09,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.32,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "lemon-ak-auto-fast-buds",
@@ -6455,7 +6947,30 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.84,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.63,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
  },
  {
   "id": "northern-lights-auto-fast-buds",
@@ -6508,7 +7023,36 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.08,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  },
  {
   "id": "pineapple-express-auto-fast-buds",
@@ -6562,6 +7106,35 @@
   ],
   "level": 1,
   "status": "unreviewed",
-  "updated": "2026-12-23"
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.56,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  }
 ]
