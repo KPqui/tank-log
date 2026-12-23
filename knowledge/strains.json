@@ -5813,5 +5813,282 @@
   "level": 1,
   "status": "unreviewed",
   "updated": "2026-12-23"
+ },
+ {
+  "id": "red-poison-auto-sweet-seeds",
+  "name": "Red Poison Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Green Poison x Pakistani Kush",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "up to about 120 cm",
+  "yield": "up to 550 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 19 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "earthy",
+   "sweet",
+   "kush"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "Red Poison Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Green Poison"
+    },
+    {
+     "name": "Pakistani Kush"
+    }
+   ]
+  },
+  "story": "A colourful auto from Sweet Seeds that brings Pakistani Kush into their Green Poison line. Many plants turn red, lilac or purple in bloom, which gave it its name, and it later became a parent of other Sweet Seeds colour autos.",
+  "growNotes": [
+   "Red and purple tones are genetic, not a deficiency.",
+   "Kush side keeps it fairly compact and dense."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Red Poison Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/1883-red-poison-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "super-orange-haze-mephisto-genetics",
+  "name": "Super Orange Haze",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto, about 75 % sativa / 25 % indica; Super Lemon Haze (BCN cut) x S.O.D.K. F5",
+  "flowering": "70–80 days from sprout (breeder)",
+  "height": "not stated",
+  "yield": "not stated",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "orange",
+   "lemon",
+   "haze"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "Super Orange Haze",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Super Lemon Haze"
+    },
+    {
+     "name": "S.O.D.K."
+    }
+   ]
+  },
+  "story": "A sativa-leaning Mephisto auto built on a Barcelona cut of Super Lemon Haze. It is one of the breeder's longer-running autos and aims to put haze character into an automatic plant.",
+  "growNotes": [
+   "Sativa build stretches more than most autos; leave headroom.",
+   "Longer cycle than typical autos; allow around 75 days."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Super Orange Haze (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/super-orange-haze/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "cream-cookies-auto-fast-buds",
+  "name": "Cream Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 80 % indica / 20 % sativa; Girl Scout Cookies-based",
+  "flowering": "56–77 days from seed (vendor lists both 56–77 and 70–77)",
+  "height": "60–90 cm indoors",
+  "yield": "up to 500 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "creamy",
+   "earthy",
+   "citrus",
+   "spicy"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Cream Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering take on Girl Scout Cookies, bred to keep the original's sweet, earthy flavour. It leans strongly indica and is sold as a compact, resinous auto.",
+  "growNotes": [
+   "Compact indica frame suits small tents.",
+   "Finish time varies; judge by trichomes rather than the calendar."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/5143-fastbuds-autoflowering-cream-cookies-Auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "bubble-kush-automatic-royal-queen-seeds",
+  "name": "Bubble Kush Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, 60 % indica / 10 % sativa / 30 % ruderalis; Bubble Gum x OG Kush x Royal Critical Automatic",
+  "flowering": "56–77 days from seed (vendor lists both 56–63 and 70–77)",
+  "height": "about 100 cm indoors, 140 cm outdoors",
+  "yield": "up to 400 g/m² indoors, 120–170 g/plant outdoors (vendor listing)",
+  "thc": "about 16 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "bubblegum",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Bubble Kush Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Bubble Gum"
+    },
+    {
+     "name": "OG Kush"
+    },
+    {
+     "name": "Royal Critical Automatic"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds combined the sweet Bubble Gum and classic OG Kush with their Critical Automatic for speed and yield. It is sold as an easy, mid-strength indica auto.",
+  "growNotes": [
+   "Moderate THC and an easy build make it beginner-friendly.",
+   "Ruderalis share keeps it hardy outdoors in cooler summers."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Bubble Kush Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/royal-queen-seeds/2881-bubble-kush-automatic-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
+ },
+ {
+  "id": "gorilla-cookies-auto-fast-buds",
+  "name": "Gorilla Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 55 % indica / 45 % sativa; Girl Scout Cookies Auto x Gorilla Auto",
+  "flowering": "70–77 days from seed (vendor listing)",
+  "height": "about 100 cm",
+  "yield": "up to 600 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "about 27 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; continental or Mediterranean summers; easy",
+  "terpenes": [],
+  "taste": [
+   "earthy",
+   "mint",
+   "diesel",
+   "lemon"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "body"
+  ],
+  "lineage": {
+   "name": "Gorilla Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies Auto"
+    },
+    {
+     "name": "Gorilla Auto"
+    }
+   ]
+  },
+  "story": "Fast Buds crossed their Girl Scout Cookies Auto with their Gorilla auto line over several generations. It is one of the breeder's high-THC flagships and is sold as easy and resilient.",
+  "growNotes": [
+   "Heavy resin; dense buds benefit from good airflow.",
+   "Listed as pest and disease resistant, but still check undersides of leaves."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Gorilla Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/6172-fastbuds-autoflowering-gorilla-cookies-Auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23"
  }
 ]
