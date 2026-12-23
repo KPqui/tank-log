@@ -31,7 +31,8 @@ Status: private beta, moving fast. Built with an AI coding assistant.
 ## Security and privacy
 - No trackers, no analytics, no accounts.
 - Access keys are stored on the user's device only and sent only to the GitHub API.
-- A guest link carries a key for **one** separate, otherwise empty repository, never for the journal. It sits in the `#` part of the address, which browsers don't send to the web server, is removed from the address bar on opening, and expires with the visit.
+- The only other service is a weather forecast, asked with the place the user has set.
+- A guest link carries a key for **one** separate, otherwise empty repository, never for the journal. It sits in the `#` part of the address, which browsers don't send to the web server, and is removed from the address bar on opening. The owner sets it to expire shortly after the visit.
 - The guest page has a strict content security policy. Everything a guest sends is checked before it becomes a log entry.
 - Known limit: everyone with the same guest link shares one key. Passes per person need a small server and are planned.
 
