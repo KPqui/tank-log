@@ -823,7 +823,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v90";
+const APP_V = "v91";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -2980,9 +2980,11 @@ const ghost = (g, path, init) => net("https://api.github.com/repos/" + encodeURI
 const awayPlants = () => S.plants.filter(p => p.status === "active");
 /* v81 the sheet fills itself: the plant as it is now, and the owner's fields from the logs (the owner only checks them) */
 function awayNow(p){ const L = S.logs.filter(l => plantOf(l) === p.id && !l.history && l.at > new Date(Date.now() - 3 * 864e5).toISOString()), o = {};
-  for (const k of ["ph", "ec", "water", "gauge"]){ const l = L.find(l => l[k] != null); if (l){ o[k] = +l[k]; o.at = o.at && o.at > l.at ? o.at : l.at; } }
+  for (const k of ["ph", "ec", "water", "gauge"]){ const l = L.find(l => l[k] != null); if (l){ o[k] = +l[k]; o.at = o.at && o.at > l.at ? o.at : l.at; if (k === "gauge") o.gaugeAt = l.at; } }
   const g = L.find(l => l.lamp != null && l.height != null); if (g && +g.lamp > +g.height){ o.gap = Math.round(+g.lamp - +g.height); o.at = o.at && o.at > g.at ? o.at : g.at; }
-  if (o.gauge != null && (p.setup || {}).gaugeFull) o.full = +(p.setup || {}).gaugeFull;
+  if ((p.setup || {}).gaugeFull) o.full = +(p.setup || {}).gaugeFull;
+  // a guest fills up to the mark: the tank is full since then, and the next fill-up counts from there
+  const f = L.find(l => l.source === "guest" && (l.actions || []).includes("Topped off")); if (f && o.full && !(o.gaugeAt > f.at)){ o.gauge = o.full; o.gaugeAt = f.at; }
   const lt = p.light || {}; if (lt.on && lt.hours && (phaseOf(p) === "grow" || phaseOf(p) === "bloom")){ const [hh, mm] = lt.on.split(":").map(Number), e = (hh * 60 + mm + lt.hours * 60) % 1440; o.light = lt.on + "–" + String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); }
   return o.at || o.light ? o : null; }
 function awayAuto(p, a){ const s = p.setup || {}, L = S.logs.filter(l => plantOf(l) === p.id && !l.history), t = awayTrip(p), n = Math.max(1, daysBetween(a.from || today(), a.to || today()));
