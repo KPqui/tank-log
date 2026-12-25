@@ -5388,5 +5388,1753 @@
   "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
   "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
   "confidence": "low"
+ },
+ {
+  "id": "ghost-toof-mephisto-genetics",
+  "name": "Ghost Toof",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; Fantasmo Express x Toof Decay (F3)",
+  "flowering": "75–85 days from sprout (breeder)",
+  "height": "80–110 cm",
+  "yield": "90–130 g/plant",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; intermediate difficulty",
+  "terpenes": [],
+  "taste": [
+   "lemon sherbet",
+   "fruit candy",
+   "citrus",
+   "pine"
+  ],
+  "effects": [
+   "relaxing",
+   "heavy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Ghost Toof",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Fantasmo Express"
+    },
+    {
+     "name": "Toof Decay"
+    }
+   ]
+  },
+  "story": "First released as a limited Illuminauto in 2015 and reworked in 2018, Ghost Toof returned to Mephisto's regular catalogue after growers kept asking for it. It combines two of the breeder's own autos and is known for a sweet lemon-candy nose.",
+  "growNotes": [
+   "Responds well to low-stress training.",
+   "One of the longer Mephisto autos; allow close to 80 days."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Ghost Toof (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/ghost-toof/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.16,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.35,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.26,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "cream-caramel-auto-sweet-seeds",
+  "name": "Cream Caramel Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); Cream Caramel x autoflowering line",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 90 cm",
+  "yield": "up to 500 g/m² indoors, up to 100 g/plant outdoors (vendor listing)",
+  "thc": "about 18 % (breeder claim)",
+  "cbd": "about 1 % (breeder claim)",
+  "climate": "Indoors or outdoors; listed as easy",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "caramel",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Cream Caramel Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Cream Caramel"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Sweet Seeds' Cream Caramel, one of the breeder's long-running indica favourites. It is sold as an easy, short auto with sticky, resin-heavy buds.",
+  "growNotes": [
+   "Compact indica build suits small spaces.",
+   "Dense buds; keep air moving late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Caramel Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/294-cream-caramel-autoflowering.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.24,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.37,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "manbearalienpig-mephisto-genetics",
+  "name": "ManBearAlienPig",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 65 % indica / 35 % sativa; 3 Bears OG x Ripley's OG",
+  "flowering": "70–80 days from sprout (breeder)",
+  "height": "medium to tall for an auto",
+  "yield": "high indoors (no figure given)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; good cold tolerance",
+  "terpenes": [],
+  "taste": [
+   "fruity",
+   "dank",
+   "OG"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "ManBearAlienPig",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "3 Bears OG"
+    },
+    {
+     "name": "Ripley's OG"
+    }
+   ]
+  },
+  "story": "An OG-heavy Mephisto cross of two of their own lines, tested by autoflower forum growers before release. The breeder describes fruity, dank OG flowers on a vigorous plant.",
+  "growNotes": [
+   "Dense, hard buds with a good bud-to-leaf ratio.",
+   "Can get fairly large for an auto; leave headroom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: ManBearAlienPig (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/manbearalienpig/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.35,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.39,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "cream-mandarine-xl-auto-sweet-seeds",
+  "name": "Cream Mandarine XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Cream Mandarine Auto x Super Tai '98 elite clone",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "about 110 cm indoors, 150 cm outdoors",
+  "yield": "up to 650 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "spicy",
+   "woody",
+   "nutty"
+  ],
+  "effects": [
+   "uplifting",
+   "energetic"
+  ],
+  "lineage": {
+   "name": "Cream Mandarine XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Cream Mandarine Auto"
+    },
+    {
+     "name": "Super Tai '98"
+    }
+   ]
+  },
+  "story": "Part of Sweet Seeds' XL line of larger autos. The breeder crossed Cream Mandarine Auto with a Super Tai '98 clone to add size, yield and more sativa influence while keeping the resin of the indica side.",
+  "growNotes": [
+   "Bigger than a typical auto; give it room and a larger pot.",
+   "Sativa side can stretch early in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Mandarine XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/3905-cream-mandarine-xl-auto.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.66,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "green-poison-xl-auto-sweet-seeds",
+  "name": "Green Poison XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Slightly indica-dominant auto, about 56 % indica; selected from Green Poison Auto over three generations",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 130 cm indoors, 80–125 cm outdoors",
+  "yield": "up to 600 g/m² indoors, up to 250 g/plant outdoors (vendor listing)",
+  "thc": "15–20 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fruity",
+   "skunky",
+   "nutty"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Green Poison XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Green Poison Auto"
+    }
+   ]
+  },
+  "story": "A taller, heavier version of Sweet Seeds' popular Green Poison Auto. The breeder says three generations of selection gave more bud sites and better resin while keeping the fast finish.",
+  "growNotes": [
+   "Taller than most autos; avoid topping late.",
+   "Fast finisher, so set up support early."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Green Poison XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/5097-green-poison-xl-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.44,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.46,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "sour-crack-mephisto-genetics",
+  "name": "Sour Crack",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); 24 Carat x Auto Cush (Green Crack x ruderalis), F2",
+  "flowering": "55–60 days from sprout (breeder)",
+  "height": "45–55 cm",
+  "yield": "not stated",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; suited to sea of green",
+  "terpenes": [],
+  "taste": [
+   "sour",
+   "citrus"
+  ],
+  "effects": [
+   "energetic",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Sour Crack",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "24 Carat"
+    },
+    {
+     "name": "Auto Cush"
+    }
+   ]
+  },
+  "story": "One of Mephisto's early fast autos, bred to be fully automatic for quick, low-profile grows and sea-of-green setups. It is also a parent of the breeder's well-known Sour Stomper.",
+  "growNotes": [
+   "Very short; many small plants (sea of green) suit it.",
+   "Short life leaves little time to recover from stress."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Sour Crack (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/sour-crack/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "ice-cool-auto-sweet-seeds",
+  "name": "Ice Cool Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 53 % sativa / 45 % indica; Ice Cool x Fast Bud #2 Auto",
+  "flowering": "about 60 days from seed (breeder)",
+  "height": "50–110 cm",
+  "yield": "400–500 g/m² indoors, 40–150 g/plant outdoors (breeder)",
+  "thc": "16–21 % (breeder claim)",
+  "cbd": "about 1.5 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "diesel",
+   "sweet",
+   "spicy",
+   "cypress"
+  ],
+  "effects": [
+   "energetic",
+   "strong"
+  ],
+  "lineage": {
+   "name": "Ice Cool Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Ice Cool"
+    },
+    {
+     "name": "Fast Bud #2 Auto"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Sweet Seeds' Ice Cool, a Diesel-family photo. The breeder describes a sweet, spicy Diesel nose with a cypress note and a lively effect.",
+  "growNotes": [
+   "Height varies a lot between plants; expect some spread.",
+   "Diesel-type aroma is strong late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Ice Cool Auto (Sweet Seeds)",
+    "u": "https://seedfinder.eu/en/strain-info/ice-cool-auto/sweet-seeds",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.61,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.52,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "sour-stomper-mephisto-genetics",
+  "name": "Sour Stomper",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 50 % indica / 50 % sativa; Sour Crack x Grapestomper OG (Gage Green)",
+  "flowering": "65–70 days from germination (breeder)",
+  "height": "60–120 cm",
+  "yield": "120–150 g/plant (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; cool nights bring out colour",
+  "terpenes": [],
+  "taste": [
+   "grape",
+   "funky",
+   "sweet"
+  ],
+  "effects": [
+   "happy",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Sour Stomper",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Sour Crack"
+    },
+    {
+     "name": "Grapestomper OG"
+    }
+   ]
+  },
+  "story": "One of Mephisto's best-known autos and the base of many of their later crosses. A grape-leaning Sour Crack was crossed with a Gage Green Grapestomper OG male and then stabilised as an auto, selected for grape flavour and resin.",
+  "growNotes": [
+   "Cool night temperatures can turn leaves blue or purple; this is genetic.",
+   "Takes training well and fills out a small tent."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Sour Stomper (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/sour-stomper/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "red-poison-auto-sweet-seeds",
+  "name": "Red Poison Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Green Poison x Pakistani Kush",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "up to about 120 cm",
+  "yield": "up to 550 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 19 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "earthy",
+   "sweet",
+   "kush"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "Red Poison Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Green Poison"
+    },
+    {
+     "name": "Pakistani Kush"
+    }
+   ]
+  },
+  "story": "A colourful auto from Sweet Seeds that brings Pakistani Kush into their Green Poison line. Many plants turn red, lilac or purple in bloom, which gave it its name, and it later became a parent of other Sweet Seeds colour autos.",
+  "growNotes": [
+   "Red and purple tones are genetic, not a deficiency.",
+   "Kush side keeps it fairly compact and dense."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Red Poison Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/sweet-seeds/1883-red-poison-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.5,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.5,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "super-orange-haze-mephisto-genetics",
+  "name": "Super Orange Haze",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto, about 75 % sativa / 25 % indica; Super Lemon Haze (BCN cut) x S.O.D.K. F5",
+  "flowering": "70–80 days from sprout (breeder)",
+  "height": "not stated",
+  "yield": "not stated",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "orange",
+   "lemon",
+   "haze"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "Super Orange Haze",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Super Lemon Haze"
+    },
+    {
+     "name": "S.O.D.K."
+    }
+   ]
+  },
+  "story": "A sativa-leaning Mephisto auto built on a Barcelona cut of Super Lemon Haze. It is one of the breeder's longer-running autos and aims to put haze character into an automatic plant.",
+  "growNotes": [
+   "Sativa build stretches more than most autos; leave headroom.",
+   "Longer cycle than typical autos; allow around 75 days."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Super Orange Haze (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/super-orange-haze/mephisto-genetics",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.75,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.68,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.1,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "cream-cookies-auto-fast-buds",
+  "name": "Cream Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 80 % indica / 20 % sativa; Girl Scout Cookies-based",
+  "flowering": "56–77 days from seed (vendor lists both 56–77 and 70–77)",
+  "height": "60–90 cm indoors",
+  "yield": "up to 500 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "creamy",
+   "earthy",
+   "citrus",
+   "spicy"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Cream Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering take on Girl Scout Cookies, bred to keep the original's sweet, earthy flavour. It leans strongly indica and is sold as a compact, resinous auto.",
+  "growNotes": [
+   "Compact indica frame suits small tents.",
+   "Finish time varies; judge by trichomes rather than the calendar."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cream Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/5143-fastbuds-autoflowering-cream-cookies-Auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.2,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "bubble-kush-automatic-royal-queen-seeds",
+  "name": "Bubble Kush Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, 60 % indica / 10 % sativa / 30 % ruderalis; Bubble Gum x OG Kush x Royal Critical Automatic",
+  "flowering": "56–77 days from seed (vendor lists both 56–63 and 70–77)",
+  "height": "about 100 cm indoors, 140 cm outdoors",
+  "yield": "up to 400 g/m² indoors, 120–170 g/plant outdoors (vendor listing)",
+  "thc": "about 16 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "bubblegum",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Bubble Kush Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Bubble Gum"
+    },
+    {
+     "name": "OG Kush"
+    },
+    {
+     "name": "Royal Critical Automatic"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds combined the sweet Bubble Gum and classic OG Kush with their Critical Automatic for speed and yield. It is sold as an easy, mid-strength indica auto.",
+  "growNotes": [
+   "Moderate THC and an easy build make it beginner-friendly.",
+   "Ruderalis share keeps it hardy outdoors in cooler summers."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Bubble Kush Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/royal-queen-seeds/2881-bubble-kush-automatic-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.4,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.5,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "gorilla-cookies-auto-fast-buds",
+  "name": "Gorilla Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 55 % indica / 45 % sativa; Girl Scout Cookies Auto x Gorilla Auto",
+  "flowering": "70–77 days from seed (vendor listing)",
+  "height": "about 100 cm",
+  "yield": "up to 600 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "about 27 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; continental or Mediterranean summers; easy",
+  "terpenes": [],
+  "taste": [
+   "earthy",
+   "mint",
+   "diesel",
+   "lemon"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "body"
+  ],
+  "lineage": {
+   "name": "Gorilla Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies Auto"
+    },
+    {
+     "name": "Gorilla Auto"
+    }
+   ]
+  },
+  "story": "Fast Buds crossed their Girl Scout Cookies Auto with their Gorilla auto line over several generations. It is one of the breeder's high-THC flagships and is sold as easy and resilient.",
+  "growNotes": [
+   "Heavy resin; dense buds benefit from good airflow.",
+   "Listed as pest and disease resistant, but still check undersides of leaves."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Gorilla Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/6172-fastbuds-autoflowering-gorilla-cookies-Auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.37,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.38,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.86,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "tropicana-cookies-purple-automatic-royal-queen-seeds",
+  "name": "Tropicana Cookies Purple Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto, about 60 % sativa / 40 % indica; Tropicana Cookies Purple x OG Kush Auto",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "about 100 cm indoors, 150 cm outdoors",
+  "yield": "up to 500 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; easy",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "fruity",
+   "pineapple"
+  ],
+  "effects": [
+   "uplifting",
+   "euphoric",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Tropicana Cookies Purple Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Tropicana Cookies Purple"
+    },
+    {
+     "name": "OG Kush Auto"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds' autoflowering version of Tropicana Cookies, sold as the purple-tinted Tropicana Cookies Purple Automatic. It brings the citrus flavour of the Tropicana line to a quick, easy auto.",
+  "growNotes": [
+   "Purple tones are genetic and often stronger with cooler nights.",
+   "Sativa side gives some stretch early in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Tropicana Cookies Purple Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/12704-royal-queen-seeds-tropicana-cookies-purple-automatic.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.84,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.65,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "girl-scout-cookies-auto-fast-buds",
+  "name": "Girl Scout Cookies Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; selected GSC phenotypes x Canadian ruderalis",
+  "flowering": "56–70 days from seed (vendor lists both 56–63 and 63–70)",
+  "height": "60–100 cm",
+  "yield": "500–650 g/m² indoors, 70–300 g/plant (vendor listing)",
+  "thc": "20–22 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "earthy",
+   "mint",
+   "chocolate"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "cerebral"
+  ],
+  "lineage": {
+   "name": "Girl Scout Cookies Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Girl Scout Cookies"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering Girl Scout Cookies, made by crossing chosen GSC phenotypes with Canadian ruderalis. It aims to keep the sweet, minty Californian flavour in a fast auto.",
+  "growNotes": [
+   "Mid-size auto that takes light training well.",
+   "Sweet, earthy aroma builds late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Girl Scout Cookies Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/3924-girl-scout-cookies-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.4,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.51,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.63,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "blue-cheese-automatic-royal-queen-seeds",
+  "name": "Blue Cheese Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Blueberry x Cheese x ruderalis",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "about 70 cm indoors, 110 cm outdoors",
+  "yield": "up to 400 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 16 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; easy; listed as cold, mould and pest resistant",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Caryophyllene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "cheese",
+   "skunk",
+   "spicy"
+  ],
+  "effects": [
+   "uplifting",
+   "creative",
+   "calming"
+  ],
+  "lineage": {
+   "name": "Blue Cheese Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Blueberry Automatic"
+    },
+    {
+     "name": "Cheese Automatic"
+    }
+   ]
+  },
+  "story": "Royal Queen Seeds paired two classic flavours, fruity Blueberry and pungent UK Cheese, in a compact auto. It is sold as a stocky, easy plant for small spaces.",
+  "growNotes": [
+   "Short, stocky build suits small tents.",
+   "Cheese side is pungent; plan odour control."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Blue Cheese Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/royal-queen-seeds/3695-blue-cheese-automatic-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.58,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.58,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.55,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "forbidden-runtz-auto-fast-buds",
+  "name": "Forbidden Runtz Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 65 % indica / 35 % sativa; Forbidden Fruit x Runtz x an undisclosed auto",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "90–130 cm",
+  "yield": "up to 550 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 26 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fruity",
+   "earthy",
+   "candy"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Forbidden Runtz Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Forbidden Fruit"
+    },
+    {
+     "name": "Runtz"
+    }
+   ]
+  },
+  "story": "A three-way cross that brings the candy-sweet Runtz and fruity Forbidden Fruit into Fast Buds' auto line. It is sold as one of their high-THC dessert autos.",
+  "growNotes": [
+   "Can reach over a metre; leave headroom.",
+   "Sweet terpene profile is easy to lose with hot drying; dry cool and slow."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Forbidden Runtz Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/6848-fastbuds-forbidden-runtz-auto.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.35,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.48,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.3,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.86,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "cookies-gelato-automatic-royal-queen-seeds",
+  "name": "Cookies Gelato Automatic",
+  "breeder": "Royal Queen Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 75 % indica; Cookies Gelato x Big Skunk Auto",
+  "flowering": "70–84 days from seed (vendor listing)",
+  "height": "about 140 cm",
+  "yield": "up to 500 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 23 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "honey",
+   "fruity",
+   "spicy"
+  ],
+  "effects": [
+   "relaxing",
+   "dreamy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Cookies Gelato Automatic",
+   "by": "Royal Queen Seeds",
+   "parents": [
+    {
+     "name": "Cookies Gelato"
+    },
+    {
+     "name": "Big Skunk Auto"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Royal Queen Seeds' Cookies Gelato, crossed with Big Skunk Auto for speed. The breeder describes a honey-cookie flavour with glazed fruit notes.",
+  "growNotes": [
+   "Tall for an auto; plan for height.",
+   "Longer than many autos; allow up to 84 days."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Cookies Gelato Autoflower (Royal Queen Seeds)",
+    "u": "https://www.zamnesia.com/8080-royal-queen-seeds-cookies-gelato-automatic.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.09,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.32,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "lemon-ak-auto-fast-buds",
+  "name": "Lemon AK Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-leaning auto (no percentages given); AK-47 x auto",
+  "flowering": "56–63 days from seed (vendor listing)",
+  "height": "70–100 cm",
+  "yield": "up to 650 g/m² indoors, up to 300 g/plant outdoors (vendor listing)",
+  "thc": "high (breeder claim, no figure)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "lemon",
+   "earthy",
+   "citrus"
+  ],
+  "effects": [
+   "uplifting",
+   "energetic",
+   "balanced"
+  ],
+  "lineage": {
+   "name": "Lemon AK Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "AK-47"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "Fast Buds' lemon-scented take on the classic AK-47, made automatic. It is one of their older bestsellers and is sold as a fast, productive sativa-leaning auto.",
+  "growNotes": [
+   "Quick finisher; plan training in the first 3 weeks.",
+   "Lemon aroma is strong late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Lemon AK Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/5456-lemon-ak-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.84,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.63,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "Terpenes as listed by vendors; no lab profile, so treat them as expectations.",
+  "confidence": "low"
+ },
+ {
+  "id": "northern-lights-auto-fast-buds",
+  "name": "Northern Lights Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); Northern Lights x ruderalis",
+  "flowering": "about 63 days from seed (breeder)",
+  "height": "90–120 cm",
+  "yield": "500–600 g/m² (breeder)",
+  "thc": "up to 20 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors; hardy",
+  "terpenes": [],
+  "taste": [
+   "spicy",
+   "pepper",
+   "earthy",
+   "fruity"
+  ],
+  "effects": [
+   "relaxing",
+   "heavy",
+   "sleepy"
+  ],
+  "lineage": {
+   "name": "Northern Lights Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Northern Lights"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' version of the old-school Northern Lights, also sold as Original Auto Northern Lights. The breeder kept the toughness of the classic and aimed for bigger yields, pitching it as a beginner-friendly auto.",
+  "growNotes": [
+   "Forgiving and resilient; a good first auto.",
+   "Aroma is earthy rather than loud."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Original Auto Northern Lights (Fast Buds)",
+    "u": "https://seedfinder.eu/en/strain-info/original-auto-northern-lights/fast-buds-company",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.08,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.29,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.7,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
+ },
+ {
+  "id": "pineapple-express-auto-fast-buds",
+  "name": "Pineapple Express Auto",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto, about 60 % indica / 40 % sativa; Skunk, Hawaiian and Trainwreck lines with ruderalis",
+  "flowering": "63–77 days from seed (vendor lists both)",
+  "height": "110–140 cm",
+  "yield": "up to 550 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [],
+  "taste": [
+   "pineapple",
+   "tropical",
+   "sweet"
+  ],
+  "effects": [
+   "euphoric",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Pineapple Express Auto",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Skunk"
+    },
+    {
+     "name": "Hawaiian"
+    },
+    {
+     "name": "Trainwreck"
+    }
+   ]
+  },
+  "story": "Fast Buds built this auto from Skunk, Hawaiian and Trainwreck genetics to echo the tropical Pineapple Express. It is one of their long-standing autos and is known for a sweet pineapple nose.",
+  "growNotes": [
+   "Can top a metre; leave headroom.",
+   "Tropical aroma is easy to lose with a warm dry; dry cool."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Pineapple Express Auto (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/3211-pineapple-express-auto-feminized.html",
+    "d": "2026-12-23"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-23",
+  "spectra": [
+   {
+    "l": "Calm",
+    "r": "Energetic",
+    "v": 0.56,
+    "i": "moon"
+   },
+   {
+    "l": "Body",
+    "r": "Head",
+    "v": 0.43,
+    "i": "body"
+   },
+   {
+    "l": "Fruity",
+    "r": "Gassy",
+    "v": 0.37,
+    "i": "drop"
+   },
+   {
+    "l": "Gentle",
+    "r": "Potent",
+    "v": 0.72,
+    "i": "spark"
+   }
+  ],
+  "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
+  "terpNote": "No published terpene profile found yet.",
+  "confidence": "low"
  }
 ]
