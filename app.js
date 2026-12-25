@@ -823,7 +823,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v91";
+const APP_V = "v92";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1340,7 +1340,10 @@ function sortTasks(a,b){
   if (a.due && b.due) return a.due < b.due ? -1 : a.due > b.due ? 1 : (a.order||0)-(b.order||0);
   if (a.due) return -1; if (b.due) return 1; return (a.order||0)-(b.order||0);
 }
-const dueCount = p => S.tasks.filter(t => plantOf(t) === p.id && t.status !== "done" && t.due && t.due <= today()).length;
+/* v92 while guests look after a plant, its routine (checks, filling up) is theirs: not the owner's Today. Urgent steps and everything else stay */
+const guestDays = id => { const a = S.guest, T = today(), c = a && a.on && (a.plants || {})[id]; return !!c && c.on !== false && T >= a.from && T < a.to; };
+const theirs = t => !t.urgent && guestDays(plantOf(t)) && (/^(g-)?(check|remeasure)-/.test(t.gen || t.id || "") || (window.Rules && ["topoff", "water", "burp"].includes(Rules.kindOf(t))));
+const dueCount = p => S.tasks.filter(t => plantOf(t) === p.id && t.status !== "done" && t.due && t.due <= today() && !theirs(t)).length;
 
 /* ---------- render ---------- */
 function tile(k, v, st, fx){
@@ -1779,10 +1782,10 @@ function renderToday(){
   $("#t-logged-txt").textContent = todays.length ? "Logged " + hm(todays[0].at) + (todays.length > 1 ? " · " + todays.length + "×" : "") : "Not logged yet";
   $("#t-logbtn").textContent = todays.length ? "Log again" : ph === "germ" ? "Log a step" : "Log values";
 
-  const due = openTasks().filter(t => t.due && t.due <= T).sort(sortTasks);
+  const due = openTasks().filter(t => t.due && t.due <= T && !theirs(t)).sort(sortTasks), away = guestDays(p.id);
   const doneToday = mine(S.tasks).filter(t => t.status === "done" && t.doneAt && ymd(new Date(t.doneAt)) === T && t.auto !== "skipped" && !t.dropped);   // the app's own skips are not "done" (they show under Why things moved)
   const box = $("#t-tasks"); box.replaceChildren();
-  if (!due.length && !doneToday.length) box.append(h("p",{class:"empty"},"Nothing due today."));
+  if (!due.length && !doneToday.length) { let v = null; if (away && window.Guest) try { v = awaySheet(S.guest).items.find(x => x.plant === p.id && x.date >= T && x.title === "Fill up the water"); } catch(e){} box.append(h("p",{class:"empty"}, away ? "Nothing for you today. Your helpers look after this one" + (v ? "; next visit " + (v.date === T ? "today" : short(v.date)) : "") + "." : "Nothing due today.")); }
   // v71: steps due together read as one session in order (check → calibrate → clean → refill/feed → pH → re-measure → light)
   const ses = window.Rules && Rules.session ? Rules.session(due) : null;
   if (ses){ box.append(h("p",{class:"kicker", style:"margin:4px 0 0"}, "In this order"), ...ses.why.slice(0, 1).map(w => h("p",{class:"sub", style:"margin:0"}, w)));
@@ -1835,7 +1838,7 @@ function renderToday(){
   $("#t-more").replaceChildren(...extra.flatMap((x, i) => i ? [" · ", x] : [x]));
   $("#t-envage").textContent = (newest ? "entered " + hm(newest) : "no entries yet") + (env.age ? " · " + env.age : "");
 
-  const next = openTasks().filter(t => !t.due || t.due > T).sort(sortTasks).slice(0,4);
+  const next = openTasks().filter(t => (!t.due || t.due > T) && !(theirs(t) && t.due < S.guest.to)).sort(sortTasks).slice(0,4);
   const nb = $("#t-next"); nb.replaceChildren();
   const nextHead = $("#t-nexthead"); nextHead.hidden = ph === "done";
   if (ph === "done"){ nb.append(learningsPanel(p, true)); next.length = 0; }
