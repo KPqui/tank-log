@@ -564,5 +564,83 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-27"
+ },
+ {
+  "id": "outdoor-central-europe",
+  "title": "Outdoor and balcony growing in Central Europe",
+  "area": "environment",
+  "phase": [
+   "germ",
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "soil",
+   "living-soil",
+   "coco"
+  ],
+  "summary": "Outdoors the sun sets the timetable: plant out after the last frost in mid-May, let photoperiod plants flower as the days shorten from late July, and race autumn rain and Botrytis to harvest. Mould weather, pests and summer heat on small pots are the main risks.",
+  "sections": [
+   {
+    "h": "What it is and who it suits",
+    "text": "Growing in a garden bed, large pot or balcony box under the real sun. It needs no lamp or power and gives big plants, but you can't control weather, day length or pests. It suits growers with a sunny, private spot (ideally 6 hours or more of direct sun) and some patience. Autoflowers (plants that flower by age, not day length) fit balconies and short summers; photoperiod plants grow larger but finish later."
+   },
+   {
+    "h": "The season in days",
+    "text": "Start seeds indoors in late April to early May. Frost data from two German weather stations show a 95 % chance that the last frost has passed by about 7–9 May and 99 % by about 19–22 May, which is why the old rule of waiting until after the Ice Saints (11–15 May) still works. Photoperiod plants flower once nights get long enough: hemp studies found most strains need days shorter than about 14–15 hours, and a 15-minute difference can matter. In Central Europe that usually happens from late July to mid-August. Growers report harvests from late September to mid-October; autos started in May can finish in July or August."
+   },
+   {
+    "h": "What to watch and the routine",
+    "text": "Look at the plants every 1–2 days: leaf undersides for aphids and spider mites, buds for caterpillars, and the soil moisture. Check the weather forecast for rain and cold nights in bloom. Pot weight or a finger in the soil tells you when to water. Measuring EC or VPD outdoors is rarely worth it; a cheap rain gauge and a min/max thermometer are more useful."
+   },
+   {
+    "h": "Common failures",
+    "text": "Botrytis (grey mould, bud rot) is the big one: it thrives at about 10–27 °C with wet buds, and rainy spells while buds ripen can cause large outbreaks; avoid buds staying wet for 12 hours or more. Space plants for airflow, water at the base in the morning, and check dense buds daily in autumn. Caterpillars feed inside buds in mid to late summer; extension guides list aphids, plant bugs and spider mites (worst in dry spells) too. Heat waves dry small pots on hot balconies within a day, so use the biggest pots you can and shade the pot, not the plant. Late frost kills seedlings put out too early."
+   },
+   {
+    "h": "Veg to bloom outdoors",
+    "text": "There is no flip: veg simply ends when the nights grow long enough. Lights from streetlamps or windows at night can delay or disturb flowering, so pick a dark spot. Stretch comes in August, so plan height and fixings for balconies early. In bloom, cut back nitrogen, raise potassium and keep watering steady. When cold, wet weather sets in during the last 10–20 days, many growers harvest a bit early rather than risk losing buds to mould; that is a judgement call, not a tested rule."
+   }
+  ],
+  "related": [
+   "living-soil-basics",
+   "mineral-soil-bottled-nutrients",
+   "coco-coir-basics",
+   "stretch-after-flip"
+  ],
+  "sources": [
+   {
+    "t": "When is it safe to plant your seedlings outside? DWD last-frost data for Leipzig and Potsdam (R-bloggers, 2021)",
+    "u": "https://www.r-bloggers.com/2021/05/when-is-it-safe-to-plant-your-seedlings-outside-or-should-you-consult-the-saints-or-trust-the-data/",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Zhang et al. 2021, Photoperiodic flowering response of essential oil, grain and fiber hemp cultivars (Frontiers in Plant Science)",
+    "u": "https://www.frontiersin.org/articles/10.3389/fpls.2021.694153/full",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Day length in Frankfurt (Oder) by month (sunrisesunsettime.org)",
+    "u": "https://www.sunrisesunsettime.org/europe/germany/frankfurt-oder-day-length.htm",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Pacific Northwest Plant Disease Handbook: Hemp gray mold (Botrytis bud blight and stem canker)",
+    "u": "https://pnwhandbooks.org/plantdisease/host-disease/hemp-cannabis-sativa-gray-mold-botrytis-bud-blight-stem-canker",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "University of Wisconsin Extension: Insect and mite pests of field-grown hemp in Wisconsin (2023)",
+    "u": "https://cropsandsoils.extension.wisc.edu/files/2023/08/Insect-and-Mite-Pests-of-Field-Grown-Hemp-in-WI.pdf",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Tjosvold 2019, Soil mixes part 6: When to irrigate (UC ANR)",
+    "u": "https://ucanr.edu/blog/nursery-and-flower-grower/article/soil-mixes-part-6-when-irrigate",
+    "d": "2026-12-20"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-27"
  }
 ]
