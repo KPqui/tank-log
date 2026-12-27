@@ -233,7 +233,10 @@
    }
   ],
   "status": "unreviewed",
-  "updated": "2026-12-20"
+  "updated": "2026-12-20",
+  "related": [
+   "water-temperature-dwc"
+  ]
  },
  {
   "id": "living-soil-basics",
@@ -479,5 +482,87 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-22"
+ },
+ {
+  "id": "water-temperature-dwc",
+  "title": "Water temperature and dissolved oxygen in DWC",
+  "area": "environment",
+  "phase": [
+   "grow",
+   "bloom"
+  ],
+  "medium": [
+   "hydro"
+  ],
+  "summary": "In deep water culture the roots breathe the oxygen dissolved in the tank. Warm water holds less of it while roots and germs use more, so keeping the water around 18–22 °C and the air stones bubbling hard is the core of a healthy DWC tank.",
+  "sections": [
+   {
+    "h": "Why water temperature matters",
+    "text": "Roots need oxygen to take up water and nutrients. In DWC (deep water culture: roots hanging in an aerated nutrient tank) that oxygen comes from the water. Two things go wrong as the water warms: it holds less oxygen, and roots and microbes use oxygen faster. Water mould like Pythium also grows faster. A tank that is fine at 19 °C can turn risky at 25 °C even with the same air pump."
+   },
+   {
+    "h": "Typical numbers",
+    "text": "Fully saturated fresh water holds about 10.2 mg/L of oxygen at 15 °C, 9.2 at 20 °C, 8.6 at 24 °C and 7.9 at 28 °C; nutrient salts lower it a little more. Extension guides for hydroponics advise 20–22 °C water, oxygen near saturation, and never below about 5 mg/L. A review of hydroponic root rot found infected roots stayed nearly symptom-free at 16–18 °C but sickened fast at 24–28 °C. These numbers come from lettuce and other crops; no cannabis study has set its own targets, but most growers aim for 18–22 °C."
+   },
+   {
+    "h": "What to measure and the routine",
+    "text": "Measure water temperature daily, ideally at the warmest time of day, with a cheap aquarium or probe thermometer. Dissolved-oxygen meters are expensive and need care; most home growers skip them and judge aeration instead: strong, fine bubbles across the whole tank, a pump that hums steadily, and white, firm roots. Replace or clean air stones every run or when the bubbles get coarse or uneven. Check that the airline has no kinks and the pump sits above the water line or has a check valve, so water can't siphon back into it."
+   },
+   {
+    "h": "Keeping the tank cool",
+    "text": "Keep the tank out of the hot air at the top of the grow space and off warm floors near the light driver. Opaque, light-tight tanks stop algae, which use oxygen at night. A bigger water volume swings less in temperature. When you top up, use water at or slightly below tank temperature. Frozen water bottles help for a day or two in a heat wave. A small aquarium chiller is the reliable fix for a tank that runs above about 23 °C most days. Very cold water (below about 16 °C) slows root growth and uptake, so don't overdo it."
+   },
+   {
+    "h": "Common failures and veg to bloom",
+    "text": "Typical failures: a dead or weak air pump (roots go brown within a day or two), water creeping above 24 °C in summer or under a hot light, light leaks that grow algae, and slime from dead roots or rotting additives. In bloom, a large plant uses more water and oxygen and the tank level drops faster, so the same tank warms and swings more between top-ups: check it more often. Studies on leafy greens found extra oxygen above air-pump levels helped some crops and not others; there is no evidence that pure-oxygen setups pay off for home cannabis growers."
+   }
+  ],
+  "related": [
+   "dwc-root-health"
+  ],
+  "sources": [
+   {
+    "t": "Sutton et al. 2006, Etiology and epidemiology of Pythium root rot in hydroponic crops (Summa Phytopathologica)",
+    "u": "https://www.scielo.br/j/sp/a/cGCh3FGRRzGLVFJf577mypy/?lang=en",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Williams-Woodward 2022, Root disease management in hydroponic systems (e-GRO Alert, Univ. of Georgia)",
+    "u": "https://greenhousehort.ca.uky.edu/sites/greenhousehort.ca.uky.edu/files/E706.pdf",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "Colorado State University Extension PlantTalk: Root disease problems and management in hydroponic systems",
+    "u": "https://planttalk.colostate.edu/topics/miscellaneous/2043-root-disease-problems-management-hydroponic-systems/",
+    "d": "2026-12-20"
+   },
+   {
+    "t": "West Virginia DEP: Solubility of dissolved oxygen in water by temperature",
+    "u": "https://dep.wv.gov/WWE/getinvolved/sos/Documents/SOSKit/DOSaturation.pdf",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "USGS Water Science School: Dissolved oxygen and water",
+    "u": "https://www.usgs.gov/special-topic/water-science-school/science/dissolved-oxygen-and-water",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Nelson, Langellotto & Nackley 2025, Hydro hints: Deep water culture (Oregon State University Extension EM 9455)",
+    "u": "https://extension.oregonstate.edu/catalog/pub/em9455",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Qin & Ferrarezi 2025, Boosting hydroponic production of kale and arugula by managing dissolved oxygen (HortScience 60:1744)",
+    "u": "https://journals.ashs.org/downloadpdf/view/journals/hortsci/60/10/article-p1744.pdf",
+    "d": "2026-12-27"
+   },
+   {
+    "t": "Zhao et al. 2025, Root-zone temperature regulation and hydroponic lettuce in summer (Agronomy 15:2768)",
+    "u": "https://www.mdpi.com/2073-4395/15/12/2768",
+    "d": "2026-12-27"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-27"
  }
 ]
