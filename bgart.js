@@ -57,7 +57,7 @@ Pen.prototype.svg = function(){ return { defs: this.defs.join(""), body: this.ou
 
 /* ---------- pieces ---------- */
 // watercolour wash: a ragged-edged tinted shape under the ink, mixed into the paper colour so it also works at night
-const tint = (hex, k) => `color-mix(in srgb, var(--paper) ${100 - k}%, ${hex})`;
+const tint = (hex, k) => "rgb(" + ["r", "g", "b"].map((c, i) => "calc(var(--paper-" + c + ")*" + (100 - k) / 100 + " + " + (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * k / 100).toFixed(2) + ")").join(",") + ")";   // k % of hex in the paper colour; color-mix needs Safari 16.2
 Pen.prototype.wash = function(d, hex, k, o){ o = o || {};
   this.out.push(`<path d="${d}" style="fill:${tint(hex, k)};stroke:none" filter="url(#wc)"${o.op != null ? ` opacity="${o.op}"` : ""}/>`); };
 // a ragged blob path around a polygon, for washes

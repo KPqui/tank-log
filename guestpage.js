@@ -16,7 +16,8 @@ function link(){ const m = /^#k=([\w-]+)$/.exec(location.hash); if (!m) return;
   try { const c = JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); if (c && c.o && c.r && c.t){ if (!D.cfg || D.cfg.r !== c.r || D.cfg.o !== c.o) D = {}; D.cfg = c; save(); } } catch(e){}
   history.replaceState(null, "", location.pathname); }
 link(); addEventListener("hashchange", () => { link(); load(); });
-const api = (path, init) => fetch("https://api.github.com/repos/" + encodeURIComponent(D.cfg.o) + "/" + encodeURIComponent(D.cfg.r) + "/contents/" + path, Object.assign({cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(3e4) : undefined}, init,
+const until = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // not AbortSignal.timeout: Safari 15 has none
+const api = (path, init) => fetch("https://api.github.com/repos/" + encodeURIComponent(D.cfg.o) + "/" + encodeURIComponent(D.cfg.r) + "/contents/" + path, Object.assign({cache: "no-store", signal: until(3e4)}, init,
   {headers: Object.assign({Authorization: "Bearer " + D.cfg.t, Accept: "application/vnd.github+json"}, (init || {}).headers)}));
 const raw = path => api(path, {headers: {Accept: "application/vnd.github.raw"}});
 

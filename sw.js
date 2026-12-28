@@ -1,8 +1,8 @@
 // App shell cache: network first; the cached copy when the network fails, answers with an error or takes over 4 s.
 // Raise CACHE and every ?v= together on a release, so an old page never mixes with new scripts.
 // Data calls to api.github.com are never cached.
-const CACHE = "flowerphile-v92";
-const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=92", "./bgart.js?v=92","./stylize.js?v=92","./rules.js?v=92","./feed.js?v=92","./chart.js?v=92","./bridge.js?v=92","./howto.js?v=92","./quiz.js?v=92","./branches.js?v=92","./ai.js?v=92","./steps.js?v=92","./outbox.js?v=92","./guest.js?v=92","./guestgame.js?v=92","./guestpage.js?v=92","./guest.html", "./app.js?v=92", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/old-standard-tt-latin-400-normal.woff2", "./fonts/old-standard-tt-latin-400-italic.woff2", "./fonts/old-standard-tt-latin-700-normal.woff2"];
+const CACHE = "flowerphile-v93";
+const SHELL = ["./", "./index.html", "./start.html", "./manifest.webmanifest", "./specimen.js?v=93", "./bgart.js?v=93","./stylize.js?v=93","./rules.js?v=93","./feed.js?v=93","./chart.js?v=93","./bridge.js?v=93","./howto.js?v=93","./quiz.js?v=93","./branches.js?v=93","./ai.js?v=93","./steps.js?v=93","./outbox.js?v=93","./guest.js?v=93","./guestgame.js?v=93","./guestpage.js?v=93","./guest.html", "./app.js?v=93", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/old-standard-tt-latin-400-normal.woff2", "./fonts/old-standard-tt-latin-400-italic.woff2", "./fonts/old-standard-tt-latin-700-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("flowerphile-") && k !== CACHE).map(k => caches.delete(k)))));

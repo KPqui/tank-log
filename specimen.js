@@ -9,7 +9,7 @@
 "use strict";
 const VB_W = 120, VB_H = 200, GROUND = 186;
 // faint watercolour, mixed into the paper so the night theme stays dark
-const wash = (hex, k) => `color-mix(in srgb, var(--paper) ${100 - k}%, ${hex})`;
+const wash = (hex, k) => "rgb(" + ["r", "g", "b"].map((c, i) => "calc(var(--paper-" + c + ")*" + (100 - k) / 100 + " + " + (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * k / 100).toFixed(2) + ")").join(",") + ")";   // k % of hex in the paper colour; color-mix needs Safari 16.2
 const LEAF = wash("#5f9a3e", 22), BRACT = wash("#8fae4e", 20), NUG = wash("#7f8f45", 26);
 
 function rng(seed){ let s = (seed * 9301 + 49297) % 233280 || 1; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }

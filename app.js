@@ -468,7 +468,8 @@ async function restoreBackup(file){
 }
 
 /* a request on a bad connection gives up instead of hanging forever */
-const net = (url, init, ms) => fetch(url, Object.assign(AbortSignal.timeout ? {signal: AbortSignal.timeout(ms || 3e4)} : {}, init));
+const until = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // not AbortSignal.timeout: Safari 15 has none
+const net = (url, init, ms) => fetch(url, Object.assign({signal: until(ms || 3e4)}, init));
 function api(path, init, accept){
   const c = S.cfg;
   return net("https://api.github.com/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+"/contents/"+path, Object.assign({cache:"no-store"}, init, {
@@ -823,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v92";
+const APP_V = "v93";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1082,7 +1083,7 @@ function libRow(tb, e, F){
     if (e.sh){ const fx = [["Bloom", daysOnly(e.sh.flowering)], ["THC", e.sh.thc], ["Height", e.sh.height], ["Yield", e.sh.yield], ["Climate", e.sh.climate]].filter(f => f[1]);
       if (fx.length) d.append(h("dl",{class:"facts", style:"margin:0 0 6px"}, fx.flatMap(f => [h("dt",null,f[0]), h("dd",{class:"num"},f[1])])));
       if (e.sh.spectra && e.sh.spectra.length) d.append(h("div",{style:"display:flex;flex-direction:column;gap:4px;margin:4px 0 8px"}, ...specRows(e.sh.spectra)));
-      if (e.sh.story) d.append(h("p",{class:"prose", style:"margin:0 0 6px"}, e.sh.story.split(/(?<=\.)\s/)[0])); }
+      if (e.sh.story) d.append(h("p",{class:"prose", style:"margin:0 0 6px"}, e.sh.story.replace(/\.\s[\s\S]*$/, "."))); }
     else { d.append(h("p",{class:"sub", style:"margin:0 0 6px"}, "No researched sheet yet: the weekly strain run fills these in (or tap Research now)."));
       const es = specOf(e).filter(Boolean); if (es.length) d.append(h("div",{style:"display:flex;flex-direction:column;gap:4px;margin:4px 0 8px"}, ...specRows(es), h("span",{class:"sub", style:"font-size:13px"}, "Estimated from the effects, taste and THC."))); }
     if (e.effects.length) d.append(h("p",null, h("span",{class:"muted"},"Effect "), e.effects.join(", ")));
@@ -1265,7 +1266,7 @@ async function moveTargets(list){
     S.changes = (await mutate("changes.json", L => (L || []).concat(ch), "app: target")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
 }
 /* B3: one short reason line for a moved date ("was 5 Dec → now 6 Dec · topping was a day late") */
-function shortWhy(w){ if (!w) return ""; let t = String(w).replace(/^"[^"]*"\s*/, "").replace(/^Your AI:\s*/, "").split(/(?<=[.;])\s/)[0].replace(/[.;]$/, ""); return t.length > 90 ? t.slice(0, 88) + "…" : t; }
+function shortWhy(w){ if (!w) return ""; let t = String(w).replace(/^"[^"]*"\s*/, "").replace(/^Your AI:\s*/, "").replace(/([.;])\s[\s\S]*$/, "$1").replace(/[.;]$/, ""); return t.length > 90 ? t.slice(0, 88) + "…" : t; }
 function shiftTint(was, now){ if (!was || !now || was === now) return ""; const d = daysBetween(was, now); return d < 0 ? " sh-early" : d <= 2 ? " sh-late" : " sh-later"; }
 function groupSteps(tasks){
   const g = new Map(); for (const t of tasks.slice().sort((a, b) => a.due.localeCompare(b.due))){ const k = t.title; if (!g.has(k)) g.set(k, []); g.get(k).push(t.due); }
@@ -1806,7 +1807,7 @@ function renderToday(){
     fb.hidden = !items.length;
     /* v75 (Dec 20): Today is "do this"; feedback sits under the steps as ONE folded line: the newest "what changes"
        in a sentence, everything else (went well, watch, older replies) behind the + */
-    if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").split(/(?<=[.!?])\s/)[0]; };
+    if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").replace(/([.!?])\s[\s\S]*$/, "$1"); };
       const read = () => { for (const {l, r} of items) seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); };
       fb.append(h("details",{class:"gbar", style:"margin:6px 0 0"}, h("summary",null, h("span",{class:"gl"}, h("span",{class:"gk"}, "Feedback" + (items.length > 1 ? " · " + items.length : "")), h("span",null, lineOf(items[0].r))), h("span",{class:"chev", "aria-hidden":"true"}, "+")),
         h("div",{class:"gm"}, ...items.map(({l, r}) => h("div",{style:"margin:6px 0"}, h("span",{class:"kicker"}, (l.step ? "Your " + l.step.name.toLowerCase() : "Your log") + " · " + short(l.date) + " · " + (r.src === "review" ? "review" : "your AI")), replyBars(r),
@@ -3045,7 +3046,7 @@ function awayPour(p, c, a, edit){
 let sheetFont = null;
 /* the plant's plate; alone = a picture file of its own, which knows no colours of the page around it */
 function awayPlate(alone){ const p = awayPlants().find(p => ((S.guest || {}).plants || {})[p.id] ? S.guest.plants[p.id].on : true);
-  try { if (p && window.Specimen) return '<svg viewBox="' + Specimen.VB + '" ' + (alone ? 'xmlns="http://www.w3.org/2000/svg" style="color:#1C1711;--ink:#1C1711;--paper:#F0E6CC;--high:#D2654A;--low:#E0AE45;--leaf:#8FB063;--warm:#E8A24A;--soak:#6E98C2;--soakline:#2E4E72"' : 'aria-hidden="true"') + ">" + Specimen.draw(specState(p)) + "</svg>"; } catch(e){} return ""; }
+  try { if (p && window.Specimen) return '<svg viewBox="' + Specimen.VB + '" ' + (alone ? 'xmlns="http://www.w3.org/2000/svg" style="color:#1C1711;--ink:#1C1711;--paper:#F0E6CC;--paper-r:240;--paper-g:230;--paper-b:204;--high:#D2654A;--low:#E0AE45;--leaf:#8FB063;--warm:#E8A24A;--soak:#6E98C2;--soakline:#2E4E72"' : 'aria-hidden="true"') + ">" + Specimen.draw(specState(p)) + "</svg>"; } catch(e){} return ""; }
 async function sheetLook(){
   if (sheetFont == null) try { const b64 = async f => { const r = await fetch("fonts/old-standard-tt-latin-" + f + ".woff2"); if (!r.ok) throw 0; return blobToB64(await r.blob()); };
     sheetFont = (await Promise.all([["400-normal", "400;font-style:normal"], ["400-italic", "400;font-style:italic"], ["700-normal", "700;font-style:normal"]].map(async ([f, w]) => "@font-face{font-family:'Old Standard TT';font-weight:" + w + ";src:url(data:font/woff2;base64," + await b64(f) + ") format('woff2')}"))).join(""); } catch(e){}

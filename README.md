@@ -15,6 +15,7 @@ Status: private beta, moving fast. Built with an AI coding assistant.
 ## How it is built
 - Plain JavaScript, HTML and SVG. No framework, no dependencies, no build step: what you see here is what runs.
 - Installable web app; a service worker keeps it usable without a connection.
+- Must also run on Safari 15.6 (old tablets); the checks refuse newer syntax.
 - No server of its own. Data stays on the phone, or in a private GitHub repository the user owns.
 - Changes made offline wait in IndexedDB and are replayed as small, repeatable edits, so a retry never adds anything twice.
 
