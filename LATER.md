@@ -28,3 +28,7 @@ Guest passes (a planned main feature: the printed guide and the guest page are i
 - Keep the printed guide working without any of it.
 - Guest mode: guests get the real Today page (same cards, how-tos and look), not a second page built beside it. They need no store access for that: the owner's app shares a small extract (type of plant, stage, targets, learned drinking and pH drift, last readings, the steps for the shared days), and the public rules and knowledge pages do the rest on the guest's phone.
 - Each recommendation should link the knowledge page it rests on, and a check should flag numbers that disagree with it. Today the guest page's numbers come from the plant's own targets and logs plus fixed limits; nothing compares them with the knowledge pages.
+
+Premix (idea after the first trip)
+- A closed mix kept its pH and strength for six days (one canister measured). Let the owner save a mix as a recipe (per litre, target EC and pH) and log a top-off as "from the mix" with one tap.
+- Suggest the strength and pH of the next mix from what the tank did between fills; remind when the mix is about a week old or runs low.
