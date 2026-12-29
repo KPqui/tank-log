@@ -642,5 +642,76 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-27"
+ },
+ {
+  "id": "germination-basics",
+  "title": "Germination for beginners: paper towel, soaking or straight into soil",
+  "area": "technique",
+  "phase": [
+   "germ"
+  ],
+  "summary": "Seeds need three things to sprout: moisture, warmth around 22–26 °C, and air. Any common method works; the main failures are too much water, too much cold, and planting too deep.",
+  "sections": [
+   {
+    "h": "What happens and what it needs",
+    "text": "A seed takes up water, swells, and pushes out the taproot (the first root, white and pointed), usually within 1–3 days in warm, damp conditions. Then the seedling lifts its two round seed leaves (cotyledons) out of the mix. A University of Kentucky study on hemp found germination was fast and complete from about 19 to 30 °C, with the optimum near 30 °C and very slow sprouting below 10 °C. Grower guides aim for 22–26 °C. Seeds need air as well as water: soaked or waterlogged seeds can rot."
+   },
+   {
+    "h": "Three common methods",
+    "text": "Paper towel: seeds between damp (not dripping) towels in a closed box or bag, checked daily; plant once the taproot is 0.5–1.5 cm long, root down. Soaking: seeds in lukewarm water for 12–24 hours, then into a towel or the mix; don't soak past about 72 hours. Direct sow: straight into damp seed-starting mix or the final pot, 0.5–1.5 cm deep. Direct sow is slower to show (3–7 days, sometimes 14) but the root is never touched. The towel shows which seeds are alive and suits old or expensive seeds; handle the seed by its shell, never by the root. No method has been shown to give better plants (evidence is thin; this is grower experience)."
+   },
+   {
+    "h": "What to measure and the routine",
+    "text": "Measure the temperature where the seeds are, not the room: a cheap thermometer next to the tray is enough, and a heat mat helps in cold rooms. Check towels or pots once or twice a day and keep them damp, not wet. Skip feeding: the seed carries its own food, and a university extension guide says to wait for several true leaves and then use only a quarter-strength feed, or none in a pre-fertilised mix. Give light as soon as the seedling breaks the surface, or it stretches thin and pale."
+   },
+   {
+    "h": "Common failures and early signs",
+    "text": "1) Too wet: seeds rot, or seedlings collapse at soil level with a thin, dark, water-soaked stem. This is damping-off, caused by soil fungi and water moulds such as Pythium; cold, wet mix, low light and reused soil make it worse. 2) Too cold: nothing happens for many days. 3) Too deep or packed soil: the seedling runs out of energy before it reaches light (field guides allow 1.3–2.5 cm, pots usually less). 4) Seed-shell stuck on the seed leaves: mist it and wait; pulling can tear them. 5) Old seed: germination drops with age, so sow a spare."
+   },
+   {
+    "h": "From sprout to the first days of veg",
+    "text": "The first serrated true leaves appear a few days after the seed leaves. Seedlings started in small cups or plugs go to their final pot once roots fill the cup or 2–3 sets of true leaves show. Autoflowers are best sown straight into the final pot, because they have no time to recover from transplant shock (grower practice). Keep watering light around the stem until roots spread: small amounts often, in a ring around the seedling."
+   }
+  ],
+  "related": [
+   "living-soil-basics",
+   "mineral-soil-bottled-nutrients",
+   "coco-coir-basics"
+  ],
+  "sources": [
+   {
+    "t": "Geneve et al. 2022, Temperature limits for seed germination in industrial hemp (Crops 2:415)",
+    "u": "https://scholars.uky.edu/en/publications/temperature-limits-for-seed-germination-in-industrial-hemp-cannab/",
+    "d": "2026-12-29"
+   },
+   {
+    "t": "Purdue Hemp Project: General production information (seeding depth, soil temperature)",
+    "u": "https://ag.purdue.edu/hemp-project/production/general-information.html",
+    "d": "2026-12-29"
+   },
+   {
+    "t": "University of Minnesota Extension: How to prevent seedling damping off",
+    "u": "https://extension.umn.edu/solve-problem/how-prevent-seedling-damping",
+    "d": "2026-12-29"
+   },
+   {
+    "t": "Kocjan Acko & Baricevic 2004, Influences of seed age and storage conditions on germination of hemp seed (Acta agriculturae slovenica 83:85)",
+    "u": "https://agris.fao.org/search/en/records/6472413ee17b74d2224f0e0a",
+    "d": "2026-12-29"
+   },
+   {
+    "t": "McDonald & Lubell-Brand 2025, Cold moist stratification and acid scarification do not significantly enhance hemp seed germination (HortTechnology 35:552)",
+    "u": "https://journals.ashs.org/downloadpdf/view/journals/horttech/35/4/article-p552.pdf",
+    "d": "2026-12-29"
+   },
+   {
+    "t": "The Old Farmer's Almanac: How to germinate cannabis seeds",
+    "u": "https://www.almanac.com/how-to-germinate-cannabis-seeds",
+    "d": "2026-12-29",
+    "kind": "lore"
+   }
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-29"
  }
 ]

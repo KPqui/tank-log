@@ -865,5 +865,20 @@
   ],
   "status": "unreviewed",
   "updated": "2026-12-20"
+ },
+ {
+  "id": "k-20261229-1",
+  "kind": "fact",
+  "topic": "Botany",
+  "text": "Seeds keep better cold: in a Slovenian trial, three-year-old hemp seed stored in a fridge still germinated at 65 %, against 46 % for seed kept at room temperature (fresh seed: about 96 %).",
+  "src": {
+   "t": "Kocjan Acko & Baricevic 2004, Influences of seed age and storage conditions on germination of hemp seed (Acta agriculturae slovenica 83:85)",
+   "u": "https://agris.fao.org/search/en/records/6472413ee17b74d2224f0e0a"
+  },
+  "phase": [
+   "germ"
+  ],
+  "status": "unreviewed",
+  "updated": "2026-12-29"
  }
 ]
