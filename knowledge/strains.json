@@ -7628,5 +7628,393 @@
   "level": 1,
   "status": "unreviewed",
   "updated": "2026-12-30"
+ },
+ {
+  "id": "creme-de-la-chem-mephisto-genetics",
+  "name": "Creme de la Chem",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Stardawg (Illuminati cut) x Chemdogging",
+  "flowering": "65–70 days from seed (breeder)",
+  "height": "55–80 cm",
+  "yield": "90–120 g/plant (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "fuel",
+   "spice",
+   "incense",
+   "floral"
+  ],
+  "effects": [
+   "strong",
+   "long-lasting"
+  ],
+  "lineage": {
+   "name": "Creme de la Chem",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Stardawg"
+    },
+    {
+     "name": "Chemdogging"
+    }
+   ]
+  },
+  "story": "A Chem-family auto from Mephisto built on an Illuminati cut of Stardawg. The breeder rates its flowers as very dense and describes a loud fuel-and-incense aroma.",
+  "growNotes": [
+   "Very dense buds; keep airflow and humidity in check late in bloom.",
+   "Strong fuel aroma; plan odour control."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Creme De La Chem (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/es/strain-info/creme-de-la-chem/mephisto-genetics",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "auto-duck-dutch-passion",
+  "name": "Auto Duck",
+  "breeder": "Dutch Passion",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Frisian Duck x Auto White Widow",
+  "flowering": "75–80 days from seed indoors, 85–90 outdoors (breeder)",
+  "height": "50–75 cm, up to about 100 cm",
+  "yield": "400–450 g/m² indoors, 50–100 g/plant (breeder)",
+  "thc": "medium (breeder claim, no figure)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; suited to beginners and discreet outdoor growing",
+  "terpenes": [],
+  "taste": [
+   "earthy",
+   "citrus",
+   "mint",
+   "pine"
+  ],
+  "effects": [
+   "euphoric",
+   "cerebral",
+   "balanced"
+  ],
+  "lineage": {
+   "name": "Auto Duck",
+   "by": "Dutch Passion",
+   "parents": [
+    {
+     "name": "Frisian Duck"
+    },
+    {
+     "name": "Auto White Widow"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Dutch Passion's Frisian Duck, whose webbed, duck-foot leaves make the plant look less like cannabis. It is sold as a discreet, easy auto for outdoor and first-time growers.",
+  "growNotes": [
+   "Unusual webbed leaves are genetic, not a problem.",
+   "Modest size and yield; suits a low-profile outdoor spot."
+  ],
+  "sources": [
+   {
+    "t": "Dutch Passion: Auto Duck",
+    "u": "https://dutch-passion.com/cannabis-seeds/auto-duck?a_aid=CGAI",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "grape-crinkle-mephisto-genetics",
+  "name": "Grape Crinkle",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 70 % indica; Canadian Crinkle Cut x Supernatural x Ripley's OG (F5)",
+  "flowering": "55–65 days from sprout (breeder)",
+  "height": "50–70 cm",
+  "yield": "40–75 g/plant indoors (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; selected for mould resistance outdoors",
+  "terpenes": [],
+  "taste": [
+   "grape",
+   "floral",
+   "spice",
+   "creamy"
+  ],
+  "effects": [
+   "relaxing",
+   "soothing",
+   "balanced"
+  ],
+  "lineage": {
+   "name": "Grape Crinkle",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Canadian Crinkle Cut"
+    },
+    {
+     "name": "Supernatural"
+    },
+    {
+     "name": "Ripley's OG"
+    }
+   ]
+  },
+  "story": "A long-developed Mephisto auto first aimed at mould resistance for outdoor growing. It is known for heavy trichome cover and a grape, mulled-wine and spice aroma.",
+  "growNotes": [
+   "Short and quick; good for many small plants.",
+   "Bred with outdoor mould resistance in mind, useful in damp late summers."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Grape Crinkle (Mephisto Genetics)",
+    "u": "https://Seedfinder.Eu/strain-info/Grape_Crinkle/Mephisto_Genetics/",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "auto-white-widow-dutch-passion",
+  "name": "Auto White Widow",
+  "breeder": "Dutch Passion",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); White Widow x Dutch Passion auto line",
+  "flowering": "70–77 days from seed (vendor listing)",
+  "height": "60–100 cm",
+  "yield": "up to 250 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 18 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "citrus",
+   "pine",
+   "mint"
+  ],
+  "effects": [
+   "relaxing",
+   "cerebral"
+  ],
+  "lineage": {
+   "name": "Auto White Widow",
+   "by": "Dutch Passion",
+   "parents": [
+    {
+     "name": "White Widow"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "Dutch Passion bred this auto over several years from their own original White Widow mother. It brings the classic frosty Widow into a fast, simple auto.",
+  "growNotes": [
+   "Heavy frost of resin, as with the photo version.",
+   "Moderate yields; better suited to quality than bulk."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Auto White Widow (Dutch Passion)",
+    "u": "https://www.zamnesia.com/dutch-passion/2457-auto-white-widow-autoflowering.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "blue-dream-auto-humboldt-seed-organisation",
+  "name": "Blue Dream Auto",
+  "breeder": "Humboldt Seed Organisation",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Blue Dream x ruderalis",
+  "flowering": "about 75 days from seed (breeder)",
+  "height": "tall and vigorous for an auto (no figure given)",
+  "yield": "above average (no figure given)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "berry",
+   "floral",
+   "pepper",
+   "haze"
+  ],
+  "effects": [
+   "uplifting",
+   "calming",
+   "relaxing"
+  ],
+  "lineage": {
+   "name": "Blue Dream Auto",
+   "by": "Humboldt Seed Organisation",
+   "parents": [
+    {
+     "name": "Blue Dream"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Humboldt Seed Organisation's automatic Blue Dream, sold as one of their top-producing autos. The breeder describes long side branches and a floral berry aroma with a peppery edge. Often confused with Humboldt Seed Company, a separate US breeder.",
+  "growNotes": [
+   "Long side branches; low-stress training opens the canopy.",
+   "Tall for an auto; leave headroom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Blue Dream Auto (Humboldt Seed Organisation)",
+    "u": "https://seedfinder.eu/en/strain-info/blue-dream-auto/humboldt-seed-organisation",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "auto-brooklyn-sunrise-dutch-passion",
+  "name": "Auto Brooklyn Sunrise",
+  "breeder": "Dutch Passion",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Hybrid auto (no percentages given); Brooklyn Diesel clone x New York AK",
+  "flowering": "63–77 days from seed indoors, 80–90 outdoors (breeder)",
+  "height": "50–75 cm, up to 100 cm outdoors",
+  "yield": "400–500 g/m² indoors, 25–100 g/plant outdoors (breeder)",
+  "thc": "high (breeder claim, no figure)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "diesel",
+   "citrus",
+   "earthy",
+   "coffee"
+  ],
+  "effects": [
+   "uplifting",
+   "euphoric",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Auto Brooklyn Sunrise",
+   "by": "Dutch Passion",
+   "parents": [
+    {
+     "name": "Brooklyn Diesel"
+    },
+    {
+     "name": "New York AK"
+    }
+   ]
+  },
+  "story": "Dutch Passion built this auto from an East Coast Brooklyn Diesel clone and New York AK genetics. It is sold as a balanced daytime auto with a diesel-citrus nose.",
+  "growNotes": [
+   "Compact; suits small tents and balconies.",
+   "Diesel aroma is strong; plan odour control."
+  ],
+  "sources": [
+   {
+    "t": "Leafly: Dutch Passion Auto Brooklyn Sunrise",
+    "u": "https://www.leafly.com/brands/dutch-passion/products/dutch-passion-auto-brooklyn-sunrise",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "auto-lemon-kix-dutch-passion",
+  "name": "Auto Lemon Kix",
+  "breeder": "Dutch Passion",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto (no percentages given); Las Vegas Lemon Skunk x Zkittlez",
+  "flowering": "about 75 days from seed indoors, about 100 outdoors (vendor listing)",
+  "height": "medium; taller than most autos",
+  "yield": "up to 500 g/m² indoors, up to 150 g/plant outdoors (vendor listing)",
+  "thc": "about 21 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors, outdoors or greenhouse; easy; cold resistant",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "lemon",
+   "fruity",
+   "skunk"
+  ],
+  "effects": [
+   "euphoric",
+   "long-lasting"
+  ],
+  "lineage": {
+   "name": "Auto Lemon Kix",
+   "by": "Dutch Passion",
+   "parents": [
+    {
+     "name": "Las Vegas Lemon Skunk"
+    },
+    {
+     "name": "Zkittlez"
+    }
+   ]
+  },
+  "story": "Dutch Passion crossed a Las Vegas Lemon Skunk with Zkittlez for a lemon-candy auto. The skunk side keeps it undemanding and tolerant of cool weather.",
+  "growNotes": [
+   "Taller than most autos and may need support.",
+   "Cold tolerance suits cooler outdoor climates."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Auto Lemon Kix (Dutch Passion)",
+    "u": "https://www.zamnesia.com/5615-dutch-passion-Auto-lemon-kix-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
  }
 ]
