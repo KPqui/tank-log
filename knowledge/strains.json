@@ -7136,5 +7136,497 @@
   "spectraNote": "Placed from breeder and vendor listings (indica/sativa share, listed effects, taste, THC claim), not lab data or your own grow.",
   "terpNote": "No published terpene profile found yet.",
   "confidence": "low"
+ },
+ {
+  "id": "critical-kush-auto-barneys-farm",
+  "name": "Critical Kush Auto",
+  "breeder": "Barney's Farm",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica auto, listed as 100 % indica; Critical Kush x an autoflowering line",
+  "flowering": "56–80 days from seed (vendor lists both 56–63 and 70–80)",
+  "height": "about 80 cm indoors",
+  "yield": "up to 550 g/m² indoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "about 1 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Pinene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "earthy",
+   "pine",
+   "fruity"
+  ],
+  "effects": [
+   "relaxing",
+   "happy",
+   "body"
+  ],
+  "lineage": {
+   "name": "Critical Kush Auto",
+   "by": "Barney's Farm",
+   "parents": [
+    {
+     "name": "Critical Kush"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "Barney's Farm's autoflowering version of their popular Critical Kush, which combines Critical Mass and OG Kush. It is sold as a compact, heavy indica auto.",
+  "growNotes": [
+   "Compact, bushy indica frame suits small tents.",
+   "Dense buds; keep humidity down late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Critical Kush Auto (Barney's Farm)",
+    "u": "https://www.zamnesia.com/barneys-farm/4183-critical-kush-auto-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "blue-dreammatic-fast-buds",
+  "name": "Blue Dream'matic",
+  "breeder": "Fast Buds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto, about 75 % sativa / 25 % indica; Blue Dream x ruderalis",
+  "flowering": "70–77 days from seed (vendor listing)",
+  "height": "about 110 cm",
+  "yield": "up to 600 g/m² indoors, up to 250 g/plant outdoors (vendor listing)",
+  "thc": "about 22 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; easy",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "berry",
+   "citrus",
+   "earthy",
+   "woody"
+  ],
+  "effects": [
+   "uplifting",
+   "cerebral",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Blue Dream'matic",
+   "by": "Fast Buds",
+   "parents": [
+    {
+     "name": "Blue Dream"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Fast Buds' autoflowering take on the Californian classic Blue Dream. The breeder aimed to keep its berry flavour and clear effect while raising yields.",
+  "growNotes": [
+   "Sativa side stretches; leave headroom.",
+   "Listed as disease resistant, which suits outdoor growing."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Blue Dream'matic (Fast Buds)",
+    "u": "https://www.zamnesia.com/fastbuds-autoflowering/4991-blue-dreammatic-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "cookies-kush-auto-barneys-farm",
+  "name": "Cookies Kush Auto",
+  "breeder": "Barney's Farm",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 70 % indica / 30 % sativa; Cookies Kush x BF Super Auto #1",
+  "flowering": "70–75 days from seed (breeder)",
+  "height": "90–120 cm",
+  "yield": "500–600 g/m² indoors, 200–300 g/plant outdoors (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "sweet",
+   "spicy",
+   "cookies"
+  ],
+  "effects": [],
+  "lineage": {
+   "name": "Cookies Kush Auto",
+   "by": "Barney's Farm",
+   "parents": [
+    {
+     "name": "Cookies Kush"
+    },
+    {
+     "name": "BF Super Auto #1"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Barney's Farm's Cookies Kush, itself a mix of Girl Scout Cookies and OG Kush lines. It was made by crossing with the breeder's Super Auto #1.",
+  "growNotes": [
+   "Fairly tall for an indica auto; plan for up to 120 cm.",
+   "Heavy yields need branch support late in bloom."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Cookies Kush Autoflowering (Barney's Farm)",
+    "u": "https://seedfinder.eu/en/strain-info/cookies-kush-autoflowering/barneys-farm",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "wedding-cake-auto-barneys-farm",
+  "name": "Wedding Cake Auto",
+  "breeder": "Barney's Farm",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 65 % indica; Wedding Cake x BF Super Auto #1",
+  "flowering": "70–77 days from seed (vendor listing)",
+  "height": "about 90 cm indoors, 110 cm outdoors",
+  "yield": "up to 500 g/m² indoors (vendor listing)",
+  "thc": "about 24 % (breeder claim)",
+  "cbd": "about 2 % (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "citrus",
+   "berry",
+   "vanilla"
+  ],
+  "effects": [
+   "relaxing",
+   "euphoric",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Wedding Cake Auto",
+   "by": "Barney's Farm",
+   "parents": [
+    {
+     "name": "Wedding Cake"
+    },
+    {
+     "name": "BF Super Auto #1"
+    }
+   ]
+  },
+  "story": "Barney's Farm crossed the dessert strain Wedding Cake with their Super Auto #1 to make it faster and easier to grow. It is sold as a sweet, high-THC indica auto.",
+  "growNotes": [
+   "Mid-size auto that suits low-stress training.",
+   "Sweet aroma; dry slowly to keep it."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Wedding Cake Auto (Barney's Farm)",
+    "u": "https://www.zamnesia.com/6164-barneys-farm-wedding-cake-Auto-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "toof-decay-mephisto-genetics",
+  "name": "Toof Decay",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); Sweet Tooth 1.1 F2 x an autoflowering line",
+  "flowering": "about 60 days from seed (breeder)",
+  "height": "about 65 cm",
+  "yield": "about 60 g/plant",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "sweet",
+   "floral",
+   "candy"
+  ],
+  "effects": [
+   "happy",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Toof Decay",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Sweet Tooth 1.1"
+    },
+    {
+     "name": "autoflowering line"
+    }
+   ]
+  },
+  "story": "Mephisto spent nearly four years turning the sweet-tasting Sweet Tooth into a stable auto. It is short and quick, and later became a parent of their Ghost Toof.",
+  "growNotes": [
+   "Small and fast; good for many plants in a small space.",
+   "Little time to recover from stress; train gently or not at all."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Toof Decay (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/toof-decay/mephisto-genetics",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "gorilla-zkittlez-auto-barneys-farm",
+  "name": "Gorilla Zkittlez Auto",
+  "breeder": "Barney's Farm",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 75 % indica; Gorilla Glue x Zkittlez x BF Super Auto #1",
+  "flowering": "about 75 days from seed (vendor listing)",
+  "height": "100–120 cm",
+  "yield": "420–450 g/m² indoors (vendor listing)",
+  "thc": "about 20 % (breeder claim)",
+  "cbd": "low (breeder claim)",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "sweet",
+   "fruity",
+   "candy"
+  ],
+  "effects": [
+   "relaxing",
+   "body"
+  ],
+  "lineage": {
+   "name": "Gorilla Zkittlez Auto",
+   "by": "Barney's Farm",
+   "parents": [
+    {
+     "name": "Gorilla Glue"
+    },
+    {
+     "name": "Zkittlez"
+    },
+    {
+     "name": "BF Super Auto #1"
+    }
+   ]
+  },
+  "story": "Barney's Farm combined the resin-heavy Gorilla Glue with the fruity Zkittlez and added their Super Auto #1 for speed. It is sold as a sweet, relaxing indica auto.",
+  "growNotes": [
+   "Resinous and sticky; trim with gloves.",
+   "Mid-size auto; light training spreads the canopy."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Gorilla Zkittlez Auto (Barney's Farm)",
+    "u": "https://www.zamnesia.com/6166-barneys-farm-gorilla-zkittlez-auto.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "sour-livers-mephisto-genetics",
+  "name": "Sour Livers",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 80 % indica / 20 % sativa; old UK Livers cut with Auto Blues and Sour Crack",
+  "flowering": "60–81 days from seed (breeder figures differ)",
+  "height": "45–65 cm, compact and bushy",
+  "yield": "90–120 g/plant",
+  "thc": "20 % or more (breeder claim)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "sour",
+   "sweet",
+   "fruity",
+   "skunk"
+  ],
+  "effects": [
+   "sedating",
+   "happy"
+  ],
+  "lineage": {
+   "name": "Sour Livers",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Livers"
+    },
+    {
+     "name": "Auto Blues"
+    },
+    {
+     "name": "Sour Crack"
+    }
+   ]
+  },
+  "story": "Mephisto began this line in 2015, bringing an old UK Livers cutting into their Auto Blues and Sour Crack autos. It is known for a very strong, sour-skunky smell.",
+  "growNotes": [
+   "Very pungent; odour control matters.",
+   "Short and bushy; suits small spaces."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Sour Livers (Mephisto Genetics)",
+    "u": "https://seedfinder.eu/en/strain-info/sour-livers/mephisto-genetics",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "auto-colorado-cookies-dutch-passion",
+  "name": "Auto Colorado Cookies",
+  "breeder": "Dutch Passion",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto (no percentages given); AutoBlueberry x Colorado Girl Scout Cookies cut",
+  "flowering": "77–91 days from seed (vendor lists both)",
+  "height": "compact (no figure given)",
+  "yield": "up to 500 g/m² indoors, up to 100 g/plant outdoors (vendor listing)",
+  "thc": "about 18 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors, outdoors or greenhouse; moderate difficulty",
+  "terpenes": [],
+  "taste": [
+   "fruity",
+   "blueberry",
+   "sweet"
+  ],
+  "effects": [
+   "relaxing",
+   "calm"
+  ],
+  "lineage": {
+   "name": "Auto Colorado Cookies",
+   "by": "Dutch Passion",
+   "parents": [
+    {
+     "name": "AutoBlueberry"
+    },
+    {
+     "name": "Girl Scout Cookies"
+    }
+   ]
+  },
+  "story": "Dutch Passion crossed their long-running AutoBlueberry with a GSC cutting from Colorado. It is sold as a compact, potent indica auto with a fruity Blueberry note.",
+  "growNotes": [
+   "Longer than most autos; allow up to 90 days.",
+   "Compact build suits small spaces."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Auto Colorado Cookies (Dutch Passion)",
+    "u": "https://www.zamnesia.com/dutch-passion/3892-auto-colorado-cookies-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "strawberry-nuggets-mephisto-genetics",
+  "name": "Strawberry Nuggets",
+  "breeder": "Mephisto Genetics",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 85 % indica / 15 % sativa; Sour Strawberry Kush (BOG) x 24 Carat F3",
+  "flowering": "65–75 days from sprout (breeder)",
+  "height": "40–60 cm, 50–70 cm wide",
+  "yield": "60–90 g/plant (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "strawberry",
+   "berry",
+   "sour",
+   "skunk"
+  ],
+  "effects": [
+   "sedating",
+   "heavy"
+  ],
+  "lineage": {
+   "name": "Strawberry Nuggets",
+   "by": "Mephisto Genetics",
+   "parents": [
+    {
+     "name": "Sour Strawberry Kush"
+    },
+    {
+     "name": "24 Carat"
+    }
+   ]
+  },
+  "story": "Mephisto paired BOG's Sour Strawberry Kush with a pink-leaning 24 Carat pheno to combine a fruity nose with heavy resin. It is one of their compact, bushy autos.",
+  "growNotes": [
+   "Grows wide rather than tall; space plants accordingly.",
+   "Suits many small plants under one light."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Strawberry Nuggets (Mephisto Genetics)",
+    "u": "https://Seedfinder.Eu/strain-info/Strawberry_Nuggets/Mephisto_Genetics/",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
  }
 ]
