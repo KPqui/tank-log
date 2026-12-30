@@ -8016,5 +8016,407 @@
   "level": 1,
   "status": "unreviewed",
   "updated": "2026-12-30"
+ },
+ {
+  "id": "gorilla-girl-xl-auto-sweet-seeds",
+  "name": "Gorilla Girl XL Auto",
+  "breeder": "Sweet Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-leaning auto, about 57.5 % sativa / 42 % indica; Gorilla Girl x Sweet Gelato Auto",
+  "flowering": "63–70 days from seed (vendor listing)",
+  "height": "up to about 120 cm indoors",
+  "yield": "up to 550 g/m² indoors, up to 200 g/plant outdoors (vendor listing)",
+  "thc": "about 25 % (breeder claim)",
+  "cbd": "0–1 % (breeder claim)",
+  "climate": "Indoors or outdoors; moderate difficulty",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   },
+   {
+    "name": "Limonene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "citrus",
+   "fruity",
+   "earthy"
+  ],
+  "effects": [
+   "cerebral",
+   "body"
+  ],
+  "lineage": {
+   "name": "Gorilla Girl XL Auto",
+   "by": "Sweet Seeds",
+   "parents": [
+    {
+     "name": "Gorilla Girl"
+    },
+    {
+     "name": "Sweet Gelato Auto"
+    }
+   ]
+  },
+  "story": "Part of Sweet Seeds' XL line of larger autos, built from their Gorilla Girl photo and Sweet Gelato Auto. The breeder bred it for potency and heavy resin, pitching it for hash and extracts.",
+  "growNotes": [
+   "Large for an auto; give it a bigger pot and headroom.",
+   "Heavy resin; handle buds gently at harvest."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Gorilla Girl XL Auto (Sweet Seeds)",
+    "u": "https://www.zamnesia.com/6034-sweet-seeds-gorilla-girl-xl-Auto-feminized.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "humboldt-sour-diesel-auto-humboldt-seed-co",
+  "name": "Humboldt Sour Diesel Auto",
+  "breeder": "Humboldt Seed Co.",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Sativa-dominant auto (no percentages given); Sour Diesel BX3 x Humboldt Headband line with ruderalis",
+  "flowering": "75–85 days from seed (breeder)",
+  "height": "not stated; roughly doubles in size in bloom",
+  "yield": "not stated",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; easy; moderate mould resistance",
+  "terpenes": [],
+  "taste": [
+   "diesel",
+   "gassy",
+   "orange",
+   "cinnamon"
+  ],
+  "effects": [
+   "euphoric",
+   "creative"
+  ],
+  "lineage": {
+   "name": "Humboldt Sour Diesel Auto",
+   "by": "Humboldt Seed Co.",
+   "parents": [
+    {
+     "name": "Sour Diesel"
+    },
+    {
+     "name": "Humboldt Headband"
+    }
+   ]
+  },
+  "story": "Humboldt Seed Company's automatic Sour Diesel, sold as California Sour Diesel Auto in some shops. It aims to keep the gassy classic Sour Diesel flavour in an easy auto.",
+  "growNotes": [
+   "Stretches a lot in bloom; plan for the plant to double.",
+   "Dense buds; watch for mould in humid weather."
+  ],
+  "sources": [
+   {
+    "t": "SeedFinder: Humboldt Sour Diesel Auto (Humboldt Seed Company)",
+    "u": "https://seedfinder.eu/en/strain-info/humboldt-sour-diesel-auto/humboldt-seed-company",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "northern-lights-automatic-sensi-seeds",
+  "name": "Northern Lights Automatic",
+  "breeder": "Sensi Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica auto with Afghan traits (no percentages given); Northern Lights (Afghani and Thai roots) with ruderalis",
+  "flowering": "about 110 days from seed in one breeder grow report (53 veg + 58 bloom)",
+  "height": "50–70 cm in one breeder grow report",
+  "yield": "14–16 g/plant in one small-pot breeder grow report",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "earthy",
+   "sweet",
+   "spicy",
+   "pine"
+  ],
+  "effects": [
+   "relaxing",
+   "body"
+  ],
+  "lineage": {
+   "name": "Northern Lights Automatic",
+   "by": "Sensi Seeds",
+   "parents": [
+    {
+     "name": "Northern Lights"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Sensi Seeds' autoflowering version of Northern Lights, a classic indica descended from Afghani and Thai plants. Figures here come from one of the breeder's published grow reports, not a full data sheet.",
+  "growNotes": [
+   "Small pots limit size and yield noticeably.",
+   "Gentle, compact indica; good for beginners."
+  ],
+  "sources": [
+   {
+    "t": "Sensi Seeds: Northern Lights Automatic grow report",
+    "u": "https://sensiseeds.com/en/blog/cannabis-strain-focus-northern-lights-sensi-seeds",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "skunk-1-automatic-sensi-seeds",
+  "name": "Skunk #1 Automatic",
+  "breeder": "Sensi Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-leaning auto (no percentages given); Skunk #1 (Afghani, Acapulco Gold, Colombian Gold) with ruderalis",
+  "flowering": "65–69 days from seed in one breeder grow report",
+  "height": "61–68 cm in one breeder grow report",
+  "yield": "59–72 g/plant indoors in one breeder grow report",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [],
+  "taste": [
+   "sweet",
+   "savoury",
+   "incense",
+   "juniper"
+  ],
+  "effects": [
+   "energetic",
+   "relaxing",
+   "munchies"
+  ],
+  "lineage": {
+   "name": "Skunk #1 Automatic",
+   "by": "Sensi Seeds",
+   "parents": [
+    {
+     "name": "Skunk #1"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Sensi Seeds turned their decades-old Skunk #1, a cornerstone of modern breeding, into a fast feminized auto. Figures here come from one of the breeder's published grow reports.",
+  "growNotes": [
+   "Starts flowering about 21 days after germination.",
+   "Classic skunk aroma; plan odour control."
+  ],
+  "sources": [
+   {
+    "t": "Sensi Seeds: Skunk #1's story and Skunk #1 Automatic grow report",
+    "u": "https://sensiseeds.com/en/blog/cannabis-strain-focus-skunk-1-sensi-seeds",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "jack-herer-automatic-sensi-seeds",
+  "name": "Jack Herer Automatic",
+  "breeder": "Sensi Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Balanced auto, about 50 % indica / 50 % sativa; Shiva Skunk, Haze and Northern Lights #5 with ruderalis",
+  "flowering": "55–65 days from seed (breeder)",
+  "height": "up to about 120 cm indoors",
+  "yield": "275–325 g/m² indoors, 300–350 g/plant outdoors (breeder)",
+  "thc": "not stated by the breeder",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Caryophyllene",
+    "basis": "breeder listing"
+   },
+   {
+    "name": "Myrcene",
+    "basis": "breeder listing"
+   }
+  ],
+  "taste": [
+   "spicy",
+   "earthy",
+   "floral",
+   "pepper"
+  ],
+  "effects": [
+   "creative",
+   "focused",
+   "body"
+  ],
+  "lineage": {
+   "name": "Jack Herer Automatic",
+   "by": "Sensi Seeds",
+   "parents": [
+    {
+     "name": "Shiva Skunk"
+    },
+    {
+     "name": "Haze"
+    },
+    {
+     "name": "Northern Lights #5"
+    }
+   ]
+  },
+  "story": "The autoflowering version of Sensi Seeds' Jack Herer, first released in 1994 and named after the hemp activist. The photo version won several Cannabis Cups; the auto keeps its Haze-Skunk mix in a fast plant.",
+  "growNotes": [
+   "Aroma grows stronger during cure.",
+   "Can pass a metre; leave headroom."
+  ],
+  "sources": [
+   {
+    "t": "Sensi Seeds: Jack Herer Autoflower",
+    "u": "https://sensiseeds.com/en/autoflowering/jack-herer-autoflower",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "super-skunk-automatic-sensi-seeds",
+  "name": "Super Skunk Automatic",
+  "breeder": "Sensi Seeds",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 80 % indica; Afghan x Skunk #1, crossed to ruderalis",
+  "flowering": "about 98 days from seed in one breeder grow report",
+  "height": "about 86 cm in one breeder grow report",
+  "yield": "about 147 g/plant indoors in one breeder grow report",
+  "thc": "16.4 % in one breeder grow report",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors",
+  "terpenes": [
+   {
+    "name": "Myrcene",
+    "basis": "breeder grow report"
+   },
+   {
+    "name": "Caryophyllene",
+    "basis": "breeder grow report"
+   },
+   {
+    "name": "Pinene",
+    "basis": "breeder grow report"
+   }
+  ],
+  "taste": [
+   "citrus",
+   "sweet",
+   "earthy",
+   "spicy"
+  ],
+  "effects": [
+   "relaxing",
+   "mellow",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Super Skunk Automatic",
+   "by": "Sensi Seeds",
+   "parents": [
+    {
+     "name": "Super Skunk"
+    },
+    {
+     "name": "ruderalis"
+    }
+   ]
+  },
+  "story": "Sensi Seeds' automatic Super Skunk, which itself crosses an Afghan with Skunk #1. The breeder says it is less pungent than the photo versions. Figures come from one published grow report.",
+  "growNotes": [
+   "Less pungent than the photo Super Skunk, but still needs odour control.",
+   "Can run longer than typical autos."
+  ],
+  "sources": [
+   {
+    "t": "Sensi Seeds: Super Skunk Automatic grow report",
+    "u": "https://sensiseeds.com/en/blog/super-skunk-automatic-grow-report-indoor",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
+ },
+ {
+  "id": "snow-ryder-auto-white-label-sensi-seeds",
+  "name": "Snow Ryder Auto",
+  "breeder": "White Label (Sensi Seeds)",
+  "kind": "auto",
+  "type": "Autoflower · feminized",
+  "genetics": "Indica-dominant auto, about 75 % indica / 25 % sativa",
+  "flowering": "50–70 days from seed (vendor lists both)",
+  "height": "100–120 cm",
+  "yield": "medium indoors, up to 100 g/plant outdoors (vendor listing)",
+  "thc": "medium (breeder claim, no figure)",
+  "cbd": "not stated",
+  "climate": "Indoors or outdoors; easy",
+  "terpenes": [
+   {
+    "name": "Ocimene",
+    "basis": "vendor listing"
+   }
+  ],
+  "taste": [
+   "sweet",
+   "fresh",
+   "earthy"
+  ],
+  "effects": [
+   "relaxing",
+   "uplifting"
+  ],
+  "lineage": {
+   "name": "Snow Ryder Auto",
+   "by": "White Label (Sensi Seeds)",
+   "parents": [
+    {
+     "name": "Snow Ryder"
+    }
+   ]
+  },
+  "story": "An early autoflower from White Label, Sensi Seeds' sister brand. It was bred as an easy auto that looks frosted with resin.",
+  "growNotes": [
+   "Easy and forgiving; suits first grows.",
+   "Moderate potency and yield."
+  ],
+  "sources": [
+   {
+    "t": "Zamnesia: Snow Ryder Autoflower (White Label)",
+    "u": "https://www.zamnesia.com/white-label/570-snow-ryder-autoflowering.html",
+    "d": "2026-12-30"
+   }
+  ],
+  "level": 1,
+  "status": "unreviewed",
+  "updated": "2026-12-30"
  }
 ]
