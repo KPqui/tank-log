@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v93";
+const APP_V = "v94";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1989,9 +1989,10 @@ function taskRow(t, n){
 }
 /* v65: move a step to another day yourself. It gets a pin: the app's rules never pull it back or twin it. */
 function dueEditor(t){
-  const inp = h("input",{type:"date", value: t.due || "", min: today(), "aria-label":"New day for " + t.title});
+  // v94: the offered day is always a later one (tomorrow, or the day after a future date), so one tap really moves it
+  const T = today(), from = t.due && t.due > T ? t.due : T, inp = h("input",{type:"date", value: addDays(from, 1), min: t.due && t.due > T ? T : addDays(T, 1), "aria-label":"New day for " + t.title});
   return h("div",{class:"daynote", style:"margin-top:6px"}, h("span",{class:"sub"}, "Move to"), inp,
-    h("button",{type:"button", class:"btn ghost sm", onclick:() => { if (inp.value && inp.value !== t.due) setDue(t, inp.value); }}, "Move"));
+    h("button",{type:"button", class:"btn ghost sm", onclick:() => { if (!inp.value || inp.value === t.due) return setSync("Pick another day first", true); setDue(t, inp.value); }}, "Move"));
 }
 async function setDue(t, d){
   const T = today(), was = t.due;
