@@ -37,9 +37,9 @@
   /* log chips for growing plants */
   function chips(p){
     const b = of(p), auto = b.system === "autopot"; let a;
-    if (b.medium === "hydro") a = ["Fed", "Topped off", "Water change", "pH adjusted", "Trimmed", "Trained"];
+    if (b.medium === "hydro") a = ["Fed", "Topped off", "Mixed a premix", "Water change", "pH adjusted", "Trimmed", "Trained"];
     else if (b.medium === "living-soil") a = [auto ? "Reservoir refilled" : "Watered", "Top-dressed", "Tea / amended", "Mulch topped up", "Pot felt light", "Pot felt heavy", "Gnats seen", "Trimmed", "Trained", "Pest check"];
-    else if (b.medium === "coco") a = [auto ? "Reservoir refilled" : "Watered", "Fed", "Runoff", "Flushed", "Trimmed", "Trained", "Pest check"];
+    else if (b.medium === "coco") a = [auto ? "Reservoir refilled" : "Watered", "Fed", "Mixed a premix", "Runoff", "Flushed", "Trimmed", "Trained", "Pest check"];
     else a = [auto ? "Reservoir refilled" : "Watered", "Fed", "Flushed", "Pot felt light", "Pot felt heavy", "Trimmed", "Trained", "Pest check"];
     if (b.where === "indoor") a.push("Light changed", "Climate changed", "Sensor moved");
     else a.push("Sheltered", "Tied / staked", "Shook off rain", "Caterpillar check");

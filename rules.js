@@ -303,6 +303,7 @@
     const feed = ctx.tasks.filter(t => t.run === p.id && t.status === "open" && FEED.test(t.title) && !/plain water/i.test(t.title)).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"))[0];
     const warm = log.water != null && log.water > 23.5;
     const pull = (when, reason) => {
+      if (ctx.premix && (ctx.premix.cur || ctx.premix.planned)){ why.push(reason.replace(/\.$/, "") + "; the next premix carries it (" + (ctx.premix.next ? "EC ~" + ctx.premix.next.ec : "stronger") + ")"); return; }   // v95
       if (feed){ if (!feed.due || feed.due > when){ moves.push({id: feed.id, due: when, why: reason + " \"" + feed.title + "\" moved to " + (when === T ? "today" : "tomorrow") + "."}); why.push(reason); } }
       else if (!openSoon(ctx, p, FEED, 2)){
         const aim = Math.round(hi * 10) / 10;
@@ -722,9 +723,22 @@
         if (l) close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" closed: answered on " + l.date.slice(5) + "."}); } }
     { const hold = holdOf(p, ctx); if (hold) for (const t of open.filter(t => HOLD_KINDS.includes(kindOf(t)) && !t.urgent && !pinned(t) && !close.some(c => c.id === t.id)))
         close.push({id: t.id, at: new Date().toISOString(), skipped: true, why: "\"" + t.title + "\" held: " + lc(hold.title) + " runs until " + hold.until.slice(5) + "."}); }
+    /* v95 premix: the nutrients come with every pour, so the app's own feed steps give way; one step says when to mix the
+       next premix (a day before the current one runs out) and what goes in, moving step by step toward the plan's EC */
+    { const pm = ctx.premix; if (pm && (ctx.phase === "grow" || ctx.phase === "bloom")){
+      if (pm.cur || pm.planned) for (const t of open.filter(t => kindOf(t) === "feed" && t.kind !== "shelf" && t.kind !== "premix" && !pinned(t) && !close.some(c => c.id === t.id)))
+        close.push({id: t.id, skipped: true, at: new Date().toISOString(), why: "\"" + t.title + "\" not needed: " + (pm.cur ? "the nutrients come with every pour from the premix; " : "you work from premixes; ") + "the next premix carries the change" + (pm.next ? " (EC ~" + pm.next.ec + (pm.mixOn ? ", " + pm.mixOn.slice(5) : "") + ")" : "") + "."});
+      const ex = open.filter(t => /^premix-next-/.test(t.gen || ""));
+      for (const t of ex) if (pm.cur && pm.cur.id !== t.batch) close.push({id: t.id, at: pm.cur.at, why: "\"" + t.title + "\" done: you mixed a premix (" + pm.cur.date.slice(5) + ")."});
+      const live = ex.filter(t => !(pm.cur && pm.cur.id !== t.batch)), n = pm.next;
+      if (n && pm.mixOn){ const due = pm.mixOn < T ? T : pm.mixOn, title = "Mix the next premix: " + n.vol + ", EC ~" + n.ec, lines = [n.short.replace(/^[\d.]+ L · /, "").replace(/ → EC ~[\d.]+$/, ""), n.why],
+          detail = (pm.cur ? "The premix has ~" + pm.left + " L left" + (pm.lastsDays != null ? ", about " + pm.lastsDays + " days" : "") + ". " : "The last premix is used up. ") + "Mix " + n.l + " L of your water with: " + n.short + ". Shake, measure EC and pH, and log it with \"Mixed a premix\". " + n.why;
+        if (!live.length) tasks.push(task(p, "premix-next-" + T, due, title, detail, pm.cur ? "Premix runs low" : "Premix used up", {kind: "premix", lines, batch: pm.cur ? pm.cur.id : null}));
+        else { const t = live[0]; if (!pinned(t) && (t.title !== title || t.detail !== detail || JSON.stringify(t.lines || []) !== JSON.stringify(lines))) edits.push({id: t.id, title, detail, lines});
+          if (!pinned(t) && t.due !== due) moves.push({id: t.id, due, why: "the premix lasts " + (pm.lastsDays != null ? "about " + pm.lastsDays + " more days" : "until then") + "."}); } } } }
     // hydro EC ramp
     const hydro = (p.medium || "hydro") === "hydro", tg = (p.targets || {}).ec;
-    if (hydro && tg && (ctx.phase === "grow" || ctx.phase === "bloom") && !open.some(t => kindOf(t) === "feed")){
+    if (hydro && tg && (ctx.phase === "grow" || ctx.phase === "bloom") && !open.some(t => kindOf(t) === "feed") && !(ctx.premix && (ctx.premix.cur || ctx.premix.planned))){
       const lastEc = logs.find(l => l.ec != null), lastW = logs.find(l => l.water != null);
       const burnt = logs.some(l => diff(l.date, T) <= 4 && /tip|burn|claw|crisp/i.test(l.note || ""));
       const fedAt = ctx.tasks.filter(t => t.run === p.id && t.status === "done" && FEED.test(t.title) && t.doneAt).map(t => t.doneAt.slice(0, 10)).sort().pop();
@@ -768,7 +782,7 @@
   /* v71 steps due together become one ordered session on Today (Dec 15): measure-what-is first, calibrate, clean,
      reset/refill/feed, pH, re-measure, light, the rest. why = one line per pair that explains the order. */
   const HANDS_OFF = /hands.?off|don'?t (feed|touch)|leave (it|her|him) alone/i;
-  const RANK = [[HANDS_OFF, 8], [/^check:/i, 0], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],
+  const RANK = [[HANDS_OFF, 8], [/^check:/i, 0], [/^mix the next premix/i, 3], [/^re-?check|^measure|re-?measure/i, 6], [/calibrat/i, 1], [/clean|mou?ld|spray|h2o2|peroxide|rinse|algae|slime/i, 2], [/water change|flush|fresh (mix|water)|repot|transplant|re-?amend/i, 3],
     [/feed|nutrient|top.?off|top up|water with|^water\b/i, 4], [/adjust ph|ph (up|down)/i, 5], [/re-?measure|recheck|measure/i, 6], [/light|ppfd|lamp/i, 7]];
   function rankOf(t){ for (const [re, r] of RANK) if (re.test(t.title || "")) return r; return /^check\b/i.test(t.title || "") ? 9 : 8; }
   function session(due){

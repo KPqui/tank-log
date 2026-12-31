@@ -303,7 +303,7 @@
     if (S.length < 4) return null; const q = (k, f) => { const a = S.map(x => x[k]).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * f))]; };
     const perDay = q("l", 0.5), high = q("l", 0.85), share = Math.max(0, q("share", 0.5)), eat = Math.max(0, q("eat", 0.5));
     const go = (days, pour, left) => { let m = vol * start; for (let d = 0; d < days; d++) m = Math.max(0, left(m)) + perDay * pour; return m / vol; };
-    return {perDay: Math.round(perDay * 10) / 10, high: Math.round(high * 10) / 10, lasts: Math.round(full * gr.lPer / high * 10) / 10, n: S.length,
+    return {eat: Math.round(eat * 100) / 100, perDay: Math.round(perDay * 10) / 10, high: Math.round(high * 10) / 10, lasts: Math.round(full * gr.lPer / high * 10) / 10, n: S.length,
       ec: (days, pour) => { const a = go(days, pour, m => m * Math.exp(-share)), b = go(days, pour, m => m - eat); return [Math.round(Math.min(a, b) * 10) / 10, Math.round(Math.max(a, b) * 10) / 10]; }};
   }
   const api = {peers: [], feedK, phK, phBack, trip, settle, stageName, points, prior, suggest, drink, expectTop, odd, ecParts, phPoints, phSuggest, nutPh, noteFields, parseNote, gaugeRate, rhythm, nextWater, oddWater};

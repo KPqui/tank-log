@@ -57,6 +57,7 @@ Tasks (add, move, mark done, drop), target ranges, watch-out flags, the three ma
 - Keep the app's own routine checks unless you have a reason; don't add a step that already exists.
 - Refer to existing steps by their id from the check-in.
 - Plan with the grower's shelf: every bottle listed for this phase belongs in the feed steps from its day; name the bottles of the current phase (Bloom parts after the flip, not Grow).
+- Premix growers mix nutrient water once (a jug or canister) and pour from it. A mix is a log with `mixed: {l, ml: {bottle: ml}, ec, ph}`; a pour points at it with `from: <that log's id>` and the litres (top_l, or pm_l for a water change). Change the strength through the next premix (`ecPlan` rows on the plant: {from, ec: [lo, hi] tank, jug: premix EC, ml per jug}), at most 0.2 EC a step, never through extra feed steps.
 - A step that's already done stays done. If the next thing is a new action (the check passed, now do the step itself), add it as a new step; never retitle or re-date a done one, because the grower won't see it.
 
 ## Reply format

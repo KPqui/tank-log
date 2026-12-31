@@ -167,7 +167,7 @@ function actionsFor(p){
   if (ph === "done") return ["Smell check","Jar changed","Result photo","Sensor moved"];
   if (window.Branch) return [...new Set(Branch.chips(p).concat((p.ui && p.ui.chips) || []))];
   let a;
-  if (m === "hydro") a = ["Fed","Topped off","Water change","pH adjusted","Trimmed","Trained"];
+  if (m === "hydro") a = ["Fed","Topped off","Mixed a premix","Water change","pH adjusted","Trimmed","Trained"];
   else if (m === "living-soil") a = [auto ? "Reservoir refilled" : "Watered","Top-fed","Tea / amended","Trimmed","Trained","Pest check"];
   else a = [auto ? "Reservoir refilled" : "Watered","Fed","Flushed","Trimmed","Trained","Pest check"];
   if (indoor) a.push("Light changed","Climate changed","Sensor moved"); else a.push("Sheltered");
@@ -824,7 +824,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v94";
+const APP_V = "v95";
 /* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
 let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
   const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
@@ -1227,9 +1227,13 @@ function askCard(p){
 }
 
 /* ---------- the app's own plan keeping (rules.js) ---------- */
+/* v95 the premix this plant pours from (premix.js), with its drinking and eating rates */
+function premixState(p){ const ph = phaseOf(p); if (!window.Premix || !window.Feed || !["grow","bloom"].includes(ph) || p.medium === "living-soil") return null;
+  const t = (p.medium || "hydro") === "hydro" ? awayTrip(p) : null, d = Feed.drink(S.logs, p, x => phaseOn(p, x), ph);
+  return Premix.state(p, S.logs, {today: today(), perDay: d ? d.perDay : t ? t.perDay : null, trip: t, suggest: (from, to, vol) => Feed.suggest(p, S.logs, {from, to, vol, water: true})}); }
 function ruleCtx(p){ const ph = phaseOf(p), ls = latestSensor(), ta = (targetsOf(p).air || [0, 99])[1];
   const dose = window.Feed ? (from, to) => { const r = Feed.suggest(p, S.logs, {from, to, top: (waterFor(p) || {}).l}); return r ? r.text : null; } : null;
-  return {dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile, !!liveFor(p)) : null, jar: liveJarFor(p), live: liveFor(p)}; }
+  return {premix: premixState(p), dose, phaseAt: d => phaseOn(p, d), hot: !!(ls && ls.temp != null && ls.temp > ta), today: today(), phase: ph, phaseStart: phaseStart(p, ph === "done" ? "cure" : ph), tasks: S.tasks, logs: S.logs, profile: S.profile, check: window.Branch ? Branch.check(p, S.profile, !!liveFor(p)) : null, jar: liveJarFor(p), live: liveFor(p)}; }
 async function applyRules(byPlant, label){
   const add = [], mv = [], ch = [], T = today();
   const cl = [], tg = [], ed = [];
@@ -1251,7 +1255,7 @@ async function applyRules(byPlant, label){
   if (!add.length && !mv.length && !cl.length && !ed.length) return tg.length;
   S.tasks = await mutate("tasks.json", list => { const L = (list || []).map(t => { const m = mv.find(x => x.id === t.id); const c = cl.find(x => x.id === t.id);
       if (c && t.status !== "done") return Object.assign({}, t, {status:"done", doneAt:c.at || new Date().toISOString(), auto: c.skipped ? "skipped" : "log"});
-      const e = ed.find(x => x.id === t.id); if (e && t.status !== "done") t = Object.assign({}, t, {title: e.title, detail: e.detail});
+      const e = ed.find(x => x.id === t.id); if (e && t.status !== "done") t = Object.assign({}, t, {title: e.title, detail: e.detail}, e.lines ? {lines: e.lines} : {});
       return m && t.status !== "done" ? Object.assign({}, t, {due:m.due, moved:T, was: t.was || t.due, whyMoved: shortWhy(m.why)}) : t; });
     const ids = new Set(L.map(t => t.id)), gens = new Set(L.filter(t => t.gen).map(t => t.run + "|" + t.gen));
     return L.concat(add.filter(t => !ids.has(t.id) && !gens.has(t.run + "|" + t.gen))); }, label === "plan" ? "app: keep plans going" : "app: react to log");
@@ -2484,12 +2488,12 @@ function renderLogForm(){
     chips.append(h("button",{type:"button", class:"chip", "aria-pressed": S.actions.has(a) ? "true" : "false", onclick:e => {
       const on = !S.actions.has(a); on ? S.actions.add(a) : S.actions.delete(a);
       e.currentTarget.setAttribute("aria-pressed", on ? "true" : "false");
-      if (a === "Light changed" || a === "Sensor moved") renderLogForm(); else if (a === "Climate changed") renderClimateBox(p); else renderFeedBox(p);
+      if (a === "Light changed" || a === "Sensor moved") renderLogForm(); else if (a === "Climate changed") renderClimateBox(p); else { renderFeedBox(p); renderPremixBox(p); }
     }}, CHIP_LABEL[a] || a));
   }
   // a sensor file fits any phase: outdoor plants still dry and cure indoors, and jars get sensors too
   $("#l-sensordrop").hidden = false;   // A3: generic "Other data" for everyone (sensor CSV, notes, text…)
-  renderMoveBox(p); renderFeedBox(p); renderPhotoTypes(); renderClimateBox(p);
+  renderMoveBox(p); renderFeedBox(p); renderPremixBox(p); renderPhotoTypes(); renderClimateBox(p);
   if (!S.edit) $("#l-title").textContent = p.name;
 }
 
@@ -2531,6 +2535,12 @@ function renderFeedBox(p){
   // v63: pH and EC "before" are always part of the box, next to each other; the main values at the top are the "after".
   // pH Up/Down sit with the nutrients (any of them moves the pH), so the app learns what every input does to both.
   const box = h("fieldset",{id:"l-feed", class:"panel fr", "data-soak":"0.1"}, h("legend",null, fed || phx ? "What went in" : "Top-off"));
+  // v95 pouring from a premix: the nutrients are counted from its recipe, so no ml to type
+  const mixing = S.actions.has("Mixed a premix"), pm = (fed || top) && p.medium !== "living-soil" ? premixState(p) : null, wcx = S.actions.has("Water change"), cur = pm && pm.cur;
+  if (S.fromPremix == null) S.fromPremix = !!(cur || mixing) && !(wcx && !mixing);
+  const fromPm = (cur || mixing) && S.fromPremix;
+  if (cur || mixing){ box.dataset.premix = fromPm ? (mixing ? "new" : cur.id) : "";
+    box.append(h("div",{class:"chips", role:"group", "aria-label":"Where the nutrients came from"}, [[true, mixing ? "From the new premix" : "From the premix · " + cur.left + " L left" + (cur.ec != null ? ", EC " + cur.ec : "")], [false, "Mixed in now"]].map(([v, l]) => h("button",{type:"button", class:"chip", "aria-pressed": !!S.fromPremix === v ? "true" : "false", onclick:() => { S.fromPremix = v; renderFeedBox(p); }}, l)))); }
   const ls = p.medium === "living-soil", mineL = mine(S.logs), lp = mineL.find(l => l.ph != null), le = mineL.find(l => l.ec != null);
   const lastVol = () => (p.setup && p.setup.volume) || (S.logs.filter(l => l.run === p.id && l.feed && l.feed.vol).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {feed:{}}).feed.vol;
   if (!ls){ const wc = S.actions.has("Water change");
@@ -2540,18 +2550,46 @@ function renderFeedBox(p){
   else if (beforeFields(p).length) box.append(h("div",{class:"fields"}, ...beforeFields(p).map(c => inp("b:" + c.key, c.short + " before"))));
   // v70: one suggestion, the same one Today shows (water to top off + the dose), not two different litre guesses
   const w = top ? waterFor(p) : null, sg = fed ? feedSuggest(p) : null;
-  if (w || sg) box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Suggested"), " · " + [w ? "top off " + w.text : null, sg ? sg.short : null].filter(Boolean).join(" · ")));
+  if (fromPm) box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Suggested"), " · " + (w ? "pour " + w.text + " from the premix" : "pour from the premix") + ". The nutrients are counted from its recipe."));
+  else if (w || sg) box.append(h("p",{class:"sub", style:"margin:0"}, h("b",null,"Suggested"), " · " + [w ? "top off " + w.text : null, sg ? sg.short : null].filter(Boolean).join(" · ")));
   const grid = h("div",{class:"fields"});
-  if (top) grid.append(inp("top_l", "Topped off L", w ? String(w.l) : null));
+  if (fromPm && wcx && keep.pm_l == null) keep.pm_l = String((p.premix && p.premix.l) || 5);
+  if (fromPm && wcx) grid.append(inp("pm_l", "Premix used L", String((p.premix && p.premix.l) || 5)));
+  else if (top) grid.append(inp("top_l", "Topped off L", w ? String(w.l) : null));
+  else if (fromPm) grid.append(inp("water_l", "Poured L"));
   if (fed || phx){ const vol = lastVol(); grid.append(inp("vol", "Litres now", vol ? String(vol) : null)); }
-  if (fed) for (const n of feedProducts(p)){ const it = sg && sg.items.find(x => x.name === n); grid.append(inp("ml:" + n, n + " ml", it ? String(it.ml) : null)); }
-  if (fed) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
+  if (fed && !fromPm) for (const n of feedProducts(p)){ const it = sg && sg.items.find(x => x.name === n); grid.append(inp("ml:" + n, n + " ml", it ? String(it.ml) : null)); }
+  if (fed && !fromPm) for (const n of S.extraProducts || []) if (!feedProducts(p).includes(n)) grid.append(inp("ml:" + n, n + " ml"));
   if (!ls) grid.append(inp("phUp", "pH Up ml"), inp("phDown", "pH Down ml"));
   box.append(grid);
-  if (fed){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
+  if (fed && !fromPm){ const add = h("input",{type:"text", autocomplete:"off", placeholder:"another product", "aria-label":"Add a product"});
     box.append(h("div",{class:"daynote"}, add, h("button",{type:"button", class:"btn ghost sm", onclick:() => { const n = add.value.trim(); if (!n) return; S.extraProducts = (S.extraProducts || []).concat(n); renderFeedBox(p); }}, "Add"))); }
   if (!ls) box.append(h("p",{class:"sub", style:"margin:0"}, "The values below are the After. The app learns what your nutrients, top-offs and pH Up/Down do to both."));
   $("#chips").closest("fieldset").after(box); decorateSoon();
+}
+/* v95 "Mixed a premix": what went into the jug, filled in from the suggestion (the next premix moves step by step to the
+   plan's EC), the premix's own EC and pH, and whether the old one is used up. Saved as log.mixed {l, ml, ec, ph}. */
+function renderPremixBox(p){
+  const old = $("#l-premix"), keep = {}; if (old){ old.querySelectorAll("input").forEach(i => keep[i.dataset.k] = i.type === "checkbox" ? (i.checked ? "1" : "") : i.value); old.remove(); }
+  if (!S.actions.has("Mixed a premix") || !["grow","bloom"].includes(phaseOf(p))) return;
+  const pm = premixState(p) || {}, n = pm.next || (window.Premix ? Premix.next(p, S.logs, {today: today(), suggest: (from, to, vol) => Feed.suggest(p, S.logs, {from, to, vol, water: true})}) : null);
+  const names = [...(n ? n.items.concat(n.extras).map(x => x.name) : []), ...feedProducts(p)].filter((x, i, A) => A.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i), val = (k, d) => keep[k] != null ? keep[k] : d != null ? String(d) : "";
+  const inp = (k, label, d, ph) => h("label",{class:"f"}, label, h("input",{type:"text", inputmode:"decimal", autocomplete:"off", "data-k":k, placeholder: ph || "–", value: val(k, d)}));
+  const box = h("fieldset",{id:"l-premix", class:"panel fr", "data-soak":"0.1"}, h("legend",null, "The premix"),
+    n ? h("p",{class:"sub", style:"margin:0"}, h("b",null,"Suggested"), " · " + n.short + ". " + n.why) : null,
+    h("div",{class:"fields"}, inp("l", "Litres", n ? n.l : 5), ...names.map(x => { const it = n && n.items.concat(n.extras).find(y => y.name === x); return inp("ml:" + x, x + " ml", it ? it.ml : null); }),
+      inp("ec", "EC of the premix", null, n ? "~" + n.ec : null), inp("ph", "pH of the premix")));
+  if (pm.cur){ const c = h("input",{type:"checkbox", "data-k":"gone", style:"width:auto;min-height:0"}); c.checked = keep.gone === "1";
+    box.append(h("label",{style:"display:flex;gap:8px;align-items:center"}, c, "The old premix is used up or poured away (" + pm.cur.left + " L left by the count)")); }
+  box.append(h("p",{class:"sub", style:"margin:0"}, "EC and pH of the premix itself, not the tank. Not measured? The suggestion's EC is kept as an estimate."));
+  ($("#l-feed") || $("#chips").closest("fieldset")).after(box); decorateSoon();
+}
+function readPremixBox(p){
+  const b = $("#l-premix"); if (!b) return {}; const v = {}, ml = {}; let gone = false;
+  b.querySelectorAll("input[data-k]").forEach(i => { const k = i.dataset.k; if (k === "gone"){ gone = i.checked; return; } const x = num(i.value); if (x == null) return; if (k.startsWith("ml:")){ if (x > 0) ml[k.slice(3)] = x; } else v[k] = x; });
+  if (!(v.l > 0)) return {}; const pm = premixState(p) || {}, n = pm.next;
+  const mixed = Object.assign({l: v.l, ml}, v.ec != null ? {ec: v.ec} : n ? {ec: n.ec, ecEst: true} : {}, v.ph != null ? {ph: v.ph} : {});
+  return Object.assign({mixed}, gone && pm.cur ? {premixGone: pm.cur.id} : {});
 }
 const UNIT_KEY = "ff-dose-units";
 function doseUnit(k){ try { return (JSON.parse(localStorage.getItem(UNIT_KEY) || "{}"))[k.replace(/^ml:/, "")] || "ml"; } catch(e){ return "ml"; } }
@@ -2570,6 +2608,10 @@ function readFeedBox(){
   if (v.phUp != null || v.phDown != null) out.phfix = Object.assign({vol: v.vol || null, phBefore: v.phBefore != null ? v.phBefore : null}, v.phUp != null ? {up: v.phUp} : {}, v.phDown != null ? {down: v.phDown} : {}, Object.keys(drops).some(k => /^ph(Up|Down)$/.test(k)) ? {drops: Object.fromEntries(Object.entries(drops).filter(([k]) => /^ph(Up|Down)$/.test(k)))} : {});
   if (Object.keys(ml).length || v.vol != null) out.feed = Object.assign({ml}, Object.keys(drops).some(k => !/^ph(Up|Down)$/.test(k)) ? {drops: Object.fromEntries(Object.entries(drops).filter(([k]) => !/^ph(Up|Down)$/.test(k)))} : {}, v.vol != null ? {vol: v.vol} : {}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}, v.phBefore != null ? {phBefore: v.phBefore} : {});
   delete v.phUp; delete v.phDown; delete v.phBefore;
+  if (v.water_l != null) out.water_l = v.water_l; if (v.pm_l != null) out.pm_l = v.pm_l;
+  const pid = b.dataset.premix, pl = out.pm_l ?? out.top_l ?? out.water_l, pp = sel();
+  if (pid && pl > 0 && pp){ out.from = pid; const cur = pid === "new" ? null : (Premix.batches(S.logs, pp).find(x => x.id === pid));
+    out.feed = Object.assign({}, out.feed, {ml: cur ? Premix.share(cur, pl) : {}, vol: (pp.setup && +pp.setup.volume) || (out.feed && out.feed.vol) || pl}, v.ecBefore != null ? {ecBefore: v.ecBefore} : {}); }
   return out;
 }
 /* v65: each photo is Side (default), Top-down or Close-up, picked per photo under the drop zone (new photos, and the
@@ -2631,7 +2673,7 @@ function startEdit(l){
   $("#f-save").textContent = "Save changes"; $("#f-cancel").hidden = false;
 }
 function endEdit(){
-  S.edit = null; S.pview = {}; S.newView = []; renderPhotoTypes(); $("#logform").reset(); S.actions.clear(); { const a = $("#l-after"); if (a) a.hidden = true; }
+  S.edit = null; S.pview = {}; S.newView = []; renderPhotoTypes(); $("#logform").reset(); S.actions.clear(); S.fromPremix = null; { const a = $("#l-after"); if (a) a.hidden = true; }
   document.querySelectorAll("#l-fields input").forEach(i => i.value = "");
   document.querySelectorAll("#chips .chip").forEach(c => c.setAttribute("aria-pressed","false"));
   const p = sel(); $("#l-title").textContent = p ? p.name : "Quick log"; lnow();
@@ -2702,8 +2744,11 @@ $("#logform").addEventListener("submit", async e => {
       const ed = S.logs.find(x => x.id === id); S.editAck = null;
       if (ed && window.Rules && ["grow","bloom","dry","cure"].includes(phaseOf(p))) try { await rerunEdited(p, ed, at); } catch(e){}
     } else {
-      const fb = readFeedBox();
-      const entry = Object.assign({id:"l-" + Date.now(), run:p.id, at, date:today(), source:"app", actions, note, photos:newPhotos, files:newFiles}, vals, fb);
+      const fb = readFeedBox(), pmx = readPremixBox(p);
+      const entry = Object.assign({id:"l-" + Date.now(), run:p.id, at, date:today(), source:"app", actions, note, photos:newPhotos, files:newFiles}, vals, fb, pmx);
+      // v95 a pour from the premix is a feed; one from the premix mixed in this same log points at this log
+      if (entry.from === "new"){ if (entry.mixed){ entry.from = entry.id; entry.feed = Object.assign({}, entry.feed, {ml: Premix.share(entry.mixed, entry.pm_l ?? entry.top_l ?? entry.water_l)}); } else { delete entry.from; } }
+      if (entry.from && !entry.actions.includes("Fed")) entry.actions = entry.actions.concat("Fed");
       if (newPhotos.length){ const pv = {}; newPhotos.forEach((path, i) => { const v = (S.newView || [])[i]; if (v && v !== "side") pv[path] = v; }); if (Object.keys(pv).length) entry.pview = pv; }
       if (S.climate.size && actions.includes("Climate changed")) entry.climate = [...S.climate];
       if (S.notCut) entry.notStep = true;
@@ -2731,7 +2776,7 @@ $("#logform").addEventListener("submit", async e => {
         if (Steps.question(entry.note)){ entry.asks = true; entry.ack = (entry.ack || "Noted") + " · question noted: ask your AI on this log"; } }
       if (dr) entry.ack = (entry.ack || "Noted") + " · " + dr;
       S.logs = sortLogs(await mutate("logs.json", list => [...(list||[]), entry], "log " + entry.date));
-      S.extraProducts = []; S.newView = []; S.climate = new Set(); S.notCut = false; S.cutAsk = null;
+      S.extraProducts = []; S.fromPremix = null; S.newView = []; S.climate = new Set(); S.notCut = false; S.cutAsk = null;
       S.lastAck = {id: entry.id, text: entry.ack};
       reactToLog(p, entry, r);
     }
@@ -2993,8 +3038,8 @@ function awayNow(p){ const L = S.logs.filter(l => plantOf(l) === p.id && !l.hist
   const lt = p.light || {}; if (lt.on && lt.hours && (phaseOf(p) === "grow" || phaseOf(p) === "bloom")){ const [hh, mm] = lt.on.split(":").map(Number), e = (hh * 60 + mm + lt.hours * 60) % 1440; o.light = lt.on + "–" + String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); }
   return o.at || o.light ? o : null; }
 function awayAuto(p, a){ const s = p.setup || {}, L = S.logs.filter(l => plantOf(l) === p.id && !l.history), t = awayTrip(p), n = Math.max(1, daysBetween(a.from || today(), a.to || today()));
-  const adv = t && Guest.advise(t, n, targetsOf(p).ec), mix = L.find(l => l.feed && l.ec != null), dn = Guest.phDose(p, S.logs, -1, targetsOf(p));
-  return {fill: s.gaugeFull ? "gauge " + s.gaugeFull : "", pour: adv ? adv.pour : mix ? "mix" : null, mixEc: mix ? +mix.ec : null, down: dn ? dn.ml : null}; }
+  const adv = t && Guest.advise(t, n, targetsOf(p).ec), mix = L.find(l => l.feed && l.ec != null), dn = Guest.phDose(p, S.logs, -1, targetsOf(p)), cb = window.Premix ? Premix.current(S.logs, p) : null;   // v95 a premix in use is what the guest pours
+  return {fill: s.gaugeFull ? "gauge " + s.gaugeFull : "", pour: cb ? "mix" : adv ? adv.pour : mix ? "mix" : null, mixEc: cb && cb.ec != null ? cb.ec : mix ? +mix.ec : null, down: dn ? dn.ml : null}; }
 const fillIn = (c, d) => { const got = []; for (const k of Object.keys(d)) if ((c[k] == null || c[k] === "") && d[k] != null && d[k] !== ""){ c[k] = d[k]; got.push(k); } return got; };
 const awayEnv = p => ({now: awayNow(p), phase: phaseOf(p), targets: targetsOf(p), fields: fieldsFor(p), moves: Guest.phMoves(S.logs, p.id), back: window.Feed && targetsOf(p).ph ? Feed.phBack(S.logs, p, targetsOf(p).ph[0]) : null, trip: awayTrip(p)});
 function awayTrip(p){ const t = targetsOf(p).ec; return ["grow","bloom"].includes(phaseOf(p)) && t && window.Feed ? Feed.trip(S.logs, p, (t[0] + t[1]) / 2) : null; }

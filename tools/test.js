@@ -1,7 +1,7 @@
 /* Small checks for the app's own logic, no dependencies: node tools/test.js   (invented data only) */
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 global.window = global;
-for (const f of ["feed", "rules", "branches", "steps", "outbox", "guest"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
+for (const f of ["feed", "rules", "branches", "steps", "outbox", "guest", "premix"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
 const T = "2030-05-20", day = n => { const d = new Date(T + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const plant = o => Object.assign({id: "p", kind: "photo", medium: "hydro", where: "indoor", sprout: day(-30), targets: {ph: [5.8, 6.2], ec: [0.8, 1.2], water: [18, 23]}, setup: {volume: 20}}, o);
 const ctx = o => Object.assign({today: T, phase: "grow", phaseStart: day(-30), tasks: [], logs: []}, o);
@@ -127,5 +127,19 @@ await later("a backup says how many photos are missing", async () => { const src
     api: async p => { if (p === "cut.csv") throw new Error("no connection"); return {ok: p === "ok.jpg", blob: async () => ({type: "image/jpeg"})}; }, blobToB64: async () => "eA==", APP_V: "t", today: () => T,
     Blob: class { constructor(a){ saved = JSON.parse(a[0]); } }, URL: {createObjectURL: () => "", revokeObjectURL(){}}, document: {createElement: () => ({click(){}, remove(){}}), body: {append(){}}}, setTimeout(){}});
   const r = await make(true); assert.deepEqual({n: r.n, missed: r.missed}, {n: 2, missed: 2}); assert.deepEqual(Object.keys(saved.files), ["plants.json", "ok.jpg"]); });
+
+/* v95 premix: pours count against the mix, feed steps give way, the next one steps toward the plan */
+test("premix: left, shares, next step and feed steps folded in", () => {
+  const p = {id: "q", medium: "hydro", setup: {volume: 7, waterEc: 0}, targets: {ec: [1.1, 1.3]}, premix: {l: 5, jugs: 1}, ecPlan: [{from: "2027-01-02", ec: [1.3, 1.4], jug: 1.8, ml: {CalMag: 5, "Bloom A": 10, "Bloom B": 10, Cleanse: 3}}]};
+  const L = [{id: "m", run: "q", at: "2026-12-20T10:00:00Z", date: "2026-12-20", mixed: {l: 5, ml: {CalMag: 4, "Bloom A": 8, "Bloom B": 8, Cleanse: 3}, ec: 1.6}},
+    {id: "a", run: "q", at: "2026-12-21T10:00:00Z", date: "2026-12-21", from: "m", top_l: 1.5, before: {ec: 1.1}, ec: 1.2},
+    {id: "b", run: "q", at: "2026-12-23T10:00:00Z", date: "2026-12-23", from: "m", top_l: 2, before: {ec: 1.1}, ec: 1.15}];
+  const c = Premix.current(L, p); assert.equal(c.left, 1.5); assert.deepEqual(Premix.share(c, 2.5), {CalMag: 2, "Bloom A": 4, "Bloom B": 4, Cleanse: 1.5});
+  const st = Premix.state(p, L, {today: "2026-12-24", perDay: 1}); assert.equal(st.mixOn, "2026-12-24");
+  assert(st.next.ec >= 1.2 && st.next.ec <= 2.0, "next EC " + st.next.ec); assert.equal(st.next.extras.find(x => x.name === "Cleanse").ml, 3, "Cleanse stays per litre");
+  const feed = {id: "f", run: "q", status: "open", due: "2026-12-25", title: "Feed step to EC 1.3–1.5", kind: "feed", src: "app", gen: "ramp-2026-12-24"};
+  const m = Rules.maintain(p, {today: "2026-12-24", phase: "bloom", tasks: [feed], logs: L, premix: st, phaseAt: () => "bloom"});
+  assert(m.close.some(x => x.id === "f"), "feed step folded into the premix"); assert(m.tasks.some(t => /^Mix the next premix/.test(t.title) && t.due === "2026-12-24"), JSON.stringify(m.tasks.map(t => t.title)));
+  const P2 = Object.assign({}, p, {}); const s0 = Premix.state(P2, [], {today: "2026-12-31", perDay: 1}); assert.equal(s0.mixOn, "2027-01-02"); assert.equal(s0.next.ec, 1.8); assert.equal(s0.next.basis, "the premix plan"); });
 if (!process.exitCode) console.log(n + " checks passed");
 })();
