@@ -3,7 +3,7 @@
    Quiz.derive(ans, ctx) → what the answers mean: plant fields, setup record, targets, first plan steps, early flags.
    ctx = {plant (existing or draft), entry (library.json row or null), sheet (strains.json sheet or null),
           grown (bool: this strain was grown before), past ([{from, text}] learnings of earlier runs), today, defaults (DEFAULT_TARGETS)}
-   Every answer is stored in plant.setup so the nightly review (and later any AI) can read the same facts. */
+   Every answer is stored in plant.setup so the app's rules can read the same facts. */
 (function(){
   const D = s => new Date(s + "T12:00:00");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");

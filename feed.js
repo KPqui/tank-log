@@ -80,7 +80,7 @@
   }
   function lastFeed(logs, p){ const L = mine(logs, p).filter(l => l.feed && l.feed.ml); return L.length ? L[L.length - 1].feed : null; }
   /* v70: a nutrient line's stage parts follow the plant's phase: "Grow A" becomes "Bloom A" from the flip (and back for a
-     re-veg), so the log form, Today and the AI all name the same bottles. Lines with other words (Vega/Flores, Veg/Bloom,
+     re-veg), so the log form and Today name the same bottles. Lines with other words (Vega/Flores, Veg/Bloom,
      Grow/Flower/Bloom) are covered; anything else keeps its name. */
   const STAGE = [[/\bgrow\b/i, "Bloom", /\bbloom\b/i, "Grow"], [/\bvega\b/i, "Flores", /\bflores\b/i, "Vega"], [/\bveg\b/i, "Bloom", null, null]];
   function stageName(n, phase){

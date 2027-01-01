@@ -8,7 +8,7 @@
                           a move is {id, due, why} for a task that already exists.
    3. focus(day)          the part of the process the review questions this week (water, feed, light, climate,
                           training), the same for the app and the nightly review.
-   A review (Claude) can add judgment on top (photos, free text, timing); nothing here waits for one. */
+   Nothing here waits for anything outside the app. */
 (function(){
   const D = s => new Date(s + "T12:00:00");
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -224,7 +224,7 @@
     return null;
   }
 
-  /* v65 conditions on tasks (reviews, chats, AIs and the app write them): {key, op, value, hours?}
+  /* v65 conditions on tasks (older reviews and the app write them): {key, op, value, hours?}
      op: "<" "<=" ">" ">=" "in" "out" (value = [lo, hi] for in/out). until = done once it holds (for `hours` if given);
      when = only needed while it holds (closes once a newer reading shows it doesn't). key = any logged value (ph, ec,
      water, gauge, custom fields…) or air/rh/jar_rh, which also read the sensor summaries (24 h min/max) and live readings. */
@@ -330,7 +330,7 @@
 
   /* --- v63 "plan beats rules": the plan wins over the rules, and the rules know what state the plant is in ---
      kindOf(t)      what a step is (feed, light, ph, cool, topoff, remeasure, topdress, stress, check, checkin, burp, water)
-     pinned(t)      set by a review, chat, AI or the grower (or moved by one): the app never moves, re-dates or twins it
+     pinned(t)      set by a review, chat or the grower (or moved by one): the app never moves, re-dates or twins it
      restOf(p, T)   the active rest {from, until, reason, pause:[feed, light, stress], src} or null
      guard(p, r, ctx) filters any rules result {tasks, moves, close}: drops paused steps during a rest, twins of an open
                     step of the same kind within ±7 days, and moves of pinned steps. Urgent steps always pass. */
@@ -704,7 +704,7 @@
        ABSORB: a reset (water change, flush, repot, re-amend) due today or logged in the last day takes over the small
        feed / top-off / pH / re-measure steps due the same or the next day: the fresh mix replaces them.
        UNSTACK: a light or feed-ramp step on the day of a big step moves a day, with a line saying why.
-       ANSWERED: a "Check in with your AI" closes once the AI, the review or the plant chat answered after it was made. */
+       ANSWERED: an old "check in" step closes once something answered after it was made. */
     { const RESET = /water change|\bflush\b|fresh (mix|water|tank)|\brepot|transplant|re-?amend/i, small = ["feed", "topoff", "ph", "remeasure"];
       const resetDays = open.filter(t => RESET.test(t.title) && t.due).map(t => t.due < T ? T : t.due)
         .concat(logs.filter(l => (l.actions || []).some(a => /water change|flush|transplant/i.test(a)) && diff(l.date, T) <= 1).map(l => l.date));
