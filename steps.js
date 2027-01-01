@@ -1,4 +1,4 @@
-/* Flowerphile · steps.js — tier 0 step feedback (no AI). Pure, no DOM.
+/* Flowerphile · steps.js — step feedback, worked out on the phone. Pure, no DOM.
    When a log describes a step (a chip, the note, or an open step it names), the app answers the step itself:
    what was done, what to expect in the next days, what to look at, which photos make it judgeable, and a
    follow-up check on day 1–3. A question in the note is noticed too.
@@ -16,7 +16,7 @@
      expect:"a slight droop for 1–2 days; new growth from both kept arms within 3–5 days",
      look:"the hub stays green and firm, no yellowing or black at the cut",
      before:"a top-down photo of the whole plant", after:"a top-down close-up of the hub (both kept shoots and the cut stump) and a side view of the cleared stem",
-     follow:2, check:"Check the manifold", detail:"Are both arms pushing new growth? Hub green and firm, cut dry? A top-down close-up helps your AI judge it."},
+     follow:2, check:"Check the manifold", detail:"Are both arms pushing new growth? Hub green and firm, cut dry? Take a top-down close-up to compare later."},
     {id:"topping", rest:3, shot:"top-down close-up of the cut", name:"Topping", howto:"topping", re:/\btopp(ed|ing)\b(?!\s*(off|up))|\btop(ped)? (it|the main|above)/i,
      expect:"growth pauses 1–2 days; two new tops from the node below within 3–5 days",
      look:"both shoots at the cut start to grow, the cut dries clean",
@@ -71,7 +71,7 @@
   const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return ymd(d); };
   const byId = id => LIST.find(s => s.id === id) || null;
-  /* v66: the photo a follow-up check needs, as [what to frame, what it lets you (or your AI) judge]. One line on Today. */
+  /* v66: the photo a follow-up check needs, as [what to frame, what it lets you judge]. One line on Today. */
   const CHECK_SHOT = {
     "Check the manifold": ["top-down close-up of the hub, both arms in frame", "new growth on both arms, hub green and firm, cut dry"],
     "Check the topping": ["top-down close-up of the cut node", "two new shoots below the cut, cut dry and not brown"],

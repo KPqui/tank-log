@@ -120,7 +120,7 @@ function fieldsFor(p){
 /* v66: fields follow the stage and the grower's use. Nodes only while they help (seedling and early veg, to time a
    topping): gone after a cut or training step, after veg day 28 (autos 21) and in bloom. The optional extras (height,
    nodes, pot weight, runoff) step back when the last 6 value logs and 14 days left them empty; the log form says so and
-   brings them back with one tap. Anything the grower or their AI added on purpose (ui.fields.add) always stays. */
+   brings them back with one tap. Anything the grower added on purpose (or an older answer) (ui.fields.add) always stays. */
 const FADES = ["height","nodes","pot_kg","runoff_ec","runoff_ph"];
 function fadeFields(p, k){
   S.faded = S.faded || {};
@@ -139,7 +139,7 @@ function fadeFields(p, k){
   S.faded[p.id] = k.filter((x, i) => out[i] === null);
   return out.filter(Boolean);
 }
-/* per-plant screen overrides set by the grower's AI (plant.ui = {tiles:[keys], fields:{add, hide}, custom:[{key,label,short,unit,d}], chips:[…]}) */
+/* per-plant screen overrides saved with the plant (plant.ui = {tiles:[keys], fields:{add, hide}, custom:[{key,label,short,unit,d}], chips:[…]}) */
 function uiFields(p, k){
   const u = p && p.ui && p.ui.fields; if (!u) return k;
   k = k.filter(x => !(u.hide || []).includes(x));
@@ -808,7 +808,6 @@ async function loadAll(){
     if (!S.plants.find(p => p.id === S.sel)) S.sel = (S.plants.find(p => p.status !== "done") || S.plants[0] || {}).id || null;
     S.synced = new Date(); cache();
     setSync("↻ " + hm(S.synced.toISOString()));
-    if (SHARED){ const t = SHARED; SHARED = null; setTimeout(() => takeAnswer(t), 50); }
     loadKnowledge().then(() => renderAll());
     loadBridge().then(async () => { renderAll(); await keepPlans(); await guestSync(); });
   } catch(e){
@@ -824,10 +823,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v95";
-/* Android: Share → Flowerphile lands here as ?title=…&text=… (manifest share_target); taken once the data is loaded */
-let SHARED = (() => { try { const q = new URLSearchParams(location.search); if (!["share","text","title","url"].some(k => q.has(k))) return null;
-  const t = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n").trim(); history.replaceState(null, "", location.pathname + "#today"); return t || null; } catch(e){ return null; } })();
+const APP_V = "v96";
 const GEAR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
 function route(){
   let v = location.hash.slice(1);
@@ -1093,8 +1089,6 @@ function libRow(tb, e, F){
     if (e.grown.length) d.append(h("p",{class:"sub"}, "Your runs: " + runsText(e)));
     const acts = h("div",{class:"chips", style:"gap:6px"});
     if (e.sh) acts.append(h("button",{type:"button", class:"btn sm", onclick:ev => { ev.stopPropagation(); S.libSheet = e.sh.id; renderLibrary(); window.scrollTo(0, 0); }}, "Open full sheet"));
-    else { acts.append(h("button",{type:"button", class:"btn sm", onclick:ev => { ev.stopPropagation(); researchNow(e); }}, "Research now"));
-      acts.append(h("button",{type:"button", class:"btn ghost sm", disabled: e.request ? "" : null, onclick:ev => { ev.stopPropagation(); requestResearch(e); }}, e.request ? "Waiting for a review" : "Add to tonight's review")); }
     acts.append(h("button",{type:"button", class:"btn ghost sm", onclick:ev => { ev.stopPropagation(); F.like = e.id; F.scope = "all"; S.libOpen = null; renderLibrary(); window.scrollTo(0, 0); }}, "Find similar"));
     d.append(acts, h("p",{class:"sub", style:"font-size:13px"}, e.sh ? "Sourced sheet" : "From " + (e.src || "your list") + "."));
     tb.append(h("tr",{class:"ldet"}, h("td",{colspan:"7"}, d)));
@@ -1115,27 +1109,6 @@ function renderCompare(list){
   tbl.append(tb);
   list.append(h("div",{class:"panel fr","data-soak":"0.12", style:"padding:10px 10px 6px"}, tbl));
   decorateSoon();
-}
-/* research right away with the user's own AI: copy a complete brief, open the chat that can write to the data store.
-   The nightly review stays the fallback (library entry with `request`). */
-function researchBrief(e){
-  const sh = (S.strains || [])[0];
-  return ["Flowerphile strain research: " + e.name + (e.breeder ? " (" + e.breeder + ")" : ""),
-    "Research this strain from sourced material: the breeder's page, lab results where they exist, and broad user reports. Write in your own words, list the sources, mark claims that only the breeder makes.",
-    isLocal() || !S.cfg ? "Give me the result as a short sheet: type, genetics, flowering days, height, THC, main terpenes, taste, effects, a few grow notes, sources."
-      : "Then add a sheet to strains.json in " + S.cfg.owner + "/" + S.cfg.repo + " in the same shape as the existing sheets" + (sh ? " (keys: " + Object.keys(sh).join(", ") + ")" : "") + ", link it from the library.json entry id \"" + e.id + "\" via `sheet`, fill kind/flower (days)/thc/terps/effects on that entry and remove `request`.",
-    "Days, not weeks. Commit and push. Reply with two lines: what stands out, and how it compares to what I grow now."].join("\n");
-}
-async function researchNow(e){
-  const url = (S.plants.find(p => p.chat && p.status === "active") || S.plants.find(p => p.chat) || {}).chat || "https://claude.ai/new";
-  try { await navigator.clipboard.writeText(researchBrief(e)); setSync("Research brief copied · paste it in the chat"); } catch(err){ setSync("Couldn't copy · long-press to paste manually", true); }
-  if (!e.request) requestResearch(e);                    // stays queued for the nightly review if the chat doesn't get to it
-  window.open(url, "_blank", "noopener");
-}
-async function requestResearch(e){
-  try { S.library = await mutate("library.json", list => e.cat ? (list || []).concat([{id: e.id.slice(4) + "-" + Date.now().toString(36).slice(-4), name: e.name, breeder: e.breeder, kind: e.kind, genetics: e.genetics, inStash: false, request: today(), src: "starter catalogue"}])
-      : (list || []).map(x => x.id === e.id ? Object.assign({}, x, {request: today()}) : x), "library: research request");
-    cache(); renderLibList(); setSync("Requested · waits for the next review"); } catch(err){ setSync("Couldn't save · tap to retry", true); }
 }
 async function addToLibrary(name){
   const id = norm(name).replace(/ /g, "-") + "-" + Date.now().toString(36).slice(-4);
@@ -1270,7 +1243,7 @@ async function moveTargets(list){
     S.changes = (await mutate("changes.json", L => (L || []).concat(ch), "app: target")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||"")); } catch(e){}
 }
 /* B3: one short reason line for a moved date ("was 5 Dec → now 6 Dec · topping was a day late") */
-function shortWhy(w){ if (!w) return ""; let t = String(w).replace(/^"[^"]*"\s*/, "").replace(/^Your AI:\s*/, "").replace(/([.;])\s[\s\S]*$/, "$1").replace(/[.;]$/, ""); return t.length > 90 ? t.slice(0, 88) + "…" : t; }
+function shortWhy(w){ if (!w) return ""; let t = String(w).replace(/^"[^"]*"\s*/, "").replace(/^(Your \w+|Note):\s*/, "").replace(/([.;])\s[\s\S]*$/, "$1").replace(/[.;]$/, ""); return t.length > 90 ? t.slice(0, 88) + "…" : t; }
 function shiftTint(was, now){ if (!was || !now || was === now) return ""; const d = daysBetween(was, now); return d < 0 ? " sh-early" : d <= 2 ? " sh-late" : " sh-later"; }
 function groupSteps(tasks){
   const g = new Map(); for (const t of tasks.slice().sort((a, b) => a.due.localeCompare(b.due))){ const k = t.title; if (!g.has(k)) g.set(k, []); g.get(k).push(t.due); }
@@ -1491,7 +1464,7 @@ function lampInfo(p){
 }
 function lastAction(names){ for (const l of mine(S.logs)) if ((l.actions || []).some(a => names.includes(a))) return l; return null; }
 function latestSince(k, since){ for (const l of mine(S.logs)){ if (since && l.date < since) break; const n = num(l[k]); if (n != null) return {v:n, at:l.at}; } return null; }
-/* the AI's tile choice for a growing plant: up to 3 keys; "watered"/"fed" = days since, anything else = latest logged value */
+/* the saved tile choice for a growing plant: up to 3 keys; "watered"/"fed" = days since, anything else = latest logged value */
 function uiTiles(p){
   const ks = p.ui && p.ui.tiles, ph = phaseOf(p);
   if (!ks || !ks.length || !(ph === "grow" || ph === "bloom")) return null;
@@ -1804,7 +1777,7 @@ function renderToday(){
   const lastLog = mine(S.logs)[0], ackEl = $("#t-ack");
   ackEl.textContent = lastLog && lastLog.ack && lastLog.date === T ? lastLog.ack.replace(/^Noted/, "Noted " + hm(lastLog.at)) : ""; ackEl.hidden = !ackEl.textContent;
   guestLine(p);
-  /* v61: feedback on a step (nightly review or your AI) shows on Today until you tap "Got it" */
+  /* v61: feedback on a step shows on Today until you tap "Got it" */
   const fb = $("#t-feedback"); if (fb){ fb.replaceChildren(); let seen = {}; try { seen = JSON.parse(localStorage.getItem("ff-fb-seen") || "{}"); } catch(e){}
     const cut = new Date(Date.now() - 4 * 864e5).toISOString();
     const items = mine(S.logs).filter(l => l.at > cut).flatMap(l => (l.replies || []).filter(r => r.src !== "you" && !seen[l.id + "|" + r.at]).map(r => ({l, r}))).slice(0, 3);
@@ -1814,12 +1787,10 @@ function renderToday(){
     if (items.length){ const lineOf = r => { const c = (r.parts || []).find(x => x.k === "change") || (r.parts || [])[0]; return c ? c.line : String(r.text || "").replace(/([.!?])\s[\s\S]*$/, "$1"); };
       const read = () => { for (const {l, r} of items) seen[l.id + "|" + r.at] = 1; try { localStorage.setItem("ff-fb-seen", JSON.stringify(seen)); } catch(e){} renderToday(); };
       fb.append(h("details",{class:"gbar", style:"margin:6px 0 0"}, h("summary",null, h("span",{class:"gl"}, h("span",{class:"gk"}, "Feedback" + (items.length > 1 ? " · " + items.length : "")), h("span",null, lineOf(items[0].r))), h("span",{class:"chev", "aria-hidden":"true"}, "+")),
-        h("div",{class:"gm"}, ...items.map(({l, r}) => h("div",{style:"margin:6px 0"}, h("span",{class:"kicker"}, (l.step ? "Your " + l.step.name.toLowerCase() : "Your log") + " · " + short(l.date) + " · " + (r.src === "review" ? "review" : "your AI")), replyBars(r),
-            askable(l) ? h("button",{type:"button", class:"btn ghost sm", style:"margin-top:4px", onclick:() => { S.planSeg = "book"; location.hash = "#plan"; askStep(p, l); }}, "Ask a follow-up") : null)),
+        h("div",{class:"gm"}, ...items.map(({l, r}) => h("div",{style:"margin:6px 0"}, h("span",{class:"kicker"}, (l.step ? "Your " + l.step.name.toLowerCase() : "Your log") + " · " + short(l.date) + " · " + (r.src === "review" ? "review" : "note")), replyBars(r))),
           h("button",{type:"button", class:"btn ghost sm", onclick:read}, "Got it")))); } }
-  const askEl = $("#t-stepask"); if (askEl){ askEl.replaceChildren(); const can = !ackEl.hidden && askable(lastLog) && !(lastLog.replies || []).length;
-    askEl.hidden = ackEl.hidden; if (!ackEl.hidden) askEl.append(h("button",{type:"button", class:"btn ghost sm", style:"margin-right:8px", onclick:() => startEdit(lastLog)}, "Wrong value? Edit"));
-    if (can) askEl.append(h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.planSeg = "book"; location.hash = "#plan"; askStep(p, lastLog); }}, lastLog.asks ? "Ask your AI this question" : "Ask your AI about this step")); }
+  const askEl = $("#t-stepask"); if (askEl){ askEl.replaceChildren();
+    askEl.hidden = ackEl.hidden; if (!ackEl.hidden) askEl.append(h("button",{type:"button", class:"btn ghost sm", style:"margin-right:8px", onclick:() => startEdit(lastLog)}, "Wrong value? Edit")); }
 
   // Observations: three plant values + three climate/weather values
   const fields = fieldsFor(p);
@@ -1867,10 +1838,7 @@ function renderToday(){
       h("ul",{class:"notes"}, lines.map(t => h("li",null,t))),
       ...(summ.length > 3 ? [h("button",{type:"button", class:"donebtn", onclick:() => { S.sumOpen = open ? null : p.id; renderToday(); }}, open ? "Less" : "More (" + (summ.length - 3) + ")")] : []));
   }
-  for (const t of next) nb.append(h("div",{class:"row"}, h("span",null,t.title), h("span",{class:"lead"}), h("span",{class:"when"}, t.due ? fmtDay(t.due) : (t.trigger || "when ready"))));
-  const old = $("#t-ask"); if (old) old.remove();
-  const oa = $("#p-ai"); if (oa) oa.remove();
-  const apn = aiPanel(p); if (apn) $("#t-tasks").closest(".panel").after(apn);
+  for (const t of next) nb.append(h("div",{class:"row"}, h("span",null,taskName(t)), h("span",{class:"lead"}), h("span",{class:"when"}, t.due ? fmtDay(t.due) : (t.trigger || "when ready"))));
   if (S.cfg && !S.fb) loadFbNotes().then(renderFbCard); else renderFbCard();
   renderFieldAsk(p);
   const ask = askCard(p); if (ask) sb.after(ask);
@@ -1970,15 +1938,16 @@ function renderGuides(){
     list.append(h("div",{class:"guide"}, h("button",{type:"button", class:"tt", "aria-expanded": open ? "true" : "false", onclick:() => { open ? S.openHow.delete(k) : S.openHow.add(k); renderGuides(); decorateSoon(); }}, h("b",null, hw.title), h("span",{class:"chev","aria-hidden":"true"}, open ? " –" : " +")), open ? howtoCard(hw) : null)); }
 }
 S.openTask = new Set();
+/* steps written by older reviews still carry the old name */
+const taskName = t => String(t.title || "").replace(/check in with \w+/i, "Look at your plant");
 function taskRow(t, n){
-  const id = "task-" + t.id, done = t.status === "done", more = t.detail || t.trigger;
-  const cb = h("input",{type:"checkbox", id, checked:done, "aria-label": (done ? "Reopen: " : "Done: ") + t.title, onchange:e => toggleTask(t, e.target.checked)});
+  const id = "task-" + t.id, name = taskName(t), done = t.status === "done", more = t.detail || t.trigger;
+  const cb = h("input",{type:"checkbox", id, checked:done, "aria-label": (done ? "Reopen: " : "Done: ") + name, onchange:e => toggleTask(t, e.target.checked)});
   const open = !done && S.openTask.has(t.id);
   const title = more && !done
     ? h("button",{type:"button", class:"tt", "aria-expanded": open ? "true" : "false", onclick:() => { S.openTask.has(t.id) ? S.openTask.delete(t.id) : S.openTask.add(t.id); renderToday(); }},
-        h("b",null,(n ? n + ". " : "") + t.title), h("span",{class:"chev", "aria-hidden":"true"}, open ? "–" : "+"))
-    : h("label",{for:id, class:"tt"}, h("b",null,(n ? n + ". " : "") + t.title));
-  const ask = !done && /check in with claude/i.test(t.title);
+        h("b",null,(n ? n + ". " : "") + name), h("span",{class:"chev", "aria-hidden":"true"}, open ? "–" : "+"))
+    : h("label",{for:id, class:"tt"}, h("b",null,(n ? n + ". " : "") + name));
   return h("div",{class:"task"+(done?" done":"")+(t.urgent && !done ? " urgent" : "")}, cb, h("div",{class:"tb"}, title,
     !done && doseFor(t, sel()) ? h("span",{class:"dose"}, doseFor(t, sel())) : null,
     ...(!done && Array.isArray(t.lines) ? t.lines.map(x => h("span",{class:"dose"}, x)) : []),
@@ -1988,8 +1957,7 @@ function taskRow(t, n){
     open ? h("span",{class:"d"}, detailOf(t, sel()), t.trigger ? (t.detail ? " · " : "") + "Trigger: " + t.trigger : "") : null,
     open && howtoFor(t) ? howtoToggle("t-" + t.id, howtoFor(t), renderToday) : null,
     open && howtoFor(t) && S.openHow.has("t-" + t.id) ? howtoCard(howtoFor(t)) : null,
-    open ? dueEditor(t) : null,
-    ask ? h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start;margin-top:4px", onclick:() => openCheckin(t)}, "Copy check-in & open chat") : null));
+    open ? dueEditor(t) : null));
 }
 /* v65: move a step to another day yourself. It gets a pin: the app's rules never pull it back or twin it. */
 function dueEditor(t){
@@ -2004,29 +1972,6 @@ async function setDue(t, d){
     S.changes = (await mutate("changes.json", L => (L || []).concat({id:"c-" + T.replace(/-/g, "") + "-u" + Math.random().toString(36).slice(2, 6), run:t.run, date:T, src:"you", text:"\"" + t.title + "\" moved by you" + (was ? " from " + was.slice(5) : "") + " to " + d.slice(5) + ". The app keeps this date."}), "you: moved")).slice().sort((a,b) => (b.date||"").localeCompare(a.date||""));
     cache(); renderAll(); setSync("Moved to " + short(d) + " · the app keeps this date"); }
   catch(e){ setSync("Couldn't save · tap to retry", true); }
-}
-/* check-in: copy a short summary of the plant to the clipboard, then open the plant's Claude chat (link set in the plant form) */
-function checkinText(t){
-  const p = sel(); if (!p) return "";
-  const v = k => { const x = latest(k); return x ? x.v : null; };
-  const vals = [["pH", v("ph")], ["EC", v("ec")], ["water", v("water"), " °C"], ["height", v("height"), " cm"], ["nodes", v("nodes")], ["PPFD", v("ppfd")]]
-    .filter(x => x[1] != null).map(x => x[0] + " " + x[1] + (x[2] || "")).join(", ");
-  const sn = latestSensor();
-  const lines = ["Check-in for " + (p.strain || p.name) + " (" + (stageText(p) || "") + ", " + today() + ")"];
-  if (t && t.detail) lines.push("Why: " + t.detail);
-  if (vals) lines.push("Latest: " + vals);
-  if (p.lamp) lines.push("Lamp " + p.lamp + " cm above the rim");
-  if (sn) lines.push("Air last 24 h: " + [sn.tmin != null ? sn.tmin + "–" + sn.tmax + " °C" : sn.temp + " °C", sn.hmin != null ? "RH " + sn.hmin + "–" + sn.hmax + " %" : sn.rh != null ? "RH " + sn.rh + " %" : null].filter(Boolean).join(", "));
-  const notes = mine(S.logs).filter(l => l.note || (l.actions && l.actions.length)).slice(0, 4);
-  if (notes.length){ lines.push("Recent:"); for (const l of notes) lines.push("- " + (l.at || "").slice(5, 16).replace("T", " ") + " " + [(l.actions || []).join(", "), l.note].filter(Boolean).join(": ")); }
-  const soon = openTasks().filter(x => x.id !== (t && t.id) && x.due && x.due <= addDays(today(), 3)).sort(sortTasks);
-  if (soon.length) lines.push("Coming up: " + soon.map(x => x.title + " (" + x.due.slice(5) + ")").join("; "));
-  return lines.join("\n");
-}
-async function openCheckin(t){
-  const p = sel(), url = (p && p.chat) || "https://claude.ai/new";
-  try { await navigator.clipboard.writeText(checkinText(t)); setSync("Check-in copied · paste it in the chat"); } catch(e){}
-  window.open(url, "_blank", "noopener");
 }
 async function toggleTask(t, on){
   const prev = {status:t.status, doneAt:t.doneAt};
@@ -2224,22 +2169,12 @@ function learnPanel(p){
   if (!items.length) return null;
   return h("div",{class:"panel fr", "data-soak":"0.12", id:"p-learn"}, h("h2",null,"Learned so far"), h("div",{class:"gbars"}, items));
 }
-function learnedLines(p){
-  if (!p || !window.Feed) return [];
-  const out = [], pa = d => phaseOn(p, d), d = Feed.drink(S.logs, p, pa, phaseOf(p)), k = Feed.points(S.logs, p);
-  if (d) out.push("Drinking ~" + d.perDay + " L/day (" + d.n + " top-off" + (d.n > 1 ? "s" : "") + (d.phaseOnly ? ", this stage" : "") + ")");
-  const gr = Feed.gaugeRate ? Feed.gaugeRate(S.logs, p, "gauge") : null; if (gr) out.push("1 mark on the water gauge ≈ " + gr.lPer + " L (" + gr.n + " top-offs with before and after)");
-  const np = Feed.nutPh ? Feed.nutPh(S.logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
-  { const st = Feed.settle ? Feed.settle(S.logs, p) : null; if (st) out.push("After a mix (values logged right after mixing vs the next log): pH " + st.phHour + "/h, EC " + st.ecHour + "/h in the first 6 h; later pH " + st.phDay + "/day, EC " + st.ecDay + "/day (" + st.n + " pairs)"); }
-  if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(Feed.feedK(S.logs, p).k * 100) / 100) + " (" + k.length + " feeds measured)");
-  return out;
-}
 function setupPanel(p){
   if (!p || p.status !== "active" || !["germ","grow","bloom"].includes(phaseOf(p))) return null;
   const box = h("div",{class:"panel fr", "data-soak":"0.15", id:"p-setup"});
   if (!p.setup){ box.append(h("h2",null,"Confirm the setup"), h("p",{style:"margin:0"}, "About 8 taps: seed, where and in what, pot, light or spot, water, goal. Sets targets, first steps and early warnings."), h("a",{class:"btn primary", href:"#plant-setup"}, "Answer the setup questions")); return box; }
   // B4: the setup's base watch-outs were shown once in the setup questions; here they stay folded.
-  // Only plant-specific ones (from an observation, a review or your AI) stand out.
+  // Only plant-specific ones (from an observation or a review) stand out.
   const fl = p.flags || [], own = fl.filter(f => f.src && f.src !== "setup" || /^ai-|^obs-|^rev-/.test(f.k || "")), base = fl.filter(f => !own.includes(f));
   if (own.length) box.append(h("h2",null,"Watch out for"), h("ul",{class:"flags"}, own.map(f => h("li",{class:f.lvl}, f.text))));
   box.append(h("details",{class:"fold"}, h("summary",null, h("span",null, own.length ? "From the setup (" + base.length + ")" : "Watch out for · from the setup (" + base.length + ")")),
@@ -2249,7 +2184,7 @@ function setupPanel(p){
 }
 
 /* B5: day notes. Tap a day this week, write a short note ("away Saturday"); the app moves steps off a day marked away
-   or busy (rules.js maintain), and the note travels to the nightly review and your AI. plant.dayNotes = {date: text}. */
+   or busy (rules.js maintain), and the note travels to the app's rules. plant.dayNotes = {date: text}. */
 function renderDays(p){
   const box = $("#p-days"); if (!box) return; box.replaceChildren(); const old = $("#p-daynote"); if (old) old.remove();
   if (!p || !["germ","grow","bloom","dry","cure"].includes(phaseOf(p))){ box.hidden = true; return; } box.hidden = false;
@@ -2409,7 +2344,7 @@ function renderPlan(){
     const isDue = t.due && t.due <= T, note = p && p.dayNotes && t.due && p.dayNotes[t.due];
     const open = S.openTask.has("p-" + t.id), more = t.trigger || t.detail || howtoFor(t), moved = t.was && t.due && t.was !== t.due;
     return h("li",{class:"fr","data-soak":"0.12", onclick: more ? e => { if (e.target.closest("a,button")) return; S.openTask.has("p-" + t.id) ? S.openTask.delete("p-" + t.id) : S.openTask.add("p-" + t.id); renderPlan(); decorateSoon(); } : null, style: more ? "cursor:pointer" : null},
-      h("div",{style:"display:flex;flex-direction:column;gap:2px;min-width:0"}, h("span",{style:"font-weight:600"},t.title, more ? h("span",{class:"chev","aria-hidden":"true"}, open ? " –" : " +") : null),
+      h("div",{style:"display:flex;flex-direction:column;gap:2px;min-width:0"}, h("span",{style:"font-weight:600"},taskName(t), more ? h("span",{class:"chev","aria-hidden":"true"}, open ? " –" : " +") : null),
         moved && t.whyMoved ? h("span",{class:"why-moved"}, t.whyMoved) : null,
         note ? h("span",{class:"why-moved"}, "Your note: " + note) : null,
         doseFor(t, p) ? h("span",{class:"dose"}, doseFor(t, p)) : null,
@@ -2424,7 +2359,7 @@ function renderPlan(){
   const dl = $("#p-donelist"); dl.replaceChildren();
   const done = mine(S.tasks).filter(t => t.status === "done" && t.auto !== "skipped" && !t.dropped).sort((a,b) => (b.doneAt||"").localeCompare(a.doneAt||""));
   $("#p-done").hidden = !done.length;
-  for (const t of done) dl.append(h("li",null, h("span",{class:"muted"},t.title), h("span",{class:"when"}, t.doneAt ? fmtDay(ymd(new Date(t.doneAt))) : "done")));
+  for (const t of done) dl.append(h("li",null, h("span",{class:"muted"},taskName(t)), h("span",{class:"when"}, t.doneAt ? fmtDay(ymd(new Date(t.doneAt))) : "done")));
   const ch = $("#p-changes"); ch.replaceChildren();
   const mc = mine(S.changes);
   if (!mc.length) ch.append(h("p",{class:"empty"},"No changes yet. When a review moves a date, the reason shows here."));
@@ -2457,8 +2392,7 @@ function renderHistory(){
       l.moved ? h("p",{class:"sub", style:"margin:0"}, "Moved: " + l.moved.map(m => "sensor " + m.num + " → " + m.place).join(", ")) : null,
       l.ack ? h("p",{class:"sub", style:"margin:0"}, l.ack) : null,
       (l.photos && l.photos.length) ? h("div",{class:"thumbs"}, l.photos.map(thumb)) : null,
-      (l.replies || []).length ? h("div",{class:"thread"}, l.replies.map(r => h("div",{class:"reply"}, h("span",{class:"kicker"}, (r.src === "ai" ? "Your AI" : r.src === "review" ? "Review" : "You") + " · " + short(r.at.slice(0, 10))), replyBars(r)))) : null,
-      askBox(p, l),
+      (l.replies || []).length ? h("div",{class:"thread"}, l.replies.map(r => h("div",{class:"reply"}, h("span",{class:"kicker"}, (r.src === "ai" ? "Note" : r.src === "review" ? "Review" : "You") + " · " + short(r.at.slice(0, 10))), replyBars(r)))) : null,
       files.length ? h("div",{class:"thumbs"}, files.map(f => /\.(jpe?g|png|webp)$/i.test(f) ? thumb(f) : h("span",{class:"tag"}, /\.csv$/i.test(f) ? "Sensor file" : "File"))) : null,
       h("div",{style:"display:flex;gap:8px"},
         h("button",{type:"button", class:"btn ghost sm", onclick:() => startEdit(l)}, "Edit"),
@@ -2772,8 +2706,7 @@ $("#logform").addEventListener("submit", async e => {
         if (hit){ const s = hit.step, f = Steps.follow(s, p, entry, today()); entry.step = {id: s.id, name: s.name};
           r.close = (r.close || []).concat(hit.task ? [{id: hit.task.id, at: entry.at, why: "\"" + hit.task.title + "\" done by your log (" + entry.date.slice(5) + ")."}] : []);
           if (f && !openTasks().some(t => t.gen === f.gen)){ r.tasks = r.tasks.concat(f); r.why = (r.why || []).concat(s.name.toLowerCase() + " follow-up"); }
-          entry.ack = [Steps.ack(s, entry) + (f ? " · + " + f.title.toLowerCase() + " " + wdShort(f.due) : ""), (entry.ack || "").replace(/^Noted · /, "").replace(/ · plan unchanged( · next: .*)?$|^plan unchanged( · next: .*)?$/, "")].filter(Boolean).join(" · "); }
-        if (Steps.question(entry.note)){ entry.asks = true; entry.ack = (entry.ack || "Noted") + " · question noted: ask your AI on this log"; } }
+          entry.ack = [Steps.ack(s, entry) + (f ? " · + " + f.title.toLowerCase() + " " + wdShort(f.due) : ""), (entry.ack || "").replace(/^Noted · /, "").replace(/ · plan unchanged( · next: .*)?$|^plan unchanged( · next: .*)?$/, "")].filter(Boolean).join(" · "); } }
       if (dr) entry.ack = (entry.ack || "Noted") + " · " + dr;
       S.logs = sortLogs(await mutate("logs.json", list => [...(list||[]), entry], "log " + entry.date));
       S.extraProducts = []; S.fromPremix = null; S.newView = []; S.climate = new Set(); S.notCut = false; S.cutAsk = null;
@@ -2814,7 +2747,7 @@ function openPlantForm(editing){
   S.pf = p ? {medium:p.medium||"hydro", system:p.system||"dwc", where:p.where||"indoor", status:p.status||"active"} : {medium:"living-soil", system:"hand", where:"indoor", status:"active"};
   $("#pl-title").textContent = p ? "Edit " + p.name : "New plant";
   $("#pl-name").value = p ? p.name : ""; $("#pl-start").value = p && p.start || ""; $("#pl-sprout").value = p && p.sprout || "";
-  $("#pl-strain").value = p && p.strain || ""; $("#pl-breeder").value = p && p.breeder || ""; $("#pl-chat").value = p && p.chat || "";
+  $("#pl-strain").value = p && p.strain || ""; $("#pl-breeder").value = p && p.breeder || "";
   $("#pl-sensor").value = p && p.sensor || ""; $("#pl-lamp").value = p && p.lamp != null ? p.lamp : "";
   $("#pl-save").textContent = p ? "Save" : "Add plant"; $("#pl-statusmsg").textContent = "";
   renderPlantChips();
@@ -2824,7 +2757,7 @@ $("#plantform").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("#pl-name").value.trim(), st = $("#pl-statusmsg");
   if (!name){ st.textContent = "Give the plant a name."; return; }
-  const fields = Object.assign({}, S.pf, {name, start:$("#pl-start").value || null, sprout:$("#pl-sprout").value || null, sensor:S.pf.where === "indoor" ? ($("#pl-sensor").value.trim() || null) : null, lamp:S.pf.where === "indoor" ? num($("#pl-lamp").value) : null, strain:$("#pl-strain").value.trim() || null, breeder:$("#pl-breeder").value.trim() || null, chat:/^https:\/\/claude\.ai\//.test($("#pl-chat").value.trim()) ? $("#pl-chat").value.trim() : null});
+  const fields = Object.assign({}, S.pf, {name, start:$("#pl-start").value || null, sprout:$("#pl-sprout").value || null, sensor:S.pf.where === "indoor" ? ($("#pl-sensor").value.trim() || null) : null, lamp:S.pf.where === "indoor" ? num($("#pl-lamp").value) : null, strain:$("#pl-strain").value.trim() || null, breeder:$("#pl-breeder").value.trim() || null});
   $("#pl-save").disabled = true; st.textContent = "Saving…";
   try {
     const id = S.plantEdit || "p-" + Date.now();
@@ -2891,7 +2824,7 @@ async function sensorDiag(){
 
 /* ---------- setup ---------- */
 /* v57: tester feedback. A plain-text summary a tester shares with the developer: app version, device type, grower profile,
-   each plant's branch and stage, counts, what their AI changed on the screen (plant.ui), and the newest AI changes.
+   each plant's branch and stage, counts, the screen setup.
    Never photos, log notes, keys or the store name. */
 function feedbackText(note){
   const T = today(), pr = S.profile || {}, ua = navigator.userAgent, dev = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : "other";
@@ -2899,15 +2832,13 @@ function feedbackText(note){
     "Device: " + dev + ", " + innerWidth + "×" + innerHeight + (matchMedia("(display-mode: standalone)").matches ? ", home screen app" : ", in the browser") + " · storage: " + (isLocal() ? "this phone" : "own GitHub"),
     "Grower: " + ["exp " + (pr.exp || "?"), "germ " + (pr.germ || "?"), "meters " + (pr.meters || "?")].join(", ")];
   for (const p of S.plants.filter(p => p.status !== "done")){
-    const lg = S.logs.filter(l => l.run === p.id), ai = S.changes.filter(c => c.run === p.id && c.src === "ai");
+    const lg = S.logs.filter(l => l.run === p.id);
     L.push("", "Plant: " + [p.medium, p.system, p.where, p.kind, phaseOf(p)].filter(Boolean).join(" · ") + " · started " + (p.start || "?"),
-      "Logs: " + lg.length + " (last " + (lg[0] ? lg[0].date : "–") + ") · check-ins: " + (p.aiAt ? "last " + p.aiAt.slice(0, 10) : "none") + " · step answers: " + lg.filter(l => (l.replies || []).length).length);
-    if (p.ui) L.push("Screen changed by the AI: " + JSON.stringify(p.ui).slice(0, 600));
+      "Logs: " + lg.length + " (last " + (lg[0] ? lg[0].date : "–") + ")");
     const used = {}; for (const l of lg) for (const a of l.actions || []) used[a] = (used[a] || 0) + 1;
     L.push("Buttons used: " + (Object.entries(used).map(([k, v]) => k + " ×" + v).join(", ") || "none"));
     const keys = {}; for (const l of lg) for (const k of Object.keys(l)) if (F[k] || (p.ui && (p.ui.custom || []).some(c => c.key === k))) keys[k] = (keys[k] || 0) + 1;
     L.push("Fields filled: " + (Object.entries(keys).map(([k, v]) => k + " ×" + v).join(", ") || "none"));
-    if (ai.length) L.push("Newest AI changes: " + ai.slice(0, 5).map(c => String(c.text || "").slice(0, 120)).join(" | "));
   }
   return L.join("\n");
 }
@@ -2979,8 +2910,8 @@ function renderFbCard(){
   const tk = $("#t-tasks"); if (tk) tk.closest(".panel").after(card);
 }
 /* v58: the developer's feedback inbox. Shown to a GitHub-connected phone that opted in (Settings link "?dev" once, or the
-   account that hosts the app). Each paste becomes feedback/inbox/<time>.txt in the private store; the weekly feedback round (a scheduled
-   Claude task) summarises it into the project doc and deletes the raw files. No new platform. */
+   account that hosts the app). Each paste becomes feedback/inbox/<time>.txt in the private store; the developer
+   reads it there. No new platform. */
 function devPhone(){ try { if (/[?&]dev\b/.test(location.search)) localStorage.setItem("ff-dev", "1"); } catch(e){} return !isLocal() && S.cfg && (S.cfg.owner.toLowerCase() === location.hostname.split(".")[0] || localStorage.getItem("ff-dev") === "1"); }
 function renderInbox(){
   const b = $("#s-inbox"); if (!b) return; b.hidden = !devPhone(); if (b.hidden) return;
@@ -3249,25 +3180,6 @@ if (S.cfg) loadCache();
 if (!S.plants.find(p => p.id === S.sel)) S.sel = (S.plants[0] || {}).id || null;
 lnow(); renderAll(); route();
 if (S.cfg) obAll().catch(() => []).then(loadAll);
-/* ---------- "Ask your AI" (tier 1 check-in, ai.js) ----------
-   Plan → Ask your AI: the app builds a check-in packet (manual, grower, setup, logs and photos since the last check-in,
-   open steps, flags, 2–3 matching knowledge pages) and hands it to the share sheet or the clipboard. The AI answers
-   with a ```flowerphile-update``` block; pasted back, it is checked (ai.js), every change is listed with its reason,
-   and only the ticked ones are applied (tasks, targets, flags, plant.ui, tips, learnings; each with a changes entry). */
-function aiData(p){
-  const T = today(), ph = phaseOf(p), since = lastCheck(p);
-  // v67: a log edited since the last check-in counts as new (corrections, caveats, added info); the AI sees `edited`
-  const logs = mine(S.logs).filter(l => !since || (l.at || "") > since || (l.edited || "") > since);
-  const pages = (S.kn.pages || []).filter(pg => !pg.phase || [].concat(pg.phase).includes(ph)).slice(0, 3);
-  const tl = uiTiles(p) || coreTiles(p);
-  const tiles = tl ? tl.map(t => t[3] || t[0].toLowerCase()) : fieldsFor(p).filter(k => k !== "ppfd" && k !== "height").slice(0, 3);
-  return {plant: p, profile: S.profile, stage: ["grow","bloom"].includes(ph) ? stageText(p) : PHASES[ph], phase: ph, today: T, since, first: !since,
-    logs, tasks: openTasks().sort(sortTasks), flags: p.flags || [], targets: targetsOf(p), fields: fieldsFor(p), tiles, chips: actionsFor(p), keys: ALL_KEYS.slice(),
-    learnings: S.plants.filter(x => x.id !== p.id).flatMap(x => (x.learnings || []).map(l => (x.strain || x.name) + ": " + l.text)).slice(0, 8),
-    knowledge: pages, howtos: window.HowTo ? HowTo.all.map(x => ({id: x.id, title: x.title})) : [], app: APP_V,
-    history: p.aiHistory || "", historyAt: p.aiHistoryAt || null, replies: stepReplies(p), learned: learnedLines(p)};
-}
-/* A4: a check-in = the newest of: applied AI check-in, the nightly review, a step answer */
 function phaseOn(p, d){ let cur = null; for (const k of ["germ","grow","bloom","dry","cure","done"]){ const st = phaseStart(p, k); if (st && st <= d) cur = k; } return cur || phaseOf(p); }
 /* v54: the dose line under a water change / feed / top-off step: refill to X L, feed to the target EC, about N ml each
    (learned from the grower's own measured feeds, else the dose note), or the expected top-off from past top-offs. */
@@ -3339,7 +3251,7 @@ function checkHint(t, p){
   return null;
 }
 /* v66: every check that wants a photo says which shot and what it shows, so a photo is useful to the grower, the review
-   and any AI. Routine checks: the usual side view (same spot and distance each time; it also feeds the real-plant view);
+   Routine checks: the usual side view (same spot and distance each time; it also feeds the real-plant view);
    in bloom from day ~21 a close-up of the top bud, from ~day 42 the trichomes. Seedlings: top-down. Step checks: the
    shot from steps.js. Checks due the same day share one log: the second one says so instead of asking again. */
 function routineShot(p){
@@ -3352,7 +3264,7 @@ function routineShot(p){
   return [side, "growth since last time, leaf colour, droop or curl, how even the tops are"];
 }
 /* v67: a plant's own photo conditions (flag k "photo…", e.g. a colour gel in front of the side view) replace the generic
-   light tip, so the grower, the review and any AI judge colour from the right shot */
+   light tip, so the grower and a review judge colour from the right shot */
 function photoFlag(p){ const f = ((p && p.flags) || []).find(f => /^photo/.test(f.k || "")); return f ? f.text : null; }
 function photoBrief(t, p){
   if (!p || t.status === "done" || !/^check\b/i.test(t.title || "") || !t.due || t.due > today()) return null;
@@ -3367,224 +3279,6 @@ function photoBrief(t, p){
   return "Photo: " + short(sh[0]) + ".";
 }
 function detailOf(t, p){ let d = t.detail || ""; if (Array.isArray(t.lines)) for (const x of t.lines) d = d.replace(x, ""); d = d.trim(); if (seasoned(/ph/i.test(t.title) && !FEED_T.test(t.title) ? "ph" : "feed")) for (const re of HOWTO_RE) d = d.replace(re, ""); return doseFor(t, p) ? d.replace(/\s*(Add|About) about .*?\.(?=\s|$)|\s*About [\d.]+ ml.*?\.(?=\s|$)(\s*Add half.*?\.(?=\s|$))?|\s*Add about .*?\.(?=\s|$)(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
-function lastCheck(p){ const r = S.logs.filter(l => l.run === p.id).flatMap(l => (l.replies || []).map(x => x.at || "")); return [p.aiAt, p.lastReview, ...r].filter(Boolean).sort().pop() || null; }
-function stepReplies(p){ return S.logs.filter(l => l.run === p.id && (l.replies || []).length).flatMap(l => l.replies.filter(r => r.src === "ai").map(r => ({date: l.date, step: (l.step && l.step.name) || "log", text: r.text}))).slice(0, 3); }
-async function aiPhotoFiles(paths){
-  const out = [];
-  for (const [i, path] of paths.entries()){ try { const u = await mediaUrl(path); if (!u) continue; const b = await (await fetch(u)).blob(); out.push(new File([b], "photo-" + (i + 1) + ".jpg", {type: b.type || "image/jpeg"})); } catch(e){} }
-  return out;
-}
-/* built ahead (when the panel shows), so the share sheet opens straight from the tap (iPhones are strict about that) */
-function aiPrepare(p){
-  const key = p.id + "|" + (p.aiAt || "") + "|" + mine(S.logs).length + "|" + openTasks().length;
-  if (S.aiPrep && S.aiPrep.key === key) return S.aiPrep.promise;
-  const pk = AI.packet(aiData(p)), prep = {key, pk, files: null};
-  prep.promise = aiPhotoFiles(pk.photos.slice(0, 6)).then(f => { prep.files = f; return prep; });
-  S.aiPrep = prep; return prep.promise;
-}
-async function aiSend(p, how){
-  if (!window.AI) return;
-  const st = S.ai || (S.ai = {});
-  aiPrepare(p); const prep = S.aiPrep.files ? S.aiPrep : await S.aiPrep.promise;
-  const pk = prep.pk, photos = how === "copy" ? [] : prep.files;
-  const title = "Flowerphile check-in · " + (p.name || p.id);
-  try {
-    if (how !== "copy" && navigator.share){
-      const data = how === "file"
-        ? {title, text: "Flowerphile check-in for " + (p.name || p.id) + ". Read the attached file and answer in its reply format.", files: [new File([pk.text], "flowerphile-checkin-" + today() + ".txt", {type: "text/plain"}), ...photos]}
-        : Object.assign({title, text: pk.text}, photos.length ? {files: photos} : {});
-      if (!data.files || (navigator.canShare && navigator.canShare(data))){ await navigator.share(data); st.msg = "Sent. When your AI answers, paste its whole answer below."; st.sent = true; renderAiPanel(); return; }
-      if (data.files && navigator.canShare && navigator.canShare({title, text: pk.text})){ await navigator.share({title, text: pk.text}); st.msg = "Sent the text (this phone can't share photos that way). Attach the photos below in your AI app."; st.photos = pk.photos.slice(0, 6); st.sent = true; renderAiPanel(); return; }
-    }
-    await navigator.clipboard.writeText(pk.text);
-    st.msg = "Copied. Paste it into your AI app" + (pk.photos.length ? " and attach the photos below." : ".") + " Then paste its answer here.";
-    st.photos = pk.photos.slice(0, 6); st.sent = true;
-  } catch(e){ st.msg = e && e.name === "AbortError" ? "" : "Couldn't share or copy here. Try Copy, or another browser."; }
-  renderAiPanel();
-}
-function aiCheck(p, text){
-  const st = S.ai || (S.ai = {});
-  try { const u = AI.extract(text); registerCustom();
-    const res = AI.check(u, {plant: p, tasks: mine(S.tasks), keys: ALL_KEYS.slice(), today: today(), label: k => k === "watered" ? "Watered" : k === "fed" ? "Fed" : F[k] ? labelFor(p, k) : k});
-    st.res = res; st.step = null; st.pick = new Set(res.items.map((x, i) => x.ok ? i : -1).filter(i => i >= 0)); st.err = "";
-  } catch(e){ st.res = null; st.err = e.message; }
-  renderAiPanel();
-}
-async function aiApply(p){
-  const st = S.ai, res = st && st.res; if (!res) return;
-  const T = today(), now = new Date().toISOString(), rid = () => Math.random().toString(36).slice(2, 6);
-  const its = res.items.filter((x, i) => st.pick.has(i)), of = t => its.filter(x => x.type === t);
-  st.busy = true; renderAiPanel();
-  try {
-    if (its.some(x => x.type.startsWith("task-"))) S.tasks = await mutate("tasks.json", list => {
-      list = list || [];
-      for (const x of of("task-add")) list.push(Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), run: p.id, title: x.data.title, detail: x.data.detail || "", trigger: "From your AI: " + x.why, due: x.data.due, status: "open", src: "ai", pin: {by: "ai", at: T}}, x.data.big ? {size: "big"} : {}, x.data.howto ? {howto: x.data.howto} : {}, x.data.when ? {when: x.data.when} : {}, x.data.until ? {until: x.data.until} : {}));
-      for (const x of its) if (["task-move","task-done","task-drop"].includes(x.type)){ const t = list.find(y => y.id === x.data.id); if (!t) continue;
-        if (x.type === "task-move"){ t.was = t.was || t.due; t.due = x.data.due; t.moved = T; t.pin = {by: "ai", at: T}; t.whyMoved = shortWhy(x.why); } else { t.status = "done"; t.doneAt = now; t.auto = "ai"; if (x.type === "task-drop") t.dropped = true; } }
-      return list; }, "ai: check-in steps");
-    S.plants = await mutate("plants.json", list => (list || []).map(x => {
-      if (x.id !== p.id) return x;
-      const y = Object.assign({}, x, st.step ? {updated: now} : {aiAt: now, aiNote: res.note || "", updated: now});
-      if (res.history){ y.aiHistory = res.history; y.aiHistoryAt = now; }
-      for (const r of of("rest")) y.rest = r.data.until ? Object.assign({from: T, src: "ai", at: now}, r.data) : null;
-      if (of("target").length){ y.targets = Object.assign({}, x.targets); for (const t of of("target")) y.targets[t.data.key] = t.data.range; }
-      if (of("flag-add").length || of("flag-remove").length){ const rm = of("flag-remove").map(f => f.data.k);
-        y.flags = (x.flags || []).filter(f => !rm.includes(f.k)).concat(of("flag-add").map(f => ({lvl: f.data.lvl, k: "ai-" + rid(), text: f.data.text, src: "ai"}))); }
-      const ui = JSON.parse(JSON.stringify(x.ui || {}));
-      for (const c of of("custom")){ ui.custom = (ui.custom || []).filter(z => z.key !== c.data.key).concat(c.data); }
-      for (const t of of("tiles")) ui.tiles = t.data.keys;
-      for (const f of of("fields")){ const cur = ui.fields || {add: [], hide: []};
-        ui.fields = {add: [...new Set((cur.add || []).filter(k => !f.data.hide.includes(k)).concat(f.data.add))], hide: [...new Set((cur.hide || []).filter(k => !f.data.add.includes(k)).concat(f.data.hide))]}; }
-      for (const c of of("chips")) ui.chips = [...new Set((ui.chips || []).concat(c.data.add))];
-      if (Object.keys(ui).length) y.ui = ui;
-      if (of("learning").length) y.learnings = (x.learnings || []).concat(of("learning").map(l => ({text: l.data.text, at: T, src: "ai"})));
-      return y; }), "ai: check-in");
-    if (of("tip").length){ const add = of("tip").map(t => Object.assign({id: "ai-" + T.replace(/-/g, "") + "-" + rid(), kind: t.data.kind, text: t.data.text, plant: p.id}, t.data.topic ? {topic: t.data.topic} : {}, t.data.src ? {src: t.data.src} : {}));
-      S.tips = await mutate("tips.json", list => (list || []).concat(add), "ai: tips"); }
-    const ch = its.map(x => ({id: "c-" + T.replace(/-/g, "") + "-a" + rid(), run: p.id, date: T, src: "ai", text: "Your AI: " + x.label + (x.why ? " · " + x.why : "")}));
-    if (!ch.length) ch.push({id: "c-" + T.replace(/-/g, "") + "-a" + rid(), run: p.id, date: T, src: "ai", text: "Your AI checked in: no changes."});
-    S.changes = (await mutate("changes.json", list => (list || []).concat(ch), "ai: why things moved")).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    askClear(); S.ai = {msg: its.length ? "Applied " + its.length + " change" + (its.length > 1 ? "s" : "") + " from your AI." : "Saved the check-in. Nothing changed."};
-    registerCustom(); cache(); renderAll();
-  } catch(e){ st.busy = false; st.err = "Couldn't save all changes (" + (e.code || e.message) + "). Nothing is lost: try Apply again."; renderAiPanel(); }
-}
-function renderAiPanel(){ const o = $("#p-ai"), p = sel(); if (!o || !p) return; const n = aiPanel(p); if (n){ o.replaceWith(n); decorateSoon(); } }
-function aiPanel(p){
-  if (!p || !window.AI || phaseOf(p) === "done") return null;
-  try { aiPrepare(p); } catch(e){}
-  const st = S.ai || {}, first = !lastCheck(p), box = h("div",{class:"panel fr", "data-soak":"0.15", id:"p-ai"});
-  const lc = lastCheck(p), doneToday = lc && ymd(new Date(lc)) === today();
-  if (doneToday && !st.res && !st.draft && !st.msg && !st.err && !S.aiOpen){
-    box.append(h("div",{class:"aidone"}, h("span",null, h("b",null,"Check-in with your AI"), h("span",{class:"sub"}, " · done today ✓")),
-      h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.aiOpen = true; renderAiPanel(); }}, "Send another")));
-    return box; }
-  box.append(h("h2",null,"Check-in with your AI"),
-    h("p",{style:"margin:0"}, first ? "Your AI (Claude, ChatGPT, Gemini…) can tailor this plan to how you grow. Send it a check-in, then paste its answer here. You see every change before anything happens."
-      : "Last check-in " + short(lastCheck(p).slice(0, 10)) + (p.aiAt && p.aiNote ? ": " + p.aiNote : ".") + " Send what happened since."));
-  box.append(h("div",{class:"chips", style:"gap:8px"},
-    h("button",{type:"button", class:"btn primary", onclick:() => aiSend(p, "share")}, first ? "Send the first check-in" : "Send a check-in"),
-    h("button",{type:"button", class:"btn ghost sm", onclick:() => aiSend(p, "copy")}, "Copy"),
-    h("button",{type:"button", class:"btn ghost sm", onclick:() => aiSend(p, "file")}, "As a file")));
-  if (st.msg) box.append(h("p",{class:"sub", style:"margin:0"}, st.msg));
-  if (st.photos && st.photos.length){ const row = h("div",{class:"chips", style:"gap:6px"});
-    st.photos.forEach((path, i) => { const a = h("a",{class:"btn ghost sm", download:"photo-" + (i + 1) + ".jpg", href:"#"}, "Photo " + (i + 1)); mediaUrl(path).then(u => { if (u) a.href = u; }); row.append(a); });
-    box.append(row); }
-  if (!st.res && !(st.sent || st.draft || st.paste || st.err)) box.append(h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start", onclick:() => { (S.ai || (S.ai = {})).paste = true; renderAiPanel(); }}, "Paste an answer"));   // Today stays short until a check-in is under way
-  else if (!st.res){
-    const ta = h("textarea",{rows:"4", placeholder:"Paste your AI's whole answer", "aria-label":"Your AI's answer", oninput:e => { (S.ai || (S.ai = {})).draft = e.target.value; }});
-    if (st.draft) ta.value = st.draft;
-    box.append(ta, h("button",{type:"button", class:"btn ghost", onclick:() => { if (ta.value.trim()) aiCheck(p, ta.value); }}, "Check the answer"));
-  } else {
-    const r = st.res, list = h("ul",{class:"flags", style:"list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"});
-    const n = st.pick.size, cnt = {};
-    r.items.forEach(x => { const t = x.type.replace(/-.*/, ""); cnt[t] = (cnt[t] || 0) + 1; });
-    const sumTxt = Object.entries(cnt).map(([t, c]) => c + " " + ({task:"step change", target:"target", flag:"flag", custom:"new field", tiles:"tile layout", fields:"field change", chips:"chip set", tip:"tip", learning:"learning"}[t] || t) + (c > 1 ? "s" : "")).join(", ");
-    box.append(h("p",{style:"margin:0;font-weight:600"}, r.items.length ? "Your AI suggests " + sumTxt + "." : "Your AI suggests no changes."));
-    if (r.note) box.append(h("p",{style:"margin:0;font-style:italic"}, "“" + r.note + "”"));
-    r.items.forEach((x, i) => { const on = st.pick.has(i);
-      list.append(h("li",{style:"display:flex;gap:10px;align-items:flex-start;cursor:pointer", onclick:() => { on ? st.pick.delete(i) : st.pick.add(i); renderAiPanel(); }},
-        h("span",{"aria-hidden":"true", style:"font-size:20px;line-height:1"}, on ? "☑" : "☐"),
-        h("span",{style:"display:flex;flex-direction:column;gap:2px;min-width:0"}, h("span",{style:"font-weight:600"}, x.label), h("span",{class:"muted small"}, x.why || "No reason given, so left unticked.")))); });
-    box.append(list);
-    if (r.errors.length) box.append(h("p",{class:"muted small", style:"margin:0"}, r.errors.join(" ")));
-    box.append(h("div",{class:"chips", style:"gap:8px"},
-      h("button",{type:"button", class:"btn primary", disabled: st.busy ? "" : null, onclick:() => aiApply(p)}, st.busy ? "Saving…" : n ? "Apply " + n + " change" + (n > 1 ? "s" : "") : "Save the check-in"),
-      h("button",{type:"button", class:"btn ghost sm", onclick:() => { S.ai = {}; renderAiPanel(); }}, "Cancel")));
-  }
-  if (st.err) box.append(h("p",{class:"sub", style:"margin:0;color:var(--warn, #9a3b1b)"}, st.err));
-  return box;
-}
-
-
-/* ---------- step feedback with your AI (round 2b) ----------
-   A log with a step, a question or photos gets "Ask your AI about this": a small packet (the step, its how-to, photos,
-   note, what to look for, the plant's story so far) goes to the grower's AI; its answer is pasted (or shared) back and
-   shows under the log as a reply thread. A plan block in it goes through the normal preview in Plan → Ask your AI.
-   The AI's running story of the plant (`history`) is kept as plant.aiHistory and sent with every packet. */
 function wdShort(s){ const n = Math.round((new Date(s + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : new Date(s + "T12:00:00").toLocaleDateString("en-GB", n > 1 && n < 7 ? {weekday:"short"} : {day:"numeric", month:"short"}); }
-function fbParts(f){
-  const one = (k, x) => x && (x.line || typeof x === "string") ? {k, line: String(x.line || x).slice(0, 120), more: x.more ? String(x.more).slice(0, 900) : ""} : null;
-  const out = ["good","watch","change"].map(k => one(k, f[k])).filter(Boolean); return out.length ? out : null;
-}
-function askable(l){ return !!(l && window.AI && (l.step || l.asks || (l.photos || []).length)); }
-function askPending(){ try { const a = JSON.parse(localStorage.getItem("ff-ask") || "null"); return a && Date.now() - a.t < 2 * 864e5 ? a : null; } catch(e){ return null; } }
-function askClear(){ S.ask = null; try { localStorage.removeItem("ff-ask"); } catch(e){} pasteBar(); }
-function stepData(p, l){
-  const s = (l.step && Steps.byId(l.step.id)) || ((window.Steps && Steps.detect(l, [])) || {}).step || null;
-  const hw = s && s.howto && window.HowTo ? HowTo.byId(s.howto) : null, ph = phaseOf(p);
-  return {plant: p, profile: S.profile, stage: ["grow","bloom"].includes(ph) ? stageText(p) : PHASES[ph], today: today(), log: l, step: s,
-    howto: hw ? {title: hw.title, steps: hw.steps.map(x => x.text)} : null, history: p.aiHistory || "", historyAt: p.aiHistoryAt || null,
-    replies: stepReplies(p), tasks: openTasks().sort(sortTasks), keys: ALL_KEYS.slice(), app: APP_V, learned: learnedLines(p)};
-}
-async function askStep(p, l, how){
-  if (!window.AI || !l) return;
-  S.ask = {log: l.id, plant: p.id, msg: "Getting the photos ready…"}; try { localStorage.setItem("ff-ask", JSON.stringify({log: l.id, plant: p.id, t: Date.now()})); } catch(e){}
-  renderHistory();
-  const pk = AI.stepPacket(stepData(p, l)), title = "Flowerphile step check-in · " + (p.name || p.id);
-  const sp = S.stepPrep || (S.stepPrep = {}), prep = sp[l.id] || (sp[l.id] = {files: await aiPhotoFiles(pk.photos)});
-  try {
-    if (how !== "copy" && navigator.share){
-      const data = Object.assign({title, text: pk.text}, prep.files.length ? {files: prep.files} : {});
-      if (!data.files || !navigator.canShare || navigator.canShare(data)){ await navigator.share(data); S.ask.msg = "Sent. When your AI answers, share its answer to Flowerphile or paste it here."; S.ask.sent = true; renderHistory(); pasteBar(); return; }
-    }
-    await navigator.clipboard.writeText(pk.text);
-    S.ask.msg = "Copied. Paste it into your AI app" + (pk.photos.length ? " and attach the photos of this log." : ".") + " Then paste its answer here."; S.ask.sent = true;
-  } catch(e){ S.ask.msg = e && e.name === "AbortError" ? "" : e && e.name === "NotAllowedError" ? "Ready now: tap Send again." : "Couldn't share or copy here. Try Copy."; }
-  renderHistory(); pasteBar();
-}
-function askBox(p, l){
-  if (!askable(l)) return null;
-  const a = S.ask && S.ask.log === l.id ? S.ask : null;
-  if (!a) return h("button",{type:"button", class:"btn ghost sm", style:"align-self:flex-start", onclick:() => askStep(p, l)}, (l.replies || []).length ? "Ask your AI again" : l.asks ? "Ask your AI this question" : "Ask your AI about this");
-  const ta = h("textarea",{rows:"3", placeholder:"Paste your AI's whole answer", "aria-label":"Your AI's answer on this log"});
-  if (a.draft) ta.value = a.draft;
-  return h("div",{class:"howto", style:"gap:6px"},
-    a.msg ? h("p",{class:"sub", style:"margin:0"}, a.msg) : null,
-    h("div",{class:"chips", style:"gap:8px"},
-      h("button",{type:"button", class:"btn ghost sm", onclick:() => askStep(p, l, "share")}, "Send again"),
-      h("button",{type:"button", class:"btn ghost sm", onclick:() => askStep(p, l, "copy")}, "Copy")),
-    ta, h("div",{class:"chips", style:"gap:8px"},
-      h("button",{type:"button", class:"btn primary sm", onclick:() => { if (ta.value.trim()) stepAnswer(p, l, ta.value); }}, "Add the answer"),
-      h("button",{type:"button", class:"btn ghost sm", onclick:() => { askClear(); renderHistory(); }}, "Cancel")),
-    a.err ? h("p",{class:"sub", style:"margin:0;color:var(--warn, #9a3b1b)"}, a.err) : null);
-}
-async function stepAnswer(p, l, text){
-  const now = new Date().toISOString(); let u = null, res = null;
-  try { u = AI.extract(text); } catch(e){}
-  const rep = AI.reply(text) || (u && u.note) || "", parts = u && u.feedback ? fbParts(u.feedback) : null;
-  if (!rep && !u){ if (S.ask) S.ask.err = "That looks empty. Paste the whole answer."; renderHistory(); return; }
-  try {
-    S.logs = sortLogs(await mutate("logs.json", list => (list || []).map(x => x.id === l.id ? Object.assign({}, x, {replies: (x.replies || []).concat(Object.assign({at: now, src: "ai", text: rep || "(plan changes only)"}, parts ? {parts} : {}))}) : x), "log reply " + l.id));
-    if (u){ registerCustom(); res = AI.check(u, {plant: p, tasks: S.tasks.filter(t => t.run === p.id), keys: ALL_KEYS.slice(), today: today(), label: k => k === "watered" ? "Watered" : k === "fed" ? "Fed" : F[k] ? labelFor(p, k) : k});
-      if (res.history) S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {aiHistory: res.history, aiHistoryAt: now, updated: now}) : x), "ai: story so far"); }
-    askClear(); cache();
-    if (res && res.items.length){ res.history = ""; S.ai = {res, step: l.id, pick: new Set(res.items.map((x, i) => x.ok ? i : -1).filter(i => i >= 0)), msg: "Your AI's answer on the " + short(l.date) + " log also suggests plan changes:"};
-      location.hash = "#today"; renderAll(); setTimeout(() => { const o = $("#p-ai"); if (o) o.scrollIntoView({block:"start"}); }, 80); }
-    else { renderAll(); setSync("Answer added under the log"); }
-  } catch(e){ console.error("stepAnswer", e); if (S.ask) S.ask.err = "Couldn't save (" + (e.code || e.message) + "). Tap Add again."; renderHistory(); }
-}
-/* an answer that arrives from outside: the Android share sheet (share_target in the manifest) or the paste bar */
-function takeAnswer(text){
-  text = String(text || "").trim(); if (!text) return;
-  const a = askPending(), lg = a && S.logs.find(l => l.id === a.log), p = lg && S.plants.find(x => x.id === a.plant);
-  if (lg && p){ S.sel = p.id; S.planSeg = "book"; location.hash = "#plan"; stepAnswer(p, lg, text); return; }
-  const q = sel(); if (!q) return;
-  S.ai = Object.assign(S.ai || {}, {draft: text}); location.hash = "#today"; renderAll(); aiCheck(q, text);
-  setTimeout(() => { const o = $("#p-ai"); if (o) o.scrollIntoView({block:"start"}); }, 80);
-}
-/* coming back from the AI app: one big "Paste your AI's answer" button (iPhones can't share into a home-screen web app) */
-function pasteBar(){
-  let bar = $("#ai-paste"); const want = !!(askPending() || (S.ai && S.ai.sent && !S.ai.res));
-  if (!want){ if (bar) bar.remove(); return; }
-  if (!bar){ bar = h("div",{id:"ai-paste", class:"pastebar paper"},
-      h("button",{type:"button", class:"btn primary", onclick:async () => {
-        try { const t = await navigator.clipboard.readText(); if (t && t.trim()){ bar.remove(); takeAnswer(t); return; } } catch(e){}
-        const a = askPending(); if (a){ S.planSeg = "book"; location.hash = "#plan"; } else location.hash = "#today"; renderAll();
-        setTimeout(() => { const ta = document.querySelector(a ? "#h-list textarea" : "#p-ai textarea"); if (ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 120); }}, "Paste your AI's answer"),
-      h("button",{type:"button", class:"btn ghost sm", "aria-label":"Not now", onclick:() => { askClear(); if (S.ai) S.ai.sent = false; }}, "✕"));
-    document.body.append(bar); }
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pasteBar(); });
-
 })();
