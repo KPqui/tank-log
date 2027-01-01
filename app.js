@@ -3350,12 +3350,14 @@ async function aiApply(p){
         return Object.assign({}, t, {due: m.data.due, was: t.was || t.due || null, moved: T, pin: {by: "ai", at: T}, whyMoved: m.why}); }).concat(add), "ai: steps");
     const tips = of("tip").map(x => ({id: id(), plant: p.id, kind: "lore", text: "From your AI, not checked: " + x.data.text + (x.data.source ? " (" + x.data.source + ")" : "")}));
     undo.tips = tips.map(t => t.id); if (tips.length) S.tips = await mutate("tips.json", L => (L || []).concat(tips), "ai: tips");
-    if (its.length){ const ch = {id: id(), run: p.id, date: T, src: "ai", text: "Your AI: " + its.map(x => x.label).join(" · ")}; undo.change = ch.id;
+    if (its.length){ const ch = {id: id(), run: p.id, date: T, src: "ai", text: "Your AI" + (p.ai.name ? " (" + p.ai.name + ")" : "") + ": " + its.map(x => x.label).join(" · ")}; undo.change = ch.id;
       S.changes = (await mutate("changes.json", L => (L || []).concat(ch), "ai: why things moved")).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
     S.plants = await mutate("plants.json", L => (L || []).map(x => { if (x.id !== p.id) return x; const y = Object.assign({}, x);
       if (res.story) y.aiStory = res.story;
       if (of("target").length){ y.targets = Object.assign({}, x.targets); for (const t of of("target")) y.targets[t.data.key] = t.data.range; }
-      if (its.length) y.aiUndo = undo; return y; }), "ai: applied");
+      if (its.length) y.aiUndo = undo;
+      // what each AI offered and what the grower took, kept with this run: the only way to compare them later
+      y.aiLog = (x.aiLog || []).concat({at: T, ai: p.ai.name || "", taken: its.map(i => i.label), skipped: res.items.filter(i => !its.includes(i)).map(i => i.label)}).slice(-50); return y; }), "ai: applied");
     st.res = null; st.draft = ""; st.msg = its.length ? "Applied " + its.length + "." : "Nothing changed."; cache(); renderAll();
   } catch(e){ st.msg = "Couldn't save. Try Apply again."; aiDraw(); }
 }
@@ -3365,7 +3367,7 @@ async function aiUndo(p){
     S.tasks = await mutate("tasks.json", L => (L || []).filter(t => !u.added.includes(t.id)).map(t => { const m = u.moved.find(x => x.id === t.id); return m ? Object.assign({}, t, m) : t; }), "ai: undo");
     if (u.tips.length) S.tips = await mutate("tips.json", L => (L || []).filter(t => !u.tips.includes(t.id)), "ai: undo tips");
     if (u.change) S.changes = (await mutate("changes.json", L => (L || []).filter(c => c.id !== u.change), "ai: undo")).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    S.plants = await mutate("plants.json", L => (L || []).map(x => { if (x.id !== p.id) return x; const y = Object.assign({}, x); delete y.aiUndo; if (u.targets) y.targets = u.targets; else delete y.targets; return y; }), "ai: undo");
+    S.plants = await mutate("plants.json", L => (L || []).map(x => { if (x.id !== p.id) return x; const y = Object.assign({}, x); delete y.aiUndo; if ((x.aiLog || []).length) y.aiLog = x.aiLog.map((e, i) => i === x.aiLog.length - 1 ? Object.assign({}, e, {undone: T}) : e); if (u.targets) y.targets = u.targets; else delete y.targets; return y; }), "ai: undo");
     st.msg = "Undone."; cache(); renderAll();
   } catch(e){ st.msg = "Couldn't undo. Try again."; aiDraw(); }
 }

@@ -32,3 +32,7 @@ Guest passes (a planned main feature: the printed guide and the guest page are i
 Premix (idea after the first trip)
 - A closed mix kept its pH and strength for six days (one canister measured). Let the owner save a mix as a recipe (per litre, target EC and pH) and log a top-off as "from the mix" with one tap.
 - Suggest the strength and pH of the next mix from what the tank did between fills; remind when the mix is about a week old or runs low.
+
+Learning from your own AIs
+- Each run keeps what an AI offered, what was taken, skipped or undone (plant.aiLog). With a few runs: show per AI how often its advice was kept, and set it against how the plant did (readings in range, harvest).
+- Only the grower's own data, on their own storage. Learning across growers needs their clear consent and a plan first.
