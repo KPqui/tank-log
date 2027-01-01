@@ -3362,7 +3362,7 @@ async function aiApply(p){
   } catch(e){ st.msg = "Couldn't save. Try Apply again."; aiDraw(); }
 }
 async function aiUndo(p){
-  const u = p.aiUndo, st = aiState(p); if (!u) return;
+  const u = p.aiUndo, st = aiState(p), T = today(); if (!u) return;
   try {
     S.tasks = await mutate("tasks.json", L => (L || []).filter(t => !u.added.includes(t.id)).map(t => { const m = u.moved.find(x => x.id === t.id); return m ? Object.assign({}, t, m) : t; }), "ai: undo");
     if (u.tips.length) S.tips = await mutate("tips.json", L => (L || []).filter(t => !u.tips.includes(t.id)), "ai: undo tips");
