@@ -823,7 +823,7 @@ function loadCache(){
 
 /* ---------- routing ---------- */
 const VIEWS = ["today","log","plan","setup","plant","quiz","strain","library"];
-const APP_V = "v96";
+const APP_V = "v97";
 const GEAR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
 function route(){
   let v = location.hash.slice(1);
@@ -2328,10 +2328,11 @@ function renderPhase(p){
 function renderPlan(){
   const p = sel(), T = today();
   renderPhase(p);
-  for (const x of ["#p-focus", "#p-setup", "#p-learn"]){ const o = $(x); if (o) o.remove(); }
+  for (const x of ["#p-focus", "#p-setup", "#p-learn", "#p-ai"]){ const o = $(x); if (o) o.remove(); }
   // B1: run tile → this week / coming up → the rest
   const fp = p && focusPanel(p); if (fp) $("#p-steps").after(fp);
   const lp = learnPanel(p); if (lp) $("#p-steps").after(lp);
+  if (aiOn(p)) $("#p-steps").after(aiPanel(p));
   const sp = setupPanel(p); if (sp) $("#p-steps").after(sp);
   $("#p-upd").textContent = p && p.updated ? "updated " + short(ymd(new Date(p.updated))) : "";
   renderDays(p);
@@ -2940,7 +2941,7 @@ function renderSetup(){
   $("#s-local").hidden = !local; $("#s-backup").hidden = !c;
   if (local) $("#s-localsince").textContent = "Since " + fmtDay(c.since.slice(0, 10)) + ". Nothing leaves this phone. Browsers can clear site data, so save a backup now and then.";
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#setupform")) return;
-  renderYou(); renderAway();
+  renderYou(); renderAway(); renderOwnAi();
   if (local){ $("#s-plants").hidden = false; $("#s-connected").hidden = true; renderSensorList(); renderPlantList(); return; }
   $("#s-owner").value = c ? c.owner : ""; $("#s-repo").value = c ? c.repo : "tank-log-data"; $("#s-token").value = "";
   $("#s-token").placeholder = c ? "saved · paste a new one to replace" : "github_pat_…";
@@ -3279,6 +3280,105 @@ function photoBrief(t, p){
   return "Photo: " + short(sh[0]) + ".";
 }
 function detailOf(t, p){ let d = t.detail || ""; if (Array.isArray(t.lines)) for (const x of t.lines) d = d.replace(x, ""); d = d.trim(); if (seasoned(/ph/i.test(t.title) && !FEED_T.test(t.title) ? "ph" : "feed")) for (const re of HOWTO_RE) d = d.replace(re, ""); return doseFor(t, p) ? d.replace(/\s*(Add|About) about .*?\.(?=\s|$)|\s*About [\d.]+ ml.*?\.(?=\s|$)(\s*Add half.*?\.(?=\s|$))?|\s*Add about .*?\.(?=\s|$)(\s*\([^)]*\))?/g, "").replace(/\s*\(≈[^)]*\)/g, "").trim() : d; }
+function learnedLines(p, logs){
+  if (!p || !window.Feed) return [];
+  const out = [], pa = d => phaseOn(p, d), d = Feed.drink(logs, p, pa, phaseOf(p)), k = Feed.points(logs, p);
+  if (d) out.push("Drinking ~" + d.perDay + " L/day (" + d.n + " top-off" + (d.n > 1 ? "s" : "") + (d.phaseOnly ? ", this stage" : "") + ")");
+  const gr = Feed.gaugeRate ? Feed.gaugeRate(logs, p, "gauge") : null; if (gr) out.push("1 mark on the water gauge ≈ " + gr.lPer + " L (" + gr.n + " top-offs with before and after)");
+  const np = Feed.nutPh ? Feed.nutPh(logs, p) : null; if (np) out.push("Your nutrients move pH by ~" + (np.k > 0 ? "+" : "") + np.k + " per ml/L (" + np.n + " feed" + (np.n > 1 ? "s" : "") + " with pH before and after)");
+  { const st = Feed.settle ? Feed.settle(logs, p) : null; if (st) out.push("After a mix (values logged right after mixing vs the next log): pH " + st.phHour + "/h, EC " + st.ecHour + "/h in the first 6 h; later pH " + st.phDay + "/day, EC " + st.ecDay + "/day (" + st.n + " pairs)"); }
+  if (k.length) out.push("1 ml/L of the nutrient parts raises EC by ~" + (Math.round(Feed.feedK(logs, p).k * 100) / 100) + " (" + k.length + " feeds measured)");
+  return out;
+}
+/* ---------- use your own AI (ai.js): off until switched on for a plant; the app itself never contacts anyone ---------- */
+function aiOn(p){ return !!(p && p.ai && p.ai.on && window.AI && phaseOf(p) !== "done"); }
+function aiData(p, opts){
+  const logs = S.logs.filter(l => plantOf(l) === p.id && l.source !== "guest").map(l => Object.assign({}, l, {run: p.id}));   // one plant only, nothing from guests
+  const ph = phaseOf(p);
+  return {plant: p, stage: ["grow","bloom"].includes(ph) ? stageText(p) : PHASES[ph], today: today(), logs, tasks: S.tasks, targets: targetsOf(p), learned: learnedLines(p, logs), opts};
+}
+/* photos are drawn again before they leave: no place or camera data travels with them; one that can't be is left out */
+async function aiPhotos(paths){
+  const out = [];
+  for (const path of paths) try { const u = await mediaUrl(path); if (!u) continue; const bmp = await createImageBitmap(await (await fetch(u)).blob(), {imageOrientation:"from-image"});
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+    const b = await new Promise(res => c.toBlob(res, "image/jpeg", 0.85)); if (b) out.push(new File([b], "photo-" + (out.length + 1) + ".jpg", {type:"image/jpeg"})); } catch(e){}
+  return out;
+}
+function aiState(p){ if (!S.ai || S.ai.id !== p.id) S.ai = {id: p.id, opts: {}}; return S.ai; }
+function aiPanel(p){
+  const st = aiState(p), box = h("div",{class:"panel fr", "data-soak":"0.12", id:"p-ai"}, h("h2",null, "Your AI" + (p.ai.name ? " · " + p.ai.name : "")));
+  const say = t => { st.msg = t; aiDraw(); }, btn = (t, fn, cls) => h("button",{type:"button", class: cls || "btn ghost sm", onclick: fn}, t), row = (...k) => h("div",{class:"chips", style:"gap:8px"}, k);
+  if (st.msg) box.append(h("p",{class:"sub", style:"margin:0", role:"status"}, st.msg));
+  if (st.res){
+    const r = st.res;
+    if (r.note) box.append(h("p",{style:"margin:0"}, r.note));
+    box.append(h("p",{class:"sub", style:"margin:0"}, "Advice from your AI, not checked by the app. Tick what you want."));
+    r.items.forEach((x, i) => { const c = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { e.target.checked ? st.pick.add(i) : st.pick.delete(i); }}); c.checked = st.pick.has(i);
+      box.append(h("label",{style:"display:flex;gap:8px;align-items:flex-start"}, c, h("span",null, x.label, x.data.detail ? h("span",{class:"sub", style:"display:block"}, x.data.detail) : null, x.why ? h("span",{class:"sub", style:"display:block"}, "Why: " + x.why) : null))); });
+    r.errors.forEach(e => box.append(h("p",{class:"sub", style:"margin:0"}, e)));
+    box.append(row(btn("Apply ticked", () => aiApply(p), "btn primary"), btn("Discard", () => { st.res = null; say(""); })));
+    return box;
+  }
+  if (!st.text){
+    const ticks = [["photos","Photos"],["notes","My notes"],["strain","Strain name"],["history","Last answer's summary"]].map(([k, t]) => { const c = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => { st.opts[k] = e.target.checked; }}); c.checked = !!st.opts[k]; return h("label",{style:"display:flex;gap:6px;align-items:center"}, c, t); });
+    box.append(h("p",{style:"margin:0"}, "Ask the AI you choose about this plant. You see everything before it leaves."), row(h("span",{class:"sub"}, "Also include:"), ...ticks),
+      row(btn("Show what would be sent", async () => { const pk = AI.packet(aiData(p, st.opts)); st.text = pk.text; st.files = await aiPhotos(pk.photos); say(""); }, "btn primary")));
+  } else {
+    const ta = h("textarea",{rows:"8", readonly:true, "aria-label":"What would be sent"}); ta.value = st.text;
+    const copy = async () => { try { await navigator.clipboard.writeText(st.text); say("Copied. Paste it into your AI."); } catch(e){ say("Couldn't copy: mark the text and copy it by hand."); } };
+    box.append(...[ta, st.files.length ? h("p",{class:"sub", style:"margin:0"}, st.files.length + " photo(s) go with Share.") : null,
+      h("p",{class:"sub", style:"margin:0"}, "An online AI keeps what you send under its own terms. One on your own computer does not send it anywhere."),
+      row(btn("Copy", copy, "btn primary"), navigator.share ? btn("Share", async () => { const data = {text: st.text}; if (st.files.length && navigator.canShare && navigator.canShare({files: st.files})) data.files = st.files;
+        try { await navigator.share(data); say("Sent."); } catch(e){ if (e.name !== "AbortError") say("Couldn't share. Use Copy."); } }) : null, btn("Close", () => { st.text = ""; st.files = []; say(""); }))].filter(Boolean));
+  }
+  const ans = h("textarea",{rows:"3", placeholder:"Paste the whole answer", "aria-label":"Your AI's answer", oninput:e => { st.draft = e.target.value; }}); ans.value = st.draft || "";
+  box.append(ans, row(btn("Check the answer", () => { try { const res = AI.check(AI.extract(ans.value), {tasks: mine(S.tasks), today: today()}); st.res = res; st.pick = new Set(); st.text = ""; say(""); } catch(e){ say(e.message); } }),
+    p.aiUndo ? btn("Undo the last answer", () => aiUndo(p)) : null));
+  return box;
+}
+function aiDraw(){ const o = $("#p-ai"), p = sel(); if (o && aiOn(p)){ o.replaceWith(aiPanel(p)); decorateSoon(); } }
+async function aiApply(p){
+  const st = aiState(p), res = st.res; if (!res) return;
+  const its = res.items.filter((x, i) => st.pick.has(i)), of = t => its.filter(x => x.type === t), T = today(), id = () => "ai-" + T.replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 7);
+  const undo = {at: T, added: [], moved: [], tips: [], change: null, targets: p.targets || null};
+  try {
+    const add = of("add").map(x => ({id: id(), run: p.id, title: x.data.title, detail: x.data.detail, trigger: "From your AI, not checked: " + x.why, due: x.data.due, status: "open", src: "ai", pin: {by: "ai", at: T}}));
+    undo.added = add.map(t => t.id);
+    if (add.length || of("move").length) S.tasks = await mutate("tasks.json", L => (L || []).map(t => { const m = of("move").find(x => x.data.id === t.id); if (!m || t.urgent) return t;
+        undo.moved.push({id: t.id, due: t.due || null, was: t.was || null, moved: t.moved || null, pin: t.pin || null, whyMoved: t.whyMoved || null});
+        return Object.assign({}, t, {due: m.data.due, was: t.was || t.due || null, moved: T, pin: {by: "ai", at: T}, whyMoved: m.why}); }).concat(add), "ai: steps");
+    const tips = of("tip").map(x => ({id: id(), plant: p.id, kind: "lore", text: "From your AI, not checked: " + x.data.text + (x.data.source ? " (" + x.data.source + ")" : "")}));
+    undo.tips = tips.map(t => t.id); if (tips.length) S.tips = await mutate("tips.json", L => (L || []).concat(tips), "ai: tips");
+    if (its.length){ const ch = {id: id(), run: p.id, date: T, src: "ai", text: "Your AI: " + its.map(x => x.label).join(" · ")}; undo.change = ch.id;
+      S.changes = (await mutate("changes.json", L => (L || []).concat(ch), "ai: why things moved")).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+    S.plants = await mutate("plants.json", L => (L || []).map(x => { if (x.id !== p.id) return x; const y = Object.assign({}, x);
+      if (res.story) y.aiStory = res.story;
+      if (of("target").length){ y.targets = Object.assign({}, x.targets); for (const t of of("target")) y.targets[t.data.key] = t.data.range; }
+      if (its.length) y.aiUndo = undo; return y; }), "ai: applied");
+    st.res = null; st.draft = ""; st.msg = its.length ? "Applied " + its.length + "." : "Nothing changed."; cache(); renderAll();
+  } catch(e){ st.msg = "Couldn't save. Try Apply again."; aiDraw(); }
+}
+async function aiUndo(p){
+  const u = p.aiUndo, st = aiState(p); if (!u) return;
+  try {
+    S.tasks = await mutate("tasks.json", L => (L || []).filter(t => !u.added.includes(t.id)).map(t => { const m = u.moved.find(x => x.id === t.id); return m ? Object.assign({}, t, m) : t; }), "ai: undo");
+    if (u.tips.length) S.tips = await mutate("tips.json", L => (L || []).filter(t => !u.tips.includes(t.id)), "ai: undo tips");
+    if (u.change) S.changes = (await mutate("changes.json", L => (L || []).filter(c => c.id !== u.change), "ai: undo")).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    S.plants = await mutate("plants.json", L => (L || []).map(x => { if (x.id !== p.id) return x; const y = Object.assign({}, x); delete y.aiUndo; if (u.targets) y.targets = u.targets; else delete y.targets; return y; }), "ai: undo");
+    st.msg = "Undone."; cache(); renderAll();
+  } catch(e){ st.msg = "Couldn't undo. Try again."; aiDraw(); }
+}
+/* Settings: one switch per plant, and what you call the AI you use for it */
+function renderOwnAi(){
+  const box = $("#s-ai"); if (!box) return; const L = S.plants.filter(p => p.status !== "done"); box.hidden = !S.cfg || !L.length || !window.AI; if (box.hidden) return;
+  if (box.contains(document.activeElement) && document.activeElement.type === "text") return;
+  const set = async (p, v) => { try { S.plants = await mutate("plants.json", list => (list || []).map(x => x.id === p.id ? Object.assign({}, x, {ai: Object.assign({}, x.ai, v)}) : x), "ai: setting"); cache(); renderAll(); } catch(e){ setSync("Couldn't save · tap to retry", true); } };
+  $("#s-aibody").replaceChildren(h("p",{class:"sub", style:"margin:0"}, "Off unless you switch it on. The app never contacts an AI: you copy a text to one and paste its answer back, under Plan."),
+    ...L.map(p => { const on = !!(p.ai && p.ai.on), c = h("input",{type:"checkbox", style:"width:auto;min-height:0", onchange:e => set(p, {on: e.target.checked})}); c.checked = on;
+      const n = h("input",{type:"text", autocomplete:"off", placeholder:"which one (optional)", "aria-label":"Which AI for " + p.name, onchange:e => set(p, {name: e.target.value.trim().slice(0, 24)})}); n.value = (p.ai && p.ai.name) || "";
+      return h("div",{style:"display:flex;flex-direction:column;gap:4px"}, h("label",{style:"display:flex;gap:8px;align-items:center"}, c, p.name), on ? n : null); }));
+}
 function wdShort(s){ const n = Math.round((new Date(s + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : new Date(s + "T12:00:00").toLocaleDateString("en-GB", n > 1 && n < 7 ? {weekday:"short"} : {day:"numeric", month:"short"}); }
 })();

@@ -1,6 +1,8 @@
 # Rules for this project
 
-- The app never sends data to an AI service (Claude, Anthropic or any other). No button, hint, share target or text may ask to paste or send anything to one.
-- Everything must work without an AI: no feature may wait for a chat or a scheduled review.
+- Flowerphile works offline and on its own. Nothing may wait for an AI, a chat or a scheduled review.
+- "Use your own AI" is off by default, switched on per plant. The app never contacts an AI, holds no AI key, names none and links to none.
+- The grower sees the whole text before copying or sharing it. Never in it: places, day notes, people's names, guest entries, other plants, keys. Photos, notes, strain and the last summary only when ticked.
+- An answer can add or move steps, suggest targets inside bounds and add tips, each ticked by hand. It cannot remove or tick off steps, touch urgent ones, edit logs or change settings.
 - Chats do not ask for photos, files or private details unless there is no other way, and say so first.
-- Keep it that way: `node tools/test.js` checks the files the app ships.
+- `node tools/test.js` checks the first four.

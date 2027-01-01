@@ -30,7 +30,7 @@ Status: private beta, moving fast. Built with an AI coding assistant.
 | `knowledge/` | sourced reference pages used by the app |
 
 ## Security and privacy
-- No trackers, no analytics, no accounts. The app sends nothing to an AI service.
+- No trackers, no analytics, no accounts. The app contacts no AI service; using your own is optional and by copy and paste.
 - Access keys are stored on the user's device only and sent only to the GitHub API.
 - The only other service is a weather forecast, asked with the place the user has set.
 - A guest link carries a key for **one** separate, otherwise empty repository, never for the journal. It sits in the `#` part of the address, which browsers don't send to the web server, and is removed from the address bar on opening. The owner sets it to expire shortly after the visit.

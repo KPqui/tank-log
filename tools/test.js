@@ -1,7 +1,7 @@
 /* Small checks for the app's own logic, no dependencies: node tools/test.js   (invented data only) */
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 global.window = global;
-for (const f of ["feed", "rules", "branches", "steps", "outbox", "guest", "premix"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
+for (const f of ["ai", "feed", "rules", "branches", "steps", "outbox", "guest", "premix"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"));
 const T = "2030-05-20", day = n => { const d = new Date(T + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const plant = o => Object.assign({id: "p", kind: "photo", medium: "hydro", where: "indoor", sprout: day(-30), targets: {ph: [5.8, 6.2], ec: [0.8, 1.2], water: [18, 23]}, setup: {volume: 20}}, o);
 const ctx = o => Object.assign({today: T, phase: "grow", phaseStart: day(-30), tasks: [], logs: []}, o);
@@ -109,8 +109,19 @@ test("trip: what a tank drinks and eats, and how long it lasts", () => { const t
 test("fill-up days count from the last fill, not from the last reading", () => { const f = now => Guest.build([plant()], [], {from: T, to: day(6), plants: {p: {pour: "water"}}}, () => Object.assign(env(), {trip: {perDay: 1, high: 1.2, lasts: 2.4, n: 5, ec: () => [0.3, 0.5]}, now})).items.map(x => x.date), t = n => day(n) + "T10:00:00Z";
   assert.deepEqual(f({at: t(1), gauge: 5, full: 5, gaugeAt: t(1)}), [day(3), day(5)]); assert.deepEqual(f({at: t(3), gauge: 5, full: 5, gaugeAt: t(1)}), [day(3), day(5)]); });
 /* old tablets stop at Safari 15.6: one unknown regex stops a whole file. color-mix() only inside @supports */
-test("the app sends nothing to an AI and asks nobody to", () => { const dir = path.join(__dirname, ".."), files = fs.readdirSync(dir).filter(f => /\.(js|html|webmanifest)$/.test(f)); assert(files.length > 15);
-  for (const f of files) fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((line, i) => { const m = /claude\.ai|anthropic|share_target|your AI\b|with Claude|Claude skill|\bAI\.(packet|stepPacket|extract)|paste (the|its) answer/i.exec(line); assert(!m, f + ":" + (i + 1) + " " + (m || [])[0]); }); });
+test("the app never contacts an AI and names none", () => { const dir = path.join(__dirname, ".."), files = fs.readdirSync(dir).filter(f => /\.(js|html|webmanifest)$/.test(f)); assert(files.length > 15);
+  for (const f of files) fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((line, i) => { const m = /claude|anthropic|openai|chatgpt|gemini|mistral|share_target/i.exec(line); assert(!m, f + ":" + (i + 1) + " " + (m || [])[0]); });
+  assert(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(fs.readFileSync(path.join(dir, "ai.js"), "utf8"))); });
+const aiD = opts => ({plant: {id: "p", name: "Secretname", strain: "Strainword", medium: "hydro", setup: {volume: 10, volumeNote: "Initials"}, aiStory: "Storyword", dayNotes: {[T]: "Awayword"}, lat: 12.34}, stage: "bloom", today: T, opts,
+  logs: [log({ph: 6, note: "Noteword https://x.example/y", photos: ["media/a.jpg"]}), log({id: "g", source: "guest", note: "Guestword", ph: 7.7}), log({id: "o", run: "other", note: "Otherword"})],
+  tasks: [{id: "a", run: "p", title: "Routine check", src: "app", status: "open", due: T}, {id: "b", run: "p", title: "Friendword visit", src: "chat", status: "open", due: T}]});
+test("AI text: only what was ticked leaves, never people, places or other plants", () => { const a = AI.packet(aiD({}));
+  assert(/Routine check/.test(a.text) && /ph 6/.test(a.text)); assert(!/Secretname|Strainword|Storyword|Noteword|Friendword|Guestword|Otherword|Awayword|Initials|12\.34|7\.7|media/.test(a.text)); assert.equal(a.photos.length, 0);
+  const b = AI.packet(aiD({photos: true, notes: true, strain: true, history: true})); assert(/Noteword \[link removed\]/.test(b.text) && /Strainword/.test(b.text) && /Storyword/.test(b.text) && b.photos.length === 1); assert(!/Secretname|Guestword|Otherword|Awayword|Initials|12\.34/.test(b.text)); });
+test("AI answer: may add, move, suggest; may not remove, tick off, touch urgent or pass bounds", () => { const tasks = [{id: "a", title: "Check", due: T, status: "open"}, {id: "u", title: "Cool the water", due: T, status: "open", urgent: true}];
+  const r = AI.check(AI.extract("```flowerphile-update\n" + JSON.stringify({done: [{id: "a"}], drop: [{id: "a"}], move: [{id: "a", due: day(1), why: "x"}, {id: "u", due: day(2)}], add: [{title: "Look", due: day(1), detail: "see www.evil.example"}, {title: "Old", due: day(-3)}],
+    targets: [{key: "ph", range: [5.6, 6.2]}, {key: "ec", range: [1, 9]}, {key: "__proto__", range: [1, 2]}], screen: {tiles: ["ph"]}}) + "\n```"), {tasks, today: T});
+  assert.deepEqual(r.items.map(x => x.type), ["add", "move", "target"]); assert(!/evil/.test(JSON.stringify(r))); assert(r.errors.some(e => /urgent/.test(e)) && r.errors.some(e => /not allowed/.test(e))); });
 test("nothing newer than Safari 15.6", () => { const NEW = [/\(\?<[=!]/, /\/[dgimsuy]*v[dgimsuy]*[.,;)\s]*\.(test|exec)/, /AbortSignal\.(timeout|any)\(/, /\.(toSorted|toReversed|toSpliced|isWellFormed|toWellFormed|transferToFixedLength)\(/, /\b(Object|Map)\.groupBy\(/, /\bPromise\.(withResolvers|try)\(/, /\bArray\.fromAsync\(/, /\bURL\.(canParse|parse)\(/, /\bnew (CompressionStream|DecompressionStream|OffscreenCanvas|Notification)\(/, /\bstatic \{/, /\.scrollend|startViewTransition\(/, /@(container|property|layer|scope)\b[^:]*\{/, /@media[^{]*[<>]=/, /\b(rgb|hsl|oklch|color)\(from /];
   const dir = path.join(__dirname, ".."), files = fs.readdirSync(dir).filter(f => /\.(js|html)$/.test(f)); assert(files.length > 15);
   for (const f of files){ const s = fs.readFileSync(path.join(dir, f), "utf8"); s.split("\n").forEach((line, i) => { for (const re of NEW) assert(!re.test(line), f + ":" + (i + 1) + " uses " + (re.exec(line) || [])[0]); });
